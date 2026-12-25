@@ -4,7 +4,7 @@ import '@fontsource-variable/alexandria'; import '@fontsource/aref-ruqaa/arabic-
 import { sb, rpc, content } from './api.js';
 import { Icon, Avatar, num, ago, failText } from './ui.jsx';
 import Auth, { Finish, Rename } from './auth.jsx';
-import { Flash, Quiz, Mcq, Game } from './study.jsx';
+import { Flash, Quiz, Mcq, TrueFalse, Again, Game } from './study.jsx';
 import { Exams } from './exams.jsx';
 import { Essays } from './essay.jsx';
 import { Stats } from './stats.jsx';
@@ -12,7 +12,7 @@ import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { SUBJECTS, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, game: Game, exams: Exams, essay: Essays, board: Board, account: Account, admin: Admin, stats: Stats };
+const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, game: Game, exams: Exams, essay: Essays, board: Board, account: Account, admin: Admin, stats: Stats };
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
 function App() {
@@ -31,7 +31,7 @@ function App() {
   }, []);
   const open = async (k, to = 'subject') => {
     const v = me.subs[k]?.version; if (!v) return; setSub(k); setData(null); setPage(to); scrollTo(0, 0);
-    try { const [d, s] = await Promise.all([content(k, v), rpc('subject_state', { p_subject: k })]); const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData(d); setMe(m => ({ ...m, ...s })); } catch (e) { setPage('home'); setToast(failText(e)); }
+    try { const [d, s] = await Promise.all([content(k, v), rpc('subject_state', { p_subject: k })]); const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, all: d.qs, qs: d.qs.filter(q => !q.tf), tf: d.qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { setPage('home'); setToast(failText(e)); }
   };
   useEffect(() => { if (user) load(); else { setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
 
@@ -74,7 +74,7 @@ function App() {
   if (me.name === 'no') return <div className={cls}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
   const app = { me, setMe, data, sub, want: want.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, go, open, act, out, setModal, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
       <button onClick={() => go('home')} className="en" style={{ fontSize: 21, fontWeight: 700, minHeight: 44, whiteSpace: 'nowrap' }}>MTI-Study</button>

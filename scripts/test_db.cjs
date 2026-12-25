@@ -1,6 +1,6 @@
 // Rules and attacks, against a real Postgres. Usage: PGHOST=.. PGPORT=.. node test_db.js
 const { Client } = require('pg'); const assert = require('assert');
-const doc = require('fs').readFileSync(__dirname + '/../supabase/seed/db1.json', 'utf8'), J = JSON.parse(doc), N = { cards: J.cards.length, questions: J.questions.length, links: J.links.length };
+const doc = require('fs').readFileSync(__dirname + '/../supabase/seed/db1.json', 'utf8'), J = JSON.parse(doc), TF = JSON.parse(require('fs').readFileSync(__dirname + '/../supabase/seed/db1.tf.json', 'utf8')), N = { cards: J.cards.length, questions: J.questions.length + TF.questions.length, links: J.links.length + TF.links.length };
 (async () => {
   const a = new Client({ user: 'postgres', database: 'postgres' }); await a.connect();
   await a.query('delete from auth.users; delete from app.signup_tries');
@@ -51,7 +51,7 @@ const doc = require('fs').readFileSync(__dirname + '/../supabase/seed/db1.json',
   const p = await as(u2, "select public.touch('phone',true,'cards')"); assert(p.online >= 1 && p.list[0].u === 'omar' && !JSON.stringify(p).includes('01112')); await as(u2, 'select public.leave()'); console.log('no phone numbers in public lists');
   // admin
   await a.query("update app.profiles set role='admin' where username='omar'"); const v = await as(u2, 'select public.admin_view()'); assert(v.users === 2 && v.admins === 1 && v.list.length === 3 && v.list.find(x => x.u === 'sara').phone === '01012345678'); assert((await as(u2, 'select public.admin_backup()')).profiles.length === 3);
-  await no('student import', as(u1, "select public.admin_import('{\"subject\":\"db1\"}')"), /not_admin/); assert.deepEqual(await as(u2, 'select public.admin_import($1)', [doc]), { ...N, exams: 0 });
+  await no('student import', as(u1, "select public.admin_import('{\"subject\":\"db1\"}')"), /not_admin/); assert.deepEqual(await as(u2, 'select public.admin_import($1)', [doc]), { ...N, exams: 15 });
   await no('admin deletes himself', as(u2, 'select public.delete_me()'), /admin_account/);
   await a.query('select app.snapshot()'); await as(u1, 'select public.delete_me()'); assert((await a.query('select count(*)::int n from app.points where user_id=$1', [u1])).rows[0].n === 0); assert((await a.query('select count(*)::int n from auth.users where id=$1', [u1])).rows[0].n === 0);
   // google: only a google identity may finish, and names stay unique

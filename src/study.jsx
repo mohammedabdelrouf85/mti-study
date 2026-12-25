@@ -20,7 +20,7 @@ export function Flash({ app }) {
     const waiting = await rpc('rate_card', { p_card: c.id, p_known: known });
     setSkip(s => [...s, c.id]); setBack(false); setMe(m => ({ ...m, waiting, cards: { ...m.cards, [c.id]: known ? 1 : 0 } })); if (pile !== 'known') app.did(pile === 'new' ? 'cards' : 'learn');
   }, setBusy);
-  const start = () => act(async () => { const quiz = await rpc('start_quiz', { p_subject: app.sub }); setMe(m => ({ ...m, quiz })); go('quiz'); }, setBusy);
+  const start = () => act(async () => { const quiz = await rpc('start_quiz', { p_subject: app.sub, p_version: data.version }); setMe(m => ({ ...m, quiz })); go('quiz'); }, setBusy);
   useEffect(() => { const k = e => { if (e.target.closest('input,select,button') || busy || due || !c) return; if (e.key === ' ') { e.preventDefault(); setBack(b => !b); } else if (back && e.key === '1') rate(false); else if (back && e.key === '2') rate(true); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   const [p1, p2] = c?.m === 1 ? [2, 6] : [1, 4];
   return <div style={{ maxWidth: 720, width: '100%', margin: '0 auto' }} className="col">
@@ -45,24 +45,28 @@ export function Flash({ app }) {
 
 export const Tables = ({ t, open }) => t ? <details open={open}><summary>الجداول اللي السؤال بيتكلم عنها</summary><div className="tbls">{Object.entries(t).map(([n, x]) => <div key={n}><strong>{n}</strong><table><thead><tr>{x.c.map(c => <th key={c} style={{ textDecoration: x.pk.includes(c) ? 'underline' : 'none' }}>{c}</th>)}</tr></thead><tbody>{x.r.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v === null ? <em className="mut">NULL</em> : v}</td>)}</tr>)}</tbody></table></div>)}</div></details> : null;
 
+// a false statement comes with its correction on the first line
+const Why = ({ q, why }) => { const [fix, ...ar] = why.split('\n'); return q.tf && ar.length ? <><div className="mut">التصحيح:</div><Html className="fix" lang="en" h={fmt(fix, 1)} /><Html h={fmt(ar.join(' '))} /></> : <Html h={fmt(why)} />; };
+
 export function Question({ q, data, res, pick, busy, choice, on, next, cta, chips, timed, still }) {
   const box = useRef(null); useEffect(() => { if (res && !still) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [res]);
-  useEffect(() => { if (still) return; const k = e => { if (e.target.closest('input,select')) return; const i = 'abcd'.indexOf(e.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(e.key.toLowerCase()) : '1234'.indexOf(e.key); if (!res && !busy && i >= 0 && e.key.length === 1) pick(i); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
+  useEffect(() => { if (still) return; const k = e => { if (e.target.closest('input,select')) return; const i = 'abcd'.indexOf(e.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(e.key.toLowerCase()) : '1234'.indexOf(e.key); if (!res && !busy && i >= 0 && i < q.o.length && e.key.length === 1) pick(i); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   return <>
-    <div className="row wrap"><span className="chip" style={{ background: 'var(--pri)', color: 'var(--onpri)' }}>{LEVEL[q.m]}</span><span className="chip">{data.extra.topics[q.t]}</span>{chips}</div>
+    <div className="row wrap"><span className="chip" style={{ background: 'var(--pri)', color: 'var(--onpri)' }}>{LEVEL[q.m]}</span><span className="chip">{data.extra.topics[q.t]}</span>{q.tf && <span className="chip">صح وغلط</span>}{chips}</div>
     <Html className="q" lang="en" h={fmt(q.q, 1)} />{q.code && <pre className="code">{q.code}</pre>}
     <Tables t={data.extra.tables?.[q.db]} open={timed || innerWidth > 820} />
-    <div className="col" style={{ gap: 10 }}>{q.o.map((o, i) => <button key={i} className={`opt ${res ? (i === res.right ? 'good' : i === choice ? 'bad' : '') : i === choice ? 'sel' : ''}`} disabled={!!res || busy} onClick={() => pick(i)}><strong>{'ABCD'[i]}</strong><Html as="span" style={{ flex: 1 }} h={fmt(o, 1)} />{res && (i === res.right || i === choice) && <span style={{ fontWeight: 600, fontSize: 14, direction: 'rtl' }}>{i === res.right ? 'صح' : 'إجابتك'}</span>}</button>)}</div>
-    {res && <div ref={box} className="card row sp wrap" aria-live={still ? undefined : 'polite'} style={{ scrollMarginBottom: 80 }}><div style={{ flex: '1 1 280px' }}><h3>{on}</h3>{res.why && <Html h={fmt(res.why)} />}</div>{next && <button className="btn" autoFocus onClick={next}>{cta}</button>}</div>}
+    <div className={q.tf ? 'tf' : 'col'} style={{ gap: 10 }}>{q.o.map((o, i) => <button key={i} className={`opt ${res ? (i === res.right ? 'good' : i === choice ? 'bad' : '') : i === choice ? 'sel' : ''}`} disabled={!!res || busy} onClick={() => pick(i)}>{!q.tf && <strong>{'ABCD'[i]}</strong>}<Html as="span" style={{ flex: 1 }} h={fmt(o, 1)} />{res && (i === res.right || i === choice) && <span style={{ fontWeight: 600, fontSize: 14, direction: 'rtl' }}>{i !== res.right ? 'إجابتك' : q.tf ? 'الإجابة' : 'صح'}</span>}</button>)}</div>
+    {res && <div ref={box} className="card row sp wrap" aria-live={still ? undefined : 'polite'} style={{ scrollMarginBottom: 80 }}><div style={{ flex: '1 1 280px' }}><h3>{q.tf && /^(صح|غلط)/.test(on) ? `إجابتك ${on}` : on}</h3>{res.why && <Why q={q} why={res.why} />}</div>{next && <button className="btn" autoFocus onClick={next}>{cta}</button>}</div>}
   </>;
 }
 
 export function Quiz({ app }) {
   const { data, me, go, act, setMe, addPts } = app, [z, setZ] = useState(me.quiz), first = z ? z.items.findIndex(i => i.choice === null) : -1, [at, setAt] = useState(Math.max(first, 0)), [busy, setBusy] = useState(false), [choice, setChoice] = useState(-1);
-  const qs = useMemo(() => new Map(data.qs.map(q => [q.id, q])), [data]);
+  const qs = useMemo(() => new Map(data.all.map(q => [q.id, q])), [data]);
   useEffect(() => { if (!z) go('flash'); }, []);
   if (!z) return null;
-  const over = at >= z.items.length, it = z.items[at], q = it && qs.get(it.q), got = z.items.reduce((n, i) => n + i.pts, 0), right = z.items.filter(i => i.ok).length;
+  if (z.items.some(i => !qs.has(i.q))) return <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>نزلت أسئلة جديدة</h2><p>حدّث الصفحة عشان تكمّل الكويز. إجاباتك محفوظة.</p><button className="btn" onClick={() => location.reload()}>حدّث الصفحة</button></div>;
+  const over = at >= z.items.length, it = z.items[at], q = it && qs.get(it.q), got = z.items.reduce((n, i) => n + i.pts, 0), right = z.items.filter(i => i.ok).length, slip = z.items.some(i => i.choice !== null && !i.ok && !qs.get(i.q)?.tf);
   const pick = i => { setChoice(i); act(async () => {
     const r = await rpc('answer_quiz', { p_quiz: z.id, p_pos: it.pos, p_choice: i }), items = z.items.map(x => x === it ? { ...x, choice: i, ok: r.ok, right: r.right, why: r.why, pts: r.pts } : x), done = items.every(x => x.choice !== null);
     setZ({ ...z, items }); addPts(r.pts);
@@ -71,26 +75,30 @@ export function Quiz({ app }) {
   const next = () => { setChoice(-1); setAt(at + 1); scrollTo(0, 0); };
   return <div style={{ maxWidth: 760, width: '100%', margin: '0 auto' }} className="col">
     <div className="row sp wrap"><Back go={go}>كويز الكروت</Back><span className="mut">{over ? '' : `سؤال ${at + 1} من ${z.items.length}`}</span></div>
-    {over ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><div className="ruq en" style={{ fontSize: 72, fontWeight: 700, color: 'var(--red)', lineHeight: 1.2 }}>{right}/{z.items.length}</div><h1>{got ? `اتثبتلك ${pts(got)}` : 'المرة الجاية أحسن'}</h1><p>{right === z.items.length ? 'كله صح. كمّل كده.' : 'الكروت اللي غلطت فيها رجعت لخانة "لسه بتعلمها" عشان تراجعها.'}</p><div className="row wrap" style={{ justifyContent: 'center' }}>{app.step && full(app.step) ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : <button className="btn" onClick={() => go('flash')}>{app.step ? 'كمّل الكروت' : '10 كروت كمان'}</button>}<button className="btn gh" onClick={() => go('subject')}>ارجع للمادة</button></div></div>
-      : <Question key={it.pos} q={q} data={data} busy={busy} choice={it.choice ?? choice} res={it.choice !== null ? it : null} pick={pick} next={next} on={it.ok ? `صح، +${it.pts}` : 'غلط، والكارت رجعلك تراجعه'} cta={at + 1 < z.items.length ? 'السؤال اللي بعده' : 'شوف النتيجة'} />}
+    {over ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><div className="ruq en" style={{ fontSize: 72, fontWeight: 700, color: 'var(--red)', lineHeight: 1.2 }}>{right}/{z.items.length}</div><h1>{got ? `اتثبتلك ${pts(got)}` : 'المرة الجاية أحسن'}</h1><p>{right === z.items.length ? 'كله صح. كمّل كده.' : !slip ? 'راجع تصحيح الجمل اللي غلطت فيها.' : 'الكروت اللي غلطت فيها رجعت لخانة "لسه بتعلمها" عشان تراجعها.'}</p><div className="row wrap" style={{ justifyContent: 'center' }}>{app.step && full(app.step) ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : <button className="btn" onClick={() => go('flash')}>{app.step ? 'كمّل الكروت' : '10 كروت كمان'}</button>}<button className="btn gh" onClick={() => go('subject')}>ارجع للمادة</button></div></div>
+      : <Question key={it.pos} q={q} data={data} busy={busy} choice={it.choice ?? choice} res={it.choice !== null ? it : null} pick={pick} next={next} on={it.ok ? `صح، +${it.pts}` : q.tf ? 'غلط' : 'غلط، والكارت رجعلك تراجعه'} cta={at + 1 < z.items.length ? 'السؤال اللي بعده' : 'شوف النتيجة'} />}
   </div>;
 }
 
 const without = (o, k) => { const { [k]: _, ...x } = o; return x; };
-export function Mcq({ app }) {
-  const { data, me, go, act, setMe, addPts } = app, [pool, setPool] = useState(app.want || (['wrong', 'due'].includes(app.step?.k) ? app.step.k : 'new')), [topic, setTopic] = useState('all'), [list, setList] = useState([]), [at, setAt] = useState(0), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [run, setRun] = useState({ n: 0, ok: 0, pts: 0 });
-  const inTopic = data.qs.filter(q => topic === 'all' || q.t === topic), of = k => inTopic.filter(q => k === 'all' || (k === 'due' ? me.due[q.id] !== undefined : k === 'new' ? me.qs[q.id] === undefined : me.qs[q.id] === 0));
+export const Mcq = ({ app }) => <Bank app={app} kind="mcq" list0={app.data.qs} title="أسئلة MCQ" />;
+export const TrueFalse = ({ app }) => <Bank app={app} kind="tf" list0={app.data.tf} title="صح وغلط" />;
+// questions to do again, of both kinds
+export const Again = ({ app }) => <Bank app={app} kind="again" list0={app.data.all} title="أسئلة للمراجعة" />;
+function Bank({ app, kind, list0, title }) {
+  const { data, me, go, act, setMe, addPts } = app, [pool, setPool] = useState(app.want || (kind !== 'again' ? 'new' : app.step?.k === 'wrong' ? 'wrong' : 'due')), [topic, setTopic] = useState('all'), [list, setList] = useState([]), [at, setAt] = useState(0), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [run, setRun] = useState({ n: 0, ok: 0, pts: 0 });
+  const inTopic = list0.filter(q => topic === 'all' || q.t === topic), of = k => inTopic.filter(q => k === 'all' || (k === 'due' ? me.due[q.id] !== undefined : k === 'new' ? me.qs[q.id] === undefined : me.qs[q.id] === 0));
   useEffect(() => { setList(of(pool)); setAt(0); setRes(null); setChoice(-1); }, [pool, topic]);   // the list stays still while answering
-  const q = list[at], fresh = q && me.qs[q.id] === undefined, back = q && me.due[q.id], worth = !fresh && back !== undefined ? [4, 8, 15][back] : q?.m === 1 ? 10 : 6;
+  const q = list[at], fresh = q && me.qs[q.id] === undefined, back = q && me.due[q.id], worth = !fresh && back !== undefined ? (q.tf ? [2, 4, 7] : [4, 8, 15])[back] : q?.tf ? (q.m === 1 ? 4 : 2) : q?.m === 1 ? 10 : 6;
   const pick = i => { setChoice(i); act(async () => {
     const r = await rpc('answer_question', { p_q: q.id, p_choice: i }); setRes({ ...r, worth: fresh || back !== undefined ? worth : 0 }); addPts(r.pts); setRun(x => ({ n: x.n + 1, ok: x.ok + r.ok, pts: x.pts + r.pts }));
-    setMe(m => ({ ...m, total: r.total, due: without(m.due, q.id), qs: { ...m.qs, [q.id]: r.ok ? 1 : 0 } })); if (pool === 'wrong' || pool === 'due') app.did(pool); else if (fresh) app.did('mcq');
+    setMe(m => ({ ...m, total: r.total, due: without(m.due, q.id), qs: { ...m.qs, [q.id]: r.ok ? 1 : 0 } })); if (pool === 'wrong' || pool === 'due') app.did(pool); else if (fresh) app.did(kind);
   }, setBusy).then(ok => { if (!ok) setChoice(-1); }); };
-  const end = app.step && STEP[app.step.k].page === 'mcq' && full(app.step);
+  const end = app.step && STEP[app.step.k].page === kind && full(app.step);
   const move = d => { setAt(at + d); setRes(null); setChoice(-1); scrollTo(0, 0); };
   return <div style={{ maxWidth: 760, width: '100%', margin: '0 auto' }} className="col">
-    <div className="row sp wrap"><Back go={go}>أسئلة MCQ</Back><span className="mut">{run.n ? `${run.ok} صح من ${run.n}، ${pts(run.pts)}` : `اتحل ${Object.keys(me.qs).length} من ${num(data.qs.length)}`}</span></div>
-    <div className="row wrap"><div style={{ flex: '1 1 300px' }} className="seg">{[['new', 'جديدة'], ['due', 'رجعت النهارده'], ['wrong', 'غلطت فيها'], ['all', 'الكل']].map(([k, n]) => <button key={k} aria-pressed={pool === k} onClick={() => setPool(k)}>{n} ({num(of(k).length)})</button>)}</div><Pick label="الموضوع" v={topic} set={setTopic} items={topicItems(data.qs, data.extra.topics)} /></div>
+    <div className="row sp wrap"><Back go={go}>{title}</Back><span className="mut">{run.n ? `${run.ok} صح من ${run.n}، ${pts(run.pts)}` : `اتحل ${num(list0.filter(q => me.qs[q.id] !== undefined).length)} من ${num(list0.length)}`}</span></div>
+    <div className="row wrap"><div style={{ flex: '1 1 300px' }} className="seg">{[['new', 'جديدة'], ['due', 'رجعت النهارده'], ['wrong', 'غلطت فيها'], ['all', 'الكل']].filter(([k]) => kind !== 'again' || k === 'due' || k === 'wrong').map(([k, n]) => <button key={k} aria-pressed={pool === k} onClick={() => setPool(k)}>{n} ({num(of(k).length)})</button>)}</div><Pick label="الموضوع" v={topic} set={setTopic} items={topicItems(list0, data.extra.topics)} /></div>
     {q ? <><Question key={q.id} q={q} data={data} busy={busy} res={res} choice={choice} pick={pick} next={end ? app.advance : () => move(1)} on={!res ? '' : res.ok ? (res.pts ? `صح، +${res.pts}` : 'صح') : 'غلط'} cta={end ? 'الخطوة الجاية' : 'السؤال اللي بعده'} chips={<span className="chip">{res ? (res.worth ? pts(res.worth) : 'اتحل قبل كده، من غير نقط') : fresh || back !== undefined ? pts(worth) : 'اتحل قبل كده، من غير نقط'}</span>} />
       <div className="row sp">{at > 0 ? <button onClick={() => move(-1)} style={{ minHeight: 44, color: 'var(--mut)' }}>السؤال اللي قبله</button> : <span />}{!res && <button onClick={() => move(1)} style={{ minHeight: 44, color: 'var(--mut)' }}>عدّيه دلوقتي</button>}</div></>
       : <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>{pool === 'wrong' ? 'مفيش أسئلة غلطت فيها' : 'خلصت الأسئلة دي'}</h2><p className="mut">اختار خانة أو موضوع تاني.</p></div>}
@@ -100,7 +108,7 @@ export function Mcq({ app }) {
 // the server keeps the clock; the bar here only shows it
 export function Game({ app }) {
   const { data, go, act, sub, setMe, addPts } = app, [span, setSpan] = useState('day'), [b, setB] = useState(null), [g, setG] = useState(null), [it, setIt] = useState(null), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [end, setEnd] = useState(null), [sum, setSum] = useState({ pts: 0, hits: 0 }), [busy, setBusy] = useState(false), [now, setNow] = useState(0);
-  const qs = useMemo(() => new Map(data.qs.map(q => [q.id, q])), [data]), sent = useRef(false), playing = it && !end;
+  const qs = useMemo(() => new Map(data.all.map(q => [q.id, q])), [data]), sent = useRef(false), playing = it && !end;
   useEffect(() => { let on = true; if (!playing) rpc('game_board', { p_subject: sub, p_span: span }).then(x => on && setB(x)).catch(() => on && setB({ rows: [], bad: 1 })); return () => { on = false; }; }, [span, end, !playing]);
   const next = id => act(async () => {
     const r = await rpc('next_game', { p_game: id }); setRes(null); setChoice(-1); sent.current = false; scrollTo(0, 0);
