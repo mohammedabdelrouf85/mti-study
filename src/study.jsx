@@ -7,7 +7,7 @@ import { Row } from './pages.jsx';
 import { STEP, full } from './plan.jsx';
 import { scope, isPart, back as goBack } from './topic.jsx';
 import { Flag } from './support.jsx';
-import { WhyWrong } from './why.jsx';
+import { Asked } from './why.jsx';
 import { inTurn } from './ready.jsx';
 
 export const Back = ({ go, children }) => <button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{children}</button>;
@@ -85,7 +85,7 @@ export function Quiz({ app }) {
   return <div style={{ maxWidth: 760, width: '100%', margin: '0 auto' }} className="col">
     <div className="row sp wrap"><Back go={goBack(app)}>كويز الكروت</Back><span className="mut">{over ? '' : `سؤال ${at + 1} من ${z.items.length}`}</span></div>
     {over ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><div className="ruq en" style={{ fontSize: 72, fontWeight: 700, color: 'var(--red)', lineHeight: 1.2 }}>{right}/{z.items.length}</div><h1>{got ? `اتثبتلك ${pts(got)}` : 'المرة الجاية أحسن'}</h1><p>{right === z.items.length ? 'كله صح. كمّل كده.' : !slip ? 'راجع تصحيح الجمل اللي غلطت فيها.' : 'الكروت اللي غلطت فيها رجعت لخانة "لسه بتعلمها" عشان تراجعها.'}</p><div className="row wrap" style={{ justifyContent: 'center' }}>{night ? <button className="btn" onClick={() => go('night')}>كمّل المراجعة</button> : app.step && full(app.step) ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : <button className="btn" onClick={() => go('flash', '', app.topic)}>{app.step || app.topic ? 'كمّل الكروت' : '10 كروت كمان'}</button>}<button className="btn gh" onClick={() => goBack(app)()}>{isPart(app.topic) ? 'ارجع للموضوع' : 'ارجع للمادة'}</button></div></div>
-      : <><Question key={it.pos} q={q} data={data} busy={busy} choice={it.choice ?? choice} res={it.choice !== null ? it : null} pick={pick} next={next} on={it.ok ? `صح، +${it.pts}` : q.tf ? 'غلط' : 'غلط، والكارت رجعلك تراجعه'} cta={at + 1 < z.items.length ? 'السؤال اللي بعده' : 'شوف النتيجة'} />{it.choice !== null && !it.ok && <WhyWrong key={it.q} app={app} q={q} />}</>}
+      : <Asked key={it.pos} app={app} q={q} wrong={it.choice !== null && !it.ok} next={next} cta={at + 1 < z.items.length ? 'السؤال اللي بعده' : 'شوف النتيجة'}><Question q={q} data={data} busy={busy} choice={it.choice ?? choice} res={it.choice !== null ? it : null} pick={pick} next={next} on={it.ok ? `صح، +${it.pts}` : q.tf ? 'غلط' : 'غلط، والكارت رجعلك تراجعه'} cta={at + 1 < z.items.length ? 'السؤال اللي بعده' : 'شوف النتيجة'} /></Asked>}
   </div>;
 }
 
@@ -112,13 +112,13 @@ export function Bank({ app, kind, list0, title, ids, from = 0, onAt, onEnd }) {
     setMe(m => answered(m, q, r)); app.missed(q.id, r); if (ids) onAt(at + 1); else if (pool === 'wrong' || pool === 'due') app.did(pool); else if (fresh) app.did(q.tf ? 'tf' : 'mcq');
   }, setBusy).then(ok => { if (!ok) setChoice(-1); }); };
   const end = !ids && !isPart(topic) && app.step && STEP[app.step.k].page === kind && full(app.step);
-  const move = d => { if (ids) { if (at + d >= list.length) return onEnd(); onAt(at + d); } let i = at + d; if (!ids && pool === 'new' && d > 0) while (list[i] && me.qs[list[i].id] !== undefined) i++;   /* answered below another one */ setAt(i); setRes(null); setChoice(-1); scrollTo(0, 0); };
+  const move = d => { if (ids) { if (at + d >= list.length) return onEnd(); onAt(at + d); } let i = at + d; if (!ids && pool === 'new' && d > 0) while (list[i] && me.qs[list[i].id] !== undefined) i++;   /* answered as a question like another one */ setAt(i); setRes(null); setChoice(-1); scrollTo(0, 0); };
+  const next = end ? app.advance : () => move(1), cta = end || ids && at + 1 >= list.length ? 'الخطوة الجاية' : 'السؤال اللي بعده';
   return <div style={{ maxWidth: 760, width: '100%', margin: '0 auto' }} className="col">
     <div className="row sp wrap">{ids ? <strong>{title}</strong> : <Back go={goBack(app)}>{title}{isPart(app.topic) && <>: <bdi className="en">{scope(data, app.topic).title[0]}</bdi></>}</Back>}<span className="mut">{ids && !run.n ? `سؤال ${at + 1} من ${list.length}` : run.n ? `${run.ok} صح من ${run.n}، ${pts(run.pts)}` : `اتحل ${num(list0.filter(q => me.qs[q.id] !== undefined).length)} من ${num(list0.length)}`}</span></div>
     {!ids && <div className="row wrap"><div style={{ flex: '1 1 300px' }} className="seg">{[['new', 'جديدة'], ['due', 'رجعت النهارده'], ['wrong', 'غلطت فيها'], ['all', 'الكل']].filter(([k]) => kind !== 'again' || k === 'due' || k === 'wrong').map(([k, n]) => <button key={k} aria-pressed={pool === k} onClick={() => setPool(k)}>{n} ({num(of(k).length)})</button>)}</div><Pick label="الموضوع" v={topic} set={setTopic} items={topicItems(list0, data, app.topic)} /></div>}
     {(ids ? kind === 'fix' : pool === 'wrong') && q && <p className="mut">كل غلطة تصلحها بنص نقط السؤال، مرة واحدة، وبعد 10 دقايق على الأقل من ما غلطت فيه.</p>}
-    {q ? <><Question key={q.id} q={q} data={data} busy={busy} res={res} choice={choice} pick={pick} next={end ? app.advance : () => move(1)} on={!res ? '' : res.ok ? (res.pts ? `صح، +${res.pts}` : res.soon ? 'صح، ونقطه هتاخدها لما يرجعلك بكرة' : 'صح') : 'غلط'} cta={end || ids && at + 1 >= list.length ? 'الخطوة الجاية' : 'السؤال اللي بعده'} chips={<span className="chip">{(res || { worth }).worth ? pts((res || { worth }).worth) : (res || { soon }).soon ? 'نقطه بعد 10 دقايق من الغلطة' : 'اتحل قبل كده، من غير نقط'}</span>} />
-      {res && !res.ok && <WhyWrong key={q.id} app={app} q={q} />}
+    {q ? <><Asked key={q.id} app={app} q={q} wrong={res && !res.ok} next={next} cta={cta}><Question q={q} data={data} busy={busy} res={res} choice={choice} pick={pick} next={next} on={!res ? '' : res.ok ? (res.pts ? `صح، +${res.pts}` : res.soon ? 'صح، ونقطه هتاخدها لما يرجعلك بكرة' : 'صح') : 'غلط'} cta={cta} chips={<span className="chip">{(res || { worth }).worth ? pts((res || { worth }).worth) : (res || { soon }).soon ? 'نقطه بعد 10 دقايق من الغلطة' : 'اتحل قبل كده، من غير نقط'}</span>} /></Asked>
       <div className="row sp">{at > 0 ? <button onClick={() => move(-1)} style={{ minHeight: 44, color: 'var(--mut)' }}>السؤال اللي قبله</button> : <span />}{!res && <button onClick={() => move(1)} style={{ minHeight: 44, color: 'var(--mut)' }}>عدّيه دلوقتي</button>}</div></>
       : ids ? list.length > 0 && <div className="card col" style={{ alignItems: 'center', padding: '36px 20px' }}><h2>خلصت أسئلة الخطوة دي</h2><button className="btn" onClick={onEnd}>الخطوة الجاية</button></div> : <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>{pool === 'wrong' ? 'مفيش أسئلة غلطت فيها' : 'خلصت الأسئلة دي'}</h2><p className="mut">اختار خانة أو موضوع تاني.</p></div>}
   </div>;
