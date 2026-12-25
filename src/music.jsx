@@ -9,7 +9,7 @@ const TRACKS = [   // the first five are by Kevin MacLeod, CC BY 4.0: the credit
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 const Bars = () => <span className="eq" aria-hidden="true"><i /><i /><i /><i /></span>;
 
-// a player in the bottom left corner. It repeats the chosen piece until the student stops it. The choices are kept on this device.
+// a small round button in the bottom left corner, with bars that move while the music plays. Its panel has the on/off button, the volume and the list. It repeats the chosen piece until the student stops it. The choices are kept on this device.
 // Browsers allow sound only after a press, so it starts with the student's first one, and nothing is downloaded before that
 export function Music() {
   const { on: open, set, box, btn } = useOpen(), [want, setWant] = useState(read('music', '1') === '1'), [live, setLive] = useState(false), [bad, setBad] = useState(false);
@@ -46,13 +46,12 @@ export function Music() {
 
   return <div className={`onbox mubox ${open ? 'open' : ''} ${live && want ? 'live' : ''}`} ref={box}>
     <div className="onpop" id="mupop" role="group" aria-label="موسيقى المذاكرة">
-      <h2><Icon n="music" s={20} />موسيقى المذاكرة</h2>
+      <div className="muhead"><button className="pw" onClick={() => turn(!(want && live))} aria-label={want && live ? 'اقفل الموسيقى' : 'شغّل الموسيقى'}><span className="ic"><Icon n="play" s={22} /><Icon n="pause" s={22} /></span></button><h2>موسيقى المذاكرة</h2></div>
       <label className="muvol"><span>الصوت</span><input type="range" min="0" max="100" value={vol} onChange={e => loud(+e.target.value)} /></label>
       {TRACKS.map(([k, n, d], i) => <button key={k} dir="ltr" lang="en" style={{ '--i': i }} onClick={() => pick(k)} aria-pressed={k === id}><span className="mk">{k === id && live && want ? <Bars /> : <Icon n="play" s={18} />}</span><span className="nm"><span>{n}</span><small>{d}</small></span></button>)}
       <p className="mut cred" dir="ltr" lang="en">The first five are by <a href="https://incompetech.com" target="_blank" rel="noopener noreferrer">Kevin MacLeod (incompetech.com)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, volume adjusted.</p>
     </div>
-    <div className="mufab"><button className="pw" onClick={() => turn(!(want && live))} aria-label={want && live ? 'اقفل الموسيقى' : 'شغّل الموسيقى'}><span className="ic"><Icon n="play" s={22} /><Icon n="pause" s={22} /></span></button>
-      <button ref={btn} className="ttl" onClick={() => set(!open)} aria-expanded={open} aria-controls="mupop" aria-label={`غيّر الموسيقى: ${track[1]}`}><Bars /><span className="en">{track[1]}</span></button></div>
+    <button ref={btn} className="mufab" onClick={() => set(!open)} aria-expanded={open} aria-controls="mupop" aria-label={live && want ? `الموسيقى شغالة: ${track[1]}` : 'موسيقى المذاكرة'}><span className="ic"><Icon n="music" s={20} /><Bars /><Icon n="x" s={20} /></span></button>
     {bad && <p className="mubad" role="alert">الموسيقى مش بتشتغل. اتأكد من النت.</p>}
   </div>;
 }

@@ -129,5 +129,5 @@ export default {
   'شرح بالصوت والحركة': 'Animated explanation', 'الشرح بينزل...': 'Loading...', 'اسمع الشرح بالصوت والحركة': 'Play the animated explanation (Arabic voice)', 'وقّف': 'Pause', 'شغّل': 'Play', 'مكانك في الشرح': 'Position', 'السرعة': 'Speed', 'show.jsx|كبّر': 'Full screen', 'show.jsx|صغّر': 'Exit full screen',
 
   // music.jsx
-  'موسيقى المذاكرة': 'Study music', 'music.jsx|الصوت': 'Volume', 'اقفل الموسيقى': 'Stop the music', 'شغّل الموسيقى': 'Play the music', 'غيّر الموسيقى: {0}': 'Change the music: {0}', 'الموسيقى مش بتشتغل. اتأكد من النت.': "The music isn't playing. Check your connection.",
+  'موسيقى المذاكرة': 'Study music', 'music.jsx|الصوت': 'Volume', 'اقفل الموسيقى': 'Stop the music', 'شغّل الموسيقى': 'Play the music', 'الموسيقى شغالة: {0}': 'Music is playing: {0}', 'الموسيقى مش بتشتغل. اتأكد من النت.': "The music isn't playing. Check your connection.",
 };
