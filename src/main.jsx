@@ -7,11 +7,12 @@ import Auth, { Finish } from './auth.jsx';
 import { Flash, Quiz, Mcq, Game } from './study.jsx';
 import { Exams } from './exams.jsx';
 import { Essays } from './essay.jsx';
+import { Stats } from './stats.jsx';
 import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { SUBJECTS, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, game: Game, exams: Exams, essay: Essays, board: Board, account: Account, admin: Admin };
+const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, game: Game, exams: Exams, essay: Essays, board: Board, account: Account, admin: Admin, stats: Stats };
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
 function App() {
@@ -72,7 +73,7 @@ function App() {
   if (!me) return <div className={cls} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
 
   const app = { me, setMe, data, sub, want: want.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, go, open, act, out, setModal, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
       <button onClick={() => go('home')} className="en" style={{ fontSize: 21, fontWeight: 700, minHeight: 44, whiteSpace: 'nowrap' }}>MTI-Study</button>
