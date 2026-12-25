@@ -97,3 +97,13 @@ body{margin:0;background:#0f201d}html.light body{background:#fff}
 /* the English version reads from the left */
 .app .langb{min-height:44px;padding:4px 8px;font-size:14px;font-weight:600;white-space:nowrap}
 [dir=ltr] .app .ttl{text-align:left}
+.story{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.storypic{aspect-ratio:9/16;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid;place-items:center;background:var(--card)}
+.storypic img{width:100%;height:100%;display:block}
+.storylooks{display:flex;gap:12px;overflow-x:auto;padding:4px 4px 10px}
+.storylooks button{flex:none;width:92px;display:flex;flex-direction:column;gap:6px;align-items:center;font-size:14px;line-height:1.4}
+.storylooks span{display:block;width:84px;aspect-ratio:9/16;border-radius:9px;overflow:hidden;background:var(--soft);outline:1px solid var(--line)}
+.storylooks [aria-pressed=true]{font-weight:700}
+.storylooks [aria-pressed=true] span{outline:3px solid var(--pri);outline-offset:1px}
+.storylooks img{width:100%;height:100%;display:block}
+@media(max-width:760px){.story{grid-template-columns:minmax(0,1fr)}.storypic{width:min(100%,280px);margin:0 auto}}
