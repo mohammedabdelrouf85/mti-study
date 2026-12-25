@@ -84,6 +84,16 @@ export async function picture(id, version) {
   store('readwrite', s => s.put({ version, src }, k)).catch(() => { /* storage is full or private: fine */ });
   return src;
 }
+// the animated explanations: which slides of a subject have one (asked once), and one of them, kept on the device too
+const lists = {};
+export const shows = subject => lists[subject] ||= rpc('show_list', { p_subject: subject }).catch(() => { delete lists[subject]; return {}; });
+export async function show(id, version) {
+  const k = `show:${id}`;
+  try { const c = await store('readonly', s => s.get(k)); if (c?.version === version) return c; } catch { /* read it again */ }
+  const c = { version, ...await rpc('show', { p_id: id }) };
+  store('readwrite', s => s.put(c, k)).catch(() => { /* storage is full or private: fine */ });
+  return c;
+}
 export async function content(key, version) {   // kept as it came, so both languages can use it
   let c; try { c = await store('readonly', s => s.get(key)); } catch { /* read it again */ }
   if (c?.version !== version) { c = await call('content', { p_subject: key }); store('readwrite', s => s.put(c, key)).catch(() => { /* storage is full or private: fine */ }); }

@@ -123,4 +123,8 @@ export default {
 
   // why.jsx
   'ليه غلط؟': 'Why is it wrong?', 'بنجيب الشرح...': 'Getting the explanation...', 'شرح النقطة دي': 'Explanation of this point', 'السلايد اللي بيشرح النقطة دي': 'The slide that explains this point', 'أقرب سلايد للنقطة دي': 'The closest slide to this point', 'جرّب سؤال شبهه': 'Try a similar question', 'مفيش أسئلة تانية شبهه دلوقتي.': 'No more similar questions right now.', 'سؤال شبهه': 'A similar question', 'صح، كده فهمتها{0}': 'Correct, now you get it{0}', 'جرّب واحد كمان (': 'Try another (',
+
+  // the animated explanations: lessons.jsx, show.jsx. Their voice is Arabic
+  'فيه شرح بالصوت والحركة': '1 animated explanation, in Arabic', 'فيه شرحين بالصوت والحركة': '2 animated explanations, in Arabic', 'فيه {0} {1} بالصوت والحركة': '{0} animated {1}, in Arabic', 'lessons.jsx|شروح': 'explanations', 'lessons.jsx|شرح': 'explanation',
+  'شرح بالصوت والحركة': 'Animated explanation', 'الشرح بينزل...': 'Loading...', 'اسمع الشرح بالصوت والحركة': 'Play the animated explanation (Arabic voice)', 'وقّف': 'Pause', 'شغّل': 'Play', 'مكانك في الشرح': 'Position', 'السرعة': 'Speed', 'show.jsx|كبّر': 'Full screen', 'show.jsx|صغّر': 'Exit full screen',
 };
