@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { rpc, rename } from './api.js';
-import { Icon, Avatar, Meter, num, dur, FAIL, failText } from './ui.jsx';
+import { rpc, rename, setGender } from './api.js';
+import { Icon, Avatar, Meter, num, dur, FAIL, Gender, failText } from './ui.jsx';
 import { SUBJECTS, FROM, Streak } from './pages.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
@@ -36,7 +36,8 @@ function EditName({ app }) {
     {me.ask && <div className="row sp wrap" role="status"><p style={{ flex: '1 1 260px' }}>الاسم <span className="en">{me.ask}</span> مستني موافقة الأدمن، وهيوصلك إشعار بالرد. لحد وقتها اسمك زي ما هو{!me.google && '، وادخل بيه عادي'}.</p><button disabled={busy} onClick={() => run(() => rpc('name_cancel'))} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>الغي الطلب</button></div>}
     {on && <form className="col" onSubmit={save} noValidate><label className="col" style={{ gap: 6 }}><span>الاسم الجديد</span><input type="text" className="en" name="newname" autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={20} placeholder="menna_ali" value={u} onChange={e => { setU(e.target.value); setErr(''); }} /><span className="mut">اسمك الحقيقي بالإنجليزي. لو مناسب هيتغير على طول، ولو لأ الأدمن هيراجعه الأول.{!me.google && ' وأول ما يتغير هتدخل الموقع بيه، وبنفس الباسورد.'}</span></label>
       <div className="row wrap"><button className="btn" disabled={busy || !u.trim()}>{busy ? 'ثواني...' : 'احفظ الاسم'}</button><button type="button" className="btn gh" disabled={busy} onClick={() => { setOn(false); setErr(''); }}>إلغاء</button></div></form>}
-    {err && <p className="err" role="alert">{err}</p>}{done && <p role="status" style={{ color: 'var(--ok)' }}>{done}</p>}</section>;
+    {err && <p className="err" role="alert">{err}</p>}{done && <p role="status" style={{ color: 'var(--ok)' }}>{done}</p>}
+    <div className="row line sp wrap"><div><strong style={{ fontWeight: 600 }}>ولد ولا بنت؟</strong><div className="mut">زمايلك مش بيشوفوه.</div></div><div style={{ flex: '0 1 240px' }}><Gender v={me.gender} busy={busy} set={g => g !== me.gender && run(() => setGender(g))} /></div></div></section>;
 }
 
 function Mine({ v, me }) {
