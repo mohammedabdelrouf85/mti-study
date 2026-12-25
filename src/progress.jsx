@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Icon, Meter, Seg, num, pts, dur, failText } from './ui.jsx';
 import { SUBJECTS, FROM } from './pages.jsx';
+import { EN } from './lang.js';
 import { StoryCard } from './story.jsx';
 
 // The student's own progress: the last hour, 3 hours and 6 hours, and today against yesterday. The server answers about the one who asks only.
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t));
 const day = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(t));
-const some = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : `${num(n)} ${n > 2 && n < 11 ? few : many}`;
+const some = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : `${num(n)} ${n > 2 && n < 11 || EN ? few : many}`;
 const SPANS = [['h1', 'آخر ساعة', 'الساعة اللي قبلها'], ['h3', 'آخر 3 ساعات', 'الـ 3 ساعات اللي قبلهم'], ['h6', 'آخر 6 ساعات', 'الـ 6 ساعات اللي قبلهم'], ['day', 'النهارده', 'امبارح كله']];
 const questions = n => some(n, 'سؤال واحد', 'سؤالين', 'أسئلة', 'سؤال'), cards = n => some(n, 'كارت واحد', 'كارتين', 'كروت', 'كارت');
 

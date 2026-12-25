@@ -27,7 +27,7 @@ export function Show({ id }) {
   const start = async () => {
     setBad(''); setSt('load'); const a = au.current ||= new Audio(); a.src = HUSH; a.play().catch(() => {});
     try {
-      const [{ Scene }, d] = await Promise.all([import('./scene.js'), show(id, info[0]), document.fonts.load("500 30px 'Alexandria Variable'", 'aب')]); if (!alive.current) return;
+      const [{ Scene }, d] = await Promise.all([import('./scene.js'), show(id, info[0]), document.fonts.load("500 30px 'Alexandria Variable'", String.fromCharCode(97, 1576))]); if (!alive.current) return;
       a.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(d.mp3), c => c.charCodeAt(0))], { type: 'audio/mpeg' })); a.onended = () => { draw(); setSt('end'); }; a.onpause = () => setSt(s => s === 'on' ? 'wait' : s); a.onplay = () => setSt('on');
       const s = d.scene; stage.current.replaceChildren(); sc.current = new Scene(stage.current, s, s.time); sc.current.below = say.current; sc.current.ci = -1; draw(); setSt('wait'); a.play().catch(() => {});   // refused: the play button is there
     } catch (e) { if (alive.current) { setSt('off'); setBad(failText(e)); } }
