@@ -1,5 +1,6 @@
 import { Icon, Html, Meter, num } from './ui.jsx';
 import { fmt } from './format.js';
+import { EN } from './lang.js';
 
 // What is being studied. about: '' or 'all' (everything), a big topic by its key, or a small one (a part, like JOIN) as 'p:id'.
 export const isPart = about => !!about && about.startsWith('p:');
@@ -14,7 +15,7 @@ export function scope(data, about) {
 export const back = app => () => isPart(app.topic) ? app.go('part', '', app.topic) : app.go('subject');
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
-const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : `${num(n)} ${few}`;
+const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : `${num(n)} ${n < 11 || EN ? few : many}`;
 export const slides = n => count(n, 'سلايد واحد', 'سلايدين', 'سلايدات', 'سلايد'), cards = n => count(n, 'كارت واحد', 'كارتين', 'كروت', 'كارت'), asks = n => count(n, 'سؤال واحد', 'سؤالين', 'أسئلة', 'سؤال');
 export const has = (pages, c, q) => [pages && slides(pages), c && cards(c), q && asks(q)].filter(Boolean).join('، ');
 const done = ({ data, me }, s) => { const c = data.cards.filter(s.has), q = data.all.filter(s.has); return pct(c.filter(x => me.cards[x.id]).length + q.filter(x => me.qs[x.id]).length, c.length + q.length); };

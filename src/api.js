@@ -9,22 +9,21 @@ async function call(name, args) {
   if (error) { const e = new Error(error.message || 'net'); e.status = error.code; throw e; }
   return data;
 }
-// The database keeps the Arabic texts of the course and, beside them, their English line by line.
+// The English version. The database keeps the Arabic texts of the course and, beside them, their English line by line.
 // Whatever a call returns, its Arabic lines are swapped here; one without English (a message from a person) stays as it is.
-// What explains the course (EXPLAINS) stays in Arabic until the student asks for English explanations.
-const AR = /[\u0600-\u06ff]/, known = new Map(), EXPLAINS = new Set(['q', 'a', 'n', 'why', 'ex', 'tip', 'tr', 'result', 'scene']);
+const AR = /[\u0600-\u06ff]/, known = new Map();
 async function english(x) {
-  const want = new Set(), stays = k => !EN && EXPLAINS.has(k), look = (v, k) => {
+  const want = new Set(), look = (v, k) => {
     if (typeof v === 'string') { if (AR.test(v)) v.split('\n').forEach(l => AR.test(l) && !known.has(l) && want.add(l)); return; } if (!v || typeof v !== 'object') return;
     if (Array.isArray(v) && v.length === 2 && ['q', 'a', 'title'].includes(k)) { v[1] = Array.isArray(v[1]) ? [] : ''; look(v[0]); return; }   // [English, Arabic]
-    for (const i in v) if (!stays(i)) look(v[i], Array.isArray(v) ? '' : i);
+    for (const i in v) look(v[i], Array.isArray(v) ? '' : i);
   };
   look(x); const list = [...want];
   for (let i = 0; i < list.length; i += 400) { const part = list.slice(i, i + 400); try { const r = await call('english', { p_texts: part }); part.forEach(l => known.set(l, r[l] ?? l)); } catch { /* the Arabic stays, and is asked for again next time */ } }
-  const swap = v => { if (typeof v === 'string') return AR.test(v) ? v.split('\n').map(l => (known.get(l) ?? l).replace(/^\u0637\u0627\u0644\u0628 (\d+)$/, 'Student $1')).join('\n') : v; if (v && typeof v === 'object') for (const i in v) if (!stays(i)) v[i] = swap(v[i]); return v; };
+  const swap = v => { if (typeof v === 'string') return AR.test(v) ? v.split('\n').map(l => (known.get(l) ?? l).replace(/^\u0637\u0627\u0644\u0628 (\d+)$/, 'Student $1')).join('\n') : v; if (v && typeof v === 'object') for (const i in v) v[i] = swap(v[i]); return v; };
   return swap(x);
 }
-export const rpc = async (name, args) => { const x = await call(name, args); return name !== 'english' && name !== 'lesson_pic' && name !== 'admin_backup' ? english(x) : x; };
+export const rpc = async (name, args) => { const x = await call(name, args); return EN && name !== 'lesson_pic' && name !== 'admin_backup' ? english(x) : x; };
 // what the student did in a subject. "fix" comes as seconds until the points of a mistake can be taken, and is kept as a time
 export async function subjectState(k) { const s = await rpc('subject_state', { p_subject: k }), now = Date.now(); return { ...s, fix: Object.fromEntries(Object.entries(s.fix || {}).map(([q, n]) => [q, now + n * 1000])) }; }
 export async function login(username, password) {
@@ -98,5 +97,5 @@ export async function show(id, version) {
 export async function content(key, version) {   // kept as it came, so both languages can use it
   let c; try { c = await store('readonly', s => s.get(key)); } catch { /* read it again */ }
   if (c?.version !== version) { c = await call('content', { p_subject: key }); store('readwrite', s => s.put(c, key)).catch(() => { /* storage is full or private: fine */ }); }
-  return english(structuredClone(c));
+  return EN ? english(structuredClone(c)) : c;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc, picture, shows } from './api.js';
+import { EN } from './lang.js';
 import { Icon, Html, main, Meter, num, LEVEL, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back } from './study.jsx';
@@ -26,7 +27,7 @@ export function Lessons({ app }) {
     {!l ? <div className="col"><p className="mut" aria-live="polite">{bad || 'ثواني...'}</p>{bad && <button className="btn gh" onClick={load} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div> : !l.list.length ? <p className="mut">لسه مفيش شرح في المادة دي.</p>
       : <section className="card" style={{ padding: '4px 20px' }}>{l.list.map((x, i) => { const p = Math.round(100 * (done[x.id]?.max || 0) / x.n); return <button key={x.id} onClick={() => { setOne(x); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}>
         <strong className="en" style={{ width: 26, color: 'var(--mut)', flex: 'none' }}>{i + 1}</strong>
-        <span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}><Html as="span" h={fmt(main(x.title))} /></strong><span className="mut">{slides(x.n)}، {LEVEL[x.imp]}</span>{voice[x.id] > 0 && <span className="chip" style={{ marginTop: 6 }}><Icon n="play" s={14} />{voiced(voice[x.id])}</span>}</span>
+        <span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}><Html as="span" h={fmt(main(x.title))} /></strong>{!EN && <span className="mut" style={{ display: 'block' }}><bdi className="en">{x.title[0]}</bdi></span>}<span className="mut">{slides(x.n)}، {LEVEL[x.imp]}</span>{voice[x.id] > 0 && <span className="chip" style={{ marginTop: 6 }}><Icon n="play" s={14} />{voiced(voice[x.id])}</span>}</span>
         <span style={{ width: 84, flex: 'none' }}><Meter p={p} /><span className="mut">{p === 100 ? 'خلصته' : p ? `${p}%` : 'لسه'}</span></span></button>; })}</section>}
   </>;
 }
@@ -47,7 +48,7 @@ function Lesson({ app, id, only, start, next, open, close }) {
   const n = d?.pages.length || 0, end = d && at === n, p = d?.pages[at], over = !only && inPlan(app) && (full(app.step) || count('lesson', app) === 0);
   useEffect(() => { if (!d || end) return; if (!only && at >= (seen(me)[id]?.max || 0)) app.did('lesson'); if (!only) mark(me, id, at, n); const q = d.pages[at + 1]; if (q) picture(q.pic, q.v).catch(() => {}); }, [d, at]);   // the next picture is ready before it is asked for
   const move = i => { setAt(i); setZoom(false); top.current?.scrollIntoView({ block: 'start' }); };
-  useEffect(() => { const k = e => { if (zoom || !d || e.target.closest?.('input,select')) return; const [on, off] = ['ArrowRight', 'ArrowLeft']; if (e.key === on && at < n) move(at + 1); if (e.key === off && at > 0) move(at - 1); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [d, at, zoom]);
+  useEffect(() => { const k = e => { if (zoom || !d || e.target.closest?.('input,select')) return; const [on, off] = EN ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight']; if (e.key === on && at < n) move(at + 1); if (e.key === off && at > 0) move(at - 1); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [d, at, zoom]);
   const Top = <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{only?.title ? 'صفحة الموضوع' : 'كل الشرح'}</button>;
   if (!d) return <div className="col">{Top}<p className="mut" aria-live="polite">{bad || 'ثواني...'}</p>{bad && <button className="btn gh" onClick={load} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div>;
   return <div ref={top} className="col" style={{ gap: 18, scrollMarginTop: 12 }}>
