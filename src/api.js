@@ -34,6 +34,17 @@ export async function shrink(file) {
   g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('photo')), 'image/jpeg', .82));
 }
+// A page of handwriting: big enough to read, small enough for mobile data. This drops the place and time of the photo too.
+export async function page(file) {
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); img.close();
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('photo')), 'image/jpeg', .82));
+}
+export async function grade(id, blob) {
+  const image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(blob); }), { data } = await sb.auth.getSession(); let r;
+  try { r = await (await fetch(`${URL_}/functions/v1/grade`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ id, image }) })).json(); } catch { throw new Error('net'); }
+  if (r.error) throw new Error(r.error);
+}
 export async function setPhoto(id, blob, old) {
   const path = `${id}/${Date.now()}.jpg`, box = sb.storage.from('avatars');
   const { error } = await box.upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw new Error('photo');

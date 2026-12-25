@@ -13,7 +13,7 @@ const used = new Set(), papers = Array.from({ length: EXAMS }, () => { const p =
 let written;
 if (kit) {   // Database: the exercises of the study kit, one of each kind in every paper
   const K = JSON.parse(fs.readFileSync(kit, 'utf8')), of = (...k) => k.flatMap(x => K.code.find(c => c.k === x).x.map((e, i) => [e, i])).sort((a, b) => a[0].m - b[0].m || a[1] - b[1]).map(e => e[0]), kinds = [of('nz'), of('er', 'ra'), of('ag', 'jn', 'sb', 's1'), of('ct', 'in', 'up', 'dl')];
-  written = papers.map((_, n) => kinds.map(k => { const e = k[n]; return { q: e.q.map(x => x.replace(' Type the letters.', '')), s: e.s, ...(D.extra.tables?.[e.db] ? { db: e.db } : {}) }; }));
+  written = papers.map((_, n) => kinds.map(k => { const e = k[n]; return { q: e.q.map(x => x.replace(' Type the letters.', '').replace('Same R and F.', 'R = (A, B, C, G, H, I), F = {A → B, A → C, CG → H, CG → I, B → H}.').replace('نفس R وF. ', '')), s: e.s, ...(D.extra.tables?.[e.db] ? { db: e.db } : {}) }; }));
 } else {
   const pool = D.cards.filter(c => c.data.a[0].length >= 3).sort((a, b) => a.imp - b.imp || a.ord - b.ord), gone = new Set();
   written = papers.map(() => { const p = []; for (const same of [false, true]) for (const c of pool) { if (p.length === WRITTEN) break; if (gone.has(c.id) || !same && p.some(x => x.topic === c.topic)) continue; gone.add(c.id); p.push(c); } if (p.length < WRITTEN) throw new Error('not enough written questions'); return p.map(c => ({ q: c.data.q, a: c.data.a })); });

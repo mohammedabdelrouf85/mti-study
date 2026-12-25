@@ -1,0 +1,58 @@
+import { useEffect, useRef, useState } from 'react';
+import { rpc, page, grade } from './api.js';
+import { Icon, Html, pts, num, failText } from './ui.jsx';
+import { fmt, body } from './format.js';
+import { Back, Tables } from './study.jsx';
+
+const mark = n => String(+n), color = n => n >= 7 ? 'var(--ok)' : n >= 5 ? 'var(--pri)' : 'var(--red)', MARK = [['none', 'ناقصة', 'var(--red)'], ['half', 'نصها', 'var(--pri)'], ['full', 'كاملة', 'var(--ok)']];
+
+export function Essays({ app }) {
+  const { sub, name, go } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null);
+  useEffect(() => { if (!e) rpc('essay_list', { p_subject: sub }).then(r => { setL(r); setBad(''); }).catch(x => setBad(failText(x))); }, [e]);
+  if (e) return <Essay key={e.id} app={app} e={e} close={() => { setE(null); scrollTo(0, 0); }} />;
+  return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>مقالي بالكاميرا</h1><p>حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.</p></div>
+    {!l ? <p className="mut">{bad || 'ثواني...'}</p> : <>
+      <div className="row sp wrap"><span className="chip" style={{ fontSize: 14 }}>فاضلك النهارده {num(l.left)} من 8 صور</span><span className="mut">حليت {l.list.filter(x => x.tries).length} من {l.list.length}</span></div>
+      <section className="card" style={{ padding: '4px 20px' }}>{l.list.map((x, i) => <button key={x.id} onClick={() => { setE({ ...x, i }); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}><strong className="en" style={{ width: 26, color: 'var(--mut)' }}>{i + 1}</strong><span style={{ flex: 1 }}><Html as="span" lang="en" style={{ display: 'block', direction: 'ltr', textAlign: 'left', fontWeight: 600, overflowWrap: 'anywhere' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut" lang="ar" style={{ display: 'block' }} h={fmt(x.q[1])} /></span>{x.tries ? <strong className="en" style={{ fontSize: 20, color: color(x.best), whiteSpace: 'nowrap' }}>{mark(x.best)}/10</strong> : <span className="chip">جديد</span>}</button>)}</section></>}
+  </>;
+}
+
+function Essay({ app, e, close }) {
+  const { data, act, setMe } = app, [s, setS] = useState(null), [shot, setShot] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), res = useRef(null);
+  const load = () => rpc('essay_state', { p_id: e.id }).then(r => { setS(r); return r; });
+  useEffect(() => { load().catch(x => setErr(failText(x))); }, []);
+  useEffect(() => () => { if (shot) URL.revokeObjectURL(shot.url); }, [shot]);
+  const take = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; setErr(''); try { const b = await page(f); setShot({ b, url: URL.createObjectURL(b) }); } catch { setErr(failText(new Error('photo'))); } };
+  const send = () => act(async () => {
+    setErr(''); let fail; const was = s?.tries.length || 0; try { await grade(e.id, shot.b); } catch (x) { fail = x; }
+    if (fail?.message === 'exam_open') throw fail;
+    // the answer can get lost on the way back although the paper was marked, so the server is asked again
+    let r; try { r = await load(); } catch { /* still offline */ }
+    if (!r || r.tries.length === was) { setErr(failText(fail)); return; }
+    setShot(null); const t = r.tries[0]; if (t.paid) { setMe(m => ({ ...m, total: m.total + t.paid })); app.addPts(t.paid); }
+    setTimeout(() => res.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+  }, setBusy);
+  const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'pointer' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
+  return <div className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 18 }}>
+    <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل الأسئلة</button>
+    <div className="col"><strong>سؤال {e.i + 1}</strong><Html className="q" lang="en" h={fmt(e.q[0], 1)} /><Html lang="ar" h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820} /></div>
+    <section className="card col">
+      {shot ? <><img src={shot.url} alt="صورة ورقتك" style={{ maxWidth: '100%', maxHeight: 420, objectFit: 'contain', borderRadius: 8, alignSelf: 'center' }} /><p>الخط باين وكل الإجابة في الصورة؟</p>
+        <div className="row wrap"><button className="btn" disabled={busy || !s} onClick={send}>{busy ? 'بيقرا ورقتك...' : 'صحّح الورقة'}</button><button className="btn gh" disabled={busy} onClick={() => { setShot(null); setErr(''); }}>صوّر تاني</button></div>{busy && <p className="mut" aria-live="polite">ممكن ياخد لحد دقيقة. ماتقفلش الصفحة.</p>}</>
+      : <><h2>{last ? 'حلها تاني' : 'حل في ورقة وصوّرها'}</h2><ul style={{ paddingInlineStart: 22, margin: 0, display: 'grid', gap: 4 }}><li>صوّر من فوق وفي نور كويس، والورقة كلها باينة.</li><li>ماتصوّرش اسمك ولا رقمك الجامعي. الصورة بتروح لخدمة Gemini من جوجل، ومابنحفظهاش عندنا.</li><li>{last ? 'الإعادة من غير نقط.' : 'أول مرة تجيب 5 أو أكتر بتاخد نقطتين عن كل درجة، إلا لو شفت الإجابة في الامتحان الشامل.'}</li></ul>
+        {s && s.left < 1 ? <p><strong>خلصت الـ 8 صور بتوع النهارده.</strong> ارجع بكرة.</p> : <div className="row wrap"><Pick cam cls="">افتح الكاميرا</Pick><Pick cls="gh">اختار صورة</Pick>{s && <span className="mut">فاضلك {num(s.left)} النهارده</span>}</div>}</>}
+      {err && <p className="err" role="alert">{err}</p>}
+    </section>
+    {last && <section ref={res} className="card col" style={{ scrollMarginTop: 12 }}>
+      <div className="row sp wrap"><h2>{s.tries.length > 1 ? 'آخر تصحيح' : 'التصحيح'}</h2><strong className="en" style={{ fontSize: 44, lineHeight: 1.1, color: color(last.score) }}>{mark(last.score)}/10</strong></div>
+      {last.paid > 0 && <p>كسبت {pts(last.paid)}.</p>}
+      <div>{last.result.points.map((p, i) => <div key={i} className="row line" style={{ alignItems: 'flex-start' }}><span className="chip" style={{ color: MARK[p.g][2], minWidth: 66, justifyContent: 'center' }}>{MARK[p.g][1]}</span><div style={{ flex: 1, overflowWrap: 'anywhere' }}><strong dir="auto" style={{ display: 'block', fontWeight: 600 }}>{p.p}</strong><span dir="auto" style={{ display: 'block' }}>{p.w}</span></div></div>)}</div>
+      {last.result.mistakes.length > 0 && <div><h3>غلطات في الورقة</h3><ul style={{ paddingInlineStart: 22, margin: 0 }}>{last.result.mistakes.map((m, i) => <li key={i} dir="auto">{m}</li>)}</ul></div>}
+      {last.result.advice && <p dir="auto"><strong>ذاكر:</strong> {last.result.advice}</p>}
+      <details><summary>الإجابة النموذجية</summary>{s.model.s ? <pre className="code">{s.model.s}</pre> : <div className="col"><Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(s.model.a[0], 1)} /><Html lang="ar" h={body(s.model.a[1])} /></div>}</details>
+      <details><summary>اللي اتقرا من ورقتك</summary><p dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{last.result.text}</p></details>
+      <p className="mut">التصحيح بالذكاء الاصطناعي وممكن يغلط. قارن بالإجابة النموذجية.</p>
+    </section>}
+    {s?.tries.length > 1 && <p className="mut">درجاتك قبل كده: {s.tries.slice(1).map(t => mark(t.score)).join('، ')}</p>}
+  </div>;
+}
