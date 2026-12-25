@@ -10,12 +10,12 @@ const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { re
 const Bars = () => <span className="eq" aria-hidden="true"><i /><i /><i /><i /></span>;
 
 // a small round button in the bottom left corner, with bars that move while the music plays. Its panel has the on/off button, the volume and the list. It repeats the chosen piece until the student stops it. The choices are kept on this device.
-// Browsers allow sound only after a press, so it starts with the student's first one, and nothing is downloaded before that
+// It starts when the site opens, or with the first press where the browser refuses sound before one
 export function Music() {
   const { on: open, set, box, btn } = useOpen(), [want, setWant] = useState(read('music', '1') === '1'), [live, setLive] = useState(false), [bad, setBad] = useState(false);
   const [id, setId] = useState(() => { const k = read('music-track', ''); return TRACKS.some(t => t[0] === k) ? k : TRACKS[0][0]; }), [vol, setVol] = useState(() => { const v = +read('music-vol', 50); return v >= 0 && v <= 100 ? v : 50; });
   const au = useRef(null), now = useRef({}), fade = useRef(0), voice = useRef(false), tabs = useRef(null), track = TRACKS.find(t => t[0] === id);
-  now.current = { want, id, level: (vol / 100) ** 1.5 };
+  now.current = { want, id, level: vol / 100 };
 
   const slide = (to, end) => {   // the sound comes and goes softly
     clearInterval(fade.current); const a = au.current, from = a.volume; let i = 0;
@@ -30,12 +30,13 @@ export function Music() {
   const stop = () => slide(0, () => au.current.pause());
   const turn = v => { setWant(v); write('music', v ? '1' : '0'); now.current.want = v; if (v) play(); else stop(); };
   const pick = k => { setId(k); write('music-track', k); now.current.id = k; turn(true); };
-  const loud = v => { setVol(v); write('music-vol', v); clearInterval(fade.current); if (!au.current.paused) au.current.volume = (v / 100) ** 1.5; };
+  const loud = v => { setVol(v); write('music-vol', v); clearInterval(fade.current); if (!au.current.paused) au.current.volume = v / 100; };
 
   useEffect(() => {
     const a = au.current = new Audio(); a.loop = true; a.preload = 'none'; a.onplaying = () => setLive(true); a.onpause = () => setLive(false); a.onerror = () => { setLive(false); setBad(true); };
-    const first = e => { if (e.type === 'keydown' && ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; off(); if (now.current.want && a.paused && !box.current?.contains(e.target)) play(); }, off = () => { removeEventListener('click', first); removeEventListener('keydown', first); };
-    addEventListener('click', first); addEventListener('keydown', first);
+    // it starts with the site. Where the browser refuses sound before a press, every press tries again until it plays
+    const first = e => { if (now.current.want && a.paused && !e.target.closest?.('#mupop')) play(); }, ON = ['pointerdown', 'pointerup', 'click', 'keydown'], off = () => ON.forEach(k => removeEventListener(k, first));
+    ON.forEach(k => addEventListener(k, first)); a.addEventListener('playing', off, { once: true }); if (now.current.want) play();
     // the voice of an animated explanation comes first
     const hush = () => { voice.current = true; stop(); }, back = () => { if (!voice.current) return; voice.current = false; if (now.current.want) play(); };
     addEventListener('voice-on', hush); addEventListener('voice-off', back);
