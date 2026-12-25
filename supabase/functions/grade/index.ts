@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   if (!o) { await end("failed", null, null); return say({ error: "essay_busy" }); }
   if (!o.readable) { await end("unread", null, null); return say({ error: "essay_unread" }); }
   const points = o.points.slice(0, 10).map((p) => ({ p: cut(p.point, 300), w: cut(p.why, 400), g: p.got === "full" ? 2 : p.got === "half" ? 1 : 0 }));
-  const score = Math.round(points.reduce((n, p) => n + p.g, 0) / points.length * 10) / 2;   // the marks are added here, in halves
+  const score = Math.round(points.reduce((n, p) => n + p.g, 0) / points.length * 5);   // the marks are added here, as a whole number
   const ok = await end("done", score, { points, text: cut(o.text, 4000), mistakes: (o.mistakes ?? []).slice(0, 8).map((x) => cut(x, 400)), advice: cut(o.advice, 500) });
   return say(ok ? { error: null } : { error: "server" });
 });

@@ -4,7 +4,7 @@ import { Icon, Html, pts, num, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Tables } from './study.jsx';
 
-const mark = n => String(+n), color = n => n >= 7 ? 'var(--ok)' : n >= 5 ? 'var(--pri)' : 'var(--red)', MARK = [['none', 'ناقصة', 'var(--red)'], ['half', 'نصها', 'var(--pri)'], ['full', 'كاملة', 'var(--ok)']];
+const mark = n => String(Math.round(n)), color = n => n >= 7 ? 'var(--ok)' : n >= 5 ? 'var(--pri)' : 'var(--red)', MARK = [['none', 'ناقصة', 'var(--red)'], ['half', 'نصها', 'var(--pri)'], ['full', 'كاملة', 'var(--ok)']];
 
 export function Essays({ app }) {
   const { sub, name, go } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null);
