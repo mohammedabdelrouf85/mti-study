@@ -127,4 +127,7 @@ export default {
   // the animated explanations: lessons.jsx, show.jsx. Their voice is Arabic
   'فيه شرح بالصوت والحركة': '1 animated explanation, in Arabic', 'فيه شرحين بالصوت والحركة': '2 animated explanations, in Arabic', 'فيه {0} {1} بالصوت والحركة': '{0} animated {1}, in Arabic', 'lessons.jsx|شروح': 'explanations', 'lessons.jsx|شرح': 'explanation',
   'شرح بالصوت والحركة': 'Animated explanation', 'الشرح بينزل...': 'Loading...', 'اسمع الشرح بالصوت والحركة': 'Play the animated explanation (Arabic voice)', 'وقّف': 'Pause', 'شغّل': 'Play', 'مكانك في الشرح': 'Position', 'السرعة': 'Speed', 'show.jsx|كبّر': 'Full screen', 'show.jsx|صغّر': 'Exit full screen',
+
+  // music.jsx
+  'موسيقى المذاكرة': 'Study music', 'music.jsx|الصوت': 'Volume', 'اقفل الموسيقى': 'Stop the music', 'شغّل الموسيقى': 'Play the music', 'الموسيقى شغالة: {0}': 'Music is playing: {0}', 'الموسيقى مش بتشتغل. اتأكد من النت.': "The music isn't playing. Check your connection.",
 };

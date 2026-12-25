@@ -4,7 +4,7 @@ import { Dot } from './pages.jsx';
 import { Icon, Avatar, num, ago } from './ui.jsx';
 
 // something that opens from a button. It closes with Escape, or with a press anywhere else
-function useOpen() {
+export function useOpen() {
   const [on, set] = useState(false), box = useRef(null), btn = useRef(null);
   useEffect(() => {
     if (!on) return;
