@@ -1,4 +1,6 @@
 export const ICONS = {
+bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4 M12 3v2',
+mail: 'M3 6h18v13H3z M3 7l9 7 9-7',
 home: 'M3 11l9-7 9 7v9H3z M9.5 20v-6h5v6',
 cup: 'M7 4h10v5a5 5 0 0 1-10 0z M7 6H4c0 3 1 4 3 4 M17 6h3c0 3-1 4-3 4 M12 14v4 M8 20h8',
 chart: 'M4 20V10 M10 20V4 M16 20v-7 M21 20H3',
