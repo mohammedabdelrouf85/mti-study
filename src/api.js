@@ -48,6 +48,14 @@ const store = (mode, f) => new Promise((ok, no) => {
   const o = indexedDB.open('dof3a', 1); o.onupgradeneeded = () => o.result.createObjectStore('content'); o.onerror = () => no(o.error);
   o.onsuccess = () => { const t = o.result.transaction('content', mode), r = f(t.objectStore('content')); t.oncomplete = () => { o.result.close(); ok(r.result); }; t.onerror = t.onabort = () => no(t.error); };
 });
+// the picture of a slide, as an address the page can show. It is kept on the device, so it is downloaded once
+export async function picture(id, version) {
+  const k = `pic:${id}`;
+  try { const c = await store('readonly', s => s.get(k)); if (c?.version === version) return c.src; } catch { /* read it again */ }
+  const src = `data:image/webp;base64,${await rpc('lesson_pic', { p_id: id })}`;
+  store('readwrite', s => s.put({ version, src }, k)).catch(() => { /* storage is full or private: fine */ });
+  return src;
+}
 export async function content(key, version) {
   try { const c = await store('readonly', s => s.get(key)); if (c && c.version === version) return c; } catch { /* read it again */ }
   const c = await rpc('content', { p_subject: key });
