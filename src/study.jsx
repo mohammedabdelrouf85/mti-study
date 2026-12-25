@@ -5,6 +5,7 @@ import { fmt, body } from './format.js';
 import { DRAW } from './draw.js';
 import { Row } from './pages.jsx';
 import { STEP, full } from './plan.jsx';
+import { Flag } from './support.jsx';
 
 export const Back = ({ go, children }) => <button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{children}</button>;
 const Fig = ({ n }) => n && DRAW[n] ? <Html className="fig" h={DRAW[n]()} /> : null;
@@ -39,7 +40,7 @@ export function Flash({ app, ids, at, onAt }) {
           <button className="btn gh" disabled={!back || busy} onClick={() => rate(false)} style={{ flexDirection: 'column', gap: 0, minHeight: 68, padding: 8 }}>لسه بتعلمها<span style={{ fontSize: 13, fontWeight: 400 }}>{pts(p1)}</span></button>
           <button className="btn" disabled={!back || busy} onClick={() => rate(true)} style={{ flexDirection: 'column', gap: 0, minHeight: 68, padding: 8 }}>حفظتها<span style={{ fontSize: 13, fontWeight: 400 }}>{pts(p2)} بعد الكويز</span></button></div>
       </> : <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>{pile === 'new' ? 'مفيش كروت جديدة هنا' : pile === 'learn' ? 'مفيش كروت لسه بتتعلمها' : 'مفيش كروت محفوظة تانية'}</h2><p className="mut">{pile === 'new' ? 'راجع اللي لسه بتتعلمه، أو غيّر الموضوع.' : 'ارجع للكروت الجديدة.'}</p></div>}
-      <div className="row sp wrap"><p className="mut">مستنية الكويز: {pts(w.pts)}</p>{w.n > 0 && <button disabled={busy} onClick={start} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>ابدأ الكويز دلوقتي</button>}</div>
+      <div className="row sp wrap"><p className="mut">مستنية الكويز: {pts(w.pts)}</p>{w.n > 0 && <button disabled={busy} onClick={start} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>ابدأ الكويز دلوقتي</button>}{c && <Flag k="card" id={c.id} />}</div>
     </>}
   </div>;
 }
@@ -53,7 +54,7 @@ export function Question({ q, data, res, pick, busy, choice, on, next, cta, chip
   const box = useRef(null); useEffect(() => { if (res && !still) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [res]);
   useEffect(() => { if (still) return; const k = e => { if (e.target.closest('input,select')) return; const i = 'abcd'.indexOf(e.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(e.key.toLowerCase()) : '1234'.indexOf(e.key); if (!res && !busy && i >= 0 && i < q.o.length && e.key.length === 1) pick(i); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   return <>
-    <div className="row wrap"><span className="chip" style={{ background: 'var(--pri)', color: 'var(--onpri)' }}>{LEVEL[q.m]}</span><span className="chip">{data.extra.topics[q.t]}</span>{q.tf && <span className="chip">صح وغلط</span>}{chips}</div>
+    <div className="row wrap"><span className="chip" style={{ background: 'var(--pri)', color: 'var(--onpri)' }}>{LEVEL[q.m]}</span><span className="chip">{data.extra.topics[q.t]}</span>{q.tf && <span className="chip">صح وغلط</span>}{chips}{(!timed || res) && <Flag k="q" id={q.id} />}</div>
     <Html className="q" lang="en" h={fmt(q.q, 1)} />{q.code && <pre className="code">{q.code}</pre>}
     <Tables t={data.extra.tables?.[q.db]} open={timed || innerWidth > 820} />
     <div className={q.tf ? 'tf' : 'col'} style={{ gap: 10 }}>{q.o.map((o, i) => <button key={i} className={`opt ${res ? (i === res.right ? 'good' : i === choice ? 'bad' : '') : i === choice ? 'sel' : ''}`} disabled={!!res || busy} onClick={() => pick(i)}>{!q.tf && <strong>{'ABCD'[i]}</strong>}<Html as="span" style={{ flex: 1 }} h={fmt(o, 1)} />{res && (i === res.right || i === choice) && <span style={{ fontWeight: 600, fontSize: 14, direction: 'rtl' }}>{i !== res.right ? 'إجابتك' : q.tf ? 'الإجابة' : 'صح'}</span>}</button>)}</div>

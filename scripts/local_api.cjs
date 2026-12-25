@@ -19,6 +19,10 @@ http.createServer(async (q, r) => {
       else try { id = (await db.query('insert into auth.users(email,pw,raw_user_meta_data) values($1,$2,$3) returning id', [n + '@users.invalid', b.password, { username: n, phone: b.phone }])).rows[0].id; } catch { return say({ error: 'taken' }); }
       await db.query('select public.name_reviewed($1,$2,$3)', [id, n, ok]); return say({ error: null });
     }
+    if (p === '/functions/v1/reset') {
+      const id = (await db.query('select public.reset_check($1,$2) v', [b.username, b.code])).rows[0].v; if (!id) return say({ error: 'code' });
+      await db.query('update auth.users set pw=$2 where id=$1', [id, b.password]); await db.query('select public.reset_done($1)', [id]); return say({ error: null });
+    }
     if (p === '/functions/v1/grade') { const s = (await db.query('select public.essay_begin($1,$2) v', [me, b.id])).rows[0].v; if (s.error) return say(s); await new Promise(k => setTimeout(k, 700)); const n = process.env.GRADE || 'done'; await db.query('select public.essay_end($1,$2,$3,$4)', [s.try, n, 8, { points: [{ p: 'Partial dependency: Student_ID → Student_Name', w: 'كتبتها صح ووضحت السبب.', g: 2 }, { p: 'جداول 2NF مع PK وFK', w: 'كتبت الجداول بس نسيت FK في ENROLLMENT.', g: 1 }], mistakes: ['كتبت Grade كـ partial dependency، والصح إنه full.'], text: 'Student_ID -> Student_Name\nSTUDENT(Student_ID, Student_Name)', advice: 'راجع الفرق بين partial وfull dependency.' }]); return say({ error: n === 'done' ? null : 'essay_unread' }); }
     if (p.startsWith('/rest/v1/rpc/')) {
       const c = await db.connect(), k = Object.keys(b);

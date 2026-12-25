@@ -3,6 +3,7 @@ import { rpc, page, grade } from './api.js';
 import { Icon, Html, pts, num, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Tables } from './study.jsx';
+import { Flag } from './support.jsx';
 
 const mark = n => String(Math.round(n)), color = n => n >= 7 ? 'var(--ok)' : n >= 5 ? 'var(--pri)' : 'var(--red)', MARK = [['none', 'ناقصة', 'var(--red)'], ['half', 'نصها', 'var(--pri)'], ['full', 'كاملة', 'var(--ok)']];
 
@@ -35,7 +36,7 @@ export function Essay({ app, e, close, back = 'كل الأسئلة' }) {
   const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'pointer' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
   return <div className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 18 }}>
     <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{back}</button>
-    <div className="col"><strong>سؤال {e.i + 1}</strong><Html className="q" lang="en" h={fmt(e.q[0], 1)} /><Html lang="ar" h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820} /></div>
+    <div className="col"><div className="row sp"><strong>سؤال {e.i + 1}</strong><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" h={fmt(e.q[0], 1)} /><Html lang="ar" h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820} /></div>
     <section className="card col">
       {shot ? <><img src={shot.url} alt="صورة ورقتك" style={{ maxWidth: '100%', maxHeight: 420, objectFit: 'contain', borderRadius: 8, alignSelf: 'center' }} /><p>الخط باين وكل الإجابة في الصورة؟</p>
         <div className="row wrap"><button className="btn" disabled={busy || !s} onClick={send}>{busy ? 'بيقرا ورقتك...' : 'صحّح الورقة'}</button><button className="btn gh" disabled={busy} onClick={() => { setShot(null); setErr(''); }}>صوّر تاني</button></div>{busy && <p className="mut" aria-live="polite">ممكن ياخد لحد دقيقة. ماتقفلش الصفحة.</p>}</>

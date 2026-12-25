@@ -5,6 +5,7 @@ import { fmt, body } from './format.js';
 import { Back } from './study.jsx';
 import { seen, mark, unread } from './read.js';
 import { count, full } from './plan.jsx';
+import { Flag } from './support.jsx';
 
 const slides = n => n === 1 ? 'سلايد واحد' : n === 2 ? 'سلايدين' : `${n} ${n < 11 ? 'سلايدات' : 'سلايد'}`;
 // a running study plan opens the first part that is not finished yet
@@ -24,7 +25,7 @@ export function Lessons({ app }) {
   </>;
 }
 
-function Pic({ p, big, ...x }) {
+export function Pic({ p, big, ...x }) {
   const [src, setSrc] = useState(''), [bad, setBad] = useState(false), [again, setAgain] = useState(0);
   useEffect(() => { let on = true; setBad(false); picture(p.pic, p.v).then(s => on && setSrc(s)).catch(() => on && setBad(true)); return () => { on = false; }; }, [p.pic, p.v, again]);
   if (bad) return <div className="col" style={{ aspectRatio: `${p.size[0]}/${p.size[1]}`, placeContent: 'center', alignItems: 'center' }}><p>الصورة مانزلتش.</p><button className="btn gh" onClick={() => setAgain(again + 1)}>جرّب تاني</button></div>;
@@ -53,7 +54,7 @@ function Lesson({ app, id, next, open, close }) {
 export function Slide({ p, zoom: z, setZoom: set }) {
   const own = useState(false), zoom = set ? z : own[0], setZoom = set || own[1];
   return <><div className="lesson">
-        <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption></figure>
+        <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption><div className="row"><Flag k="slide" id={p.pic} /></div></figure>
         <div className="col" style={{ gap: 18 }}>
           <section><h2>الشرح</h2><Html className="says" h={body(p.ex.map(x => '- ' + x))} /></section>
           {p.tip.length > 0 && <section className="note"><strong>خد بالك في الامتحان</strong><Html h={body(p.tip)} /></section>}

@@ -14,6 +14,11 @@ export async function login(username, password) {
   const { error } = await sb.auth.signInWithPassword({ email: email(username), password });
   if (error) throw new Error(error.status === 400 ? 'wrong' : error.status === 429 ? 'slow' : 'net');
 }
+// the recovery code of a forgotten password
+export async function setPassword(username, code, password) {
+  let r; try { r = await (await fetch(`${URL_}/functions/v1/reset`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ username, code, password }) })).json(); } catch { throw new Error('net'); }
+  if (r.error) throw new Error(r.error);
+}
 // makes the account (new), finishes a Google one (finish) or changes the name (rename). The name is reviewed there
 async function signup(body) {
   const { data } = await sb.auth.getSession(); let r;
@@ -21,7 +26,11 @@ async function signup(body) {
   if (r.error) throw new Error(r.error);
   return r;
 }
-export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); await login(f.username, f.password); }
+// boy or girl. A new account can only be told after it is signed in, so the choice waits here until the first load
+let picked = null;
+export const setGender = g => rpc('set_gender', { p_gender: g });
+export async function savePicked() { if (picked) { const g = picked; picked = null; await setGender(g).catch(() => { /* the home page asks again */ }); } }
+export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); picked = f.gender; await login(f.username, f.password); }
 // Google shows only when it is switched on in Supabase and the page has a real address to come back to
 export const googleOn = async () => { try { return /^https?:$/.test(location.protocol) && !!(await (await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } })).json()).external.google; } catch { return false; } };
 export async function google() {
