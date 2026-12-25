@@ -1,0 +1,58 @@
+import { useEffect, useRef, useState } from 'react';
+import { useOpen } from './bar.jsx';
+import { Icon } from './ui.jsx';
+
+// the study music: file, name, instruments. The names stay in English in both versions. The first one is the default
+const TRACKS = [   // the first five are by Kevin MacLeod, CC BY 4.0: the credit under the list has to stay
+  ['cool-vibes', 'Cool Vibes', 'Vibraphone, double bass, drums'], ['study-and-relax', 'Study And Relax', 'Saxophone, piano'], ['past-sadness', 'Past Sadness', 'Electric piano, bass'], ['just-as-soon', 'Just As Soon', 'Guitar, saxophone, brushes'], ['night-on-the-docks', 'Night on the Docks', 'Solo electric piano'],
+  ['quiet-trio', 'Quiet Trio', 'Piano, double bass, brushes'], ['warm-keys', 'Warm Keys', 'Electric piano, soft beat'], ['soft-bossa', 'Soft Bossa', 'Guitar, bossa nova'], ['midnight-vibes', 'Midnight Vibes', 'Vibraphone, piano'], ['still-piano', 'Still Piano', 'Solo piano']];
+const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
+const Bars = () => <span className="eq" aria-hidden="true"><i /><i /><i /><i /></span>;
+
+// a player in the bottom left corner. It repeats the chosen piece until the student stops it. The choices are kept on this device.
+// Browsers allow sound only after a press, so it starts with the student's first one, and nothing is downloaded before that
+export function Music() {
+  const { on: open, set, box, btn } = useOpen(), [want, setWant] = useState(read('music', '1') === '1'), [live, setLive] = useState(false), [bad, setBad] = useState(false);
+  const [id, setId] = useState(() => { const k = read('music-track', ''); return TRACKS.some(t => t[0] === k) ? k : TRACKS[0][0]; }), [vol, setVol] = useState(() => { const v = +read('music-vol', 50); return v >= 0 && v <= 100 ? v : 50; });
+  const au = useRef(null), now = useRef({}), fade = useRef(0), voice = useRef(false), tabs = useRef(null), track = TRACKS.find(t => t[0] === id);
+  now.current = { want, id, level: (vol / 100) ** 1.5 };
+
+  const slide = (to, end) => {   // the sound comes and goes softly
+    clearInterval(fade.current); const a = au.current, from = a.volume; let i = 0;
+    fade.current = setInterval(() => { i++; a.volume = from + (to - from) * i / 12; if (i === 12) { clearInterval(fade.current); end?.(); } }, 35);
+  };
+  const play = () => {
+    const a = au.current, src = `${import.meta.env.BASE_URL}music/${now.current.id}.mp3`; if (voice.current) return;
+    if (a.getAttribute('src') !== src) { a.src = src; a.volume = 0; }
+    clearInterval(fade.current); setBad(false);
+    a.play().then(() => { tabs.current?.postMessage('play'); slide(now.current.level); }).catch(e => { if (e.name !== 'AbortError' && e.name !== 'NotAllowedError') setBad(true); });
+  };
+  const stop = () => slide(0, () => au.current.pause());
+  const turn = v => { setWant(v); write('music', v ? '1' : '0'); now.current.want = v; if (v) play(); else stop(); };
+  const pick = k => { setId(k); write('music-track', k); now.current.id = k; turn(true); };
+  const loud = v => { setVol(v); write('music-vol', v); clearInterval(fade.current); if (!au.current.paused) au.current.volume = (v / 100) ** 1.5; };
+
+  useEffect(() => {
+    const a = au.current = new Audio(); a.loop = true; a.preload = 'none'; a.onplaying = () => setLive(true); a.onpause = () => setLive(false); a.onerror = () => { setLive(false); setBad(true); };
+    const first = e => { if (e.type === 'keydown' && ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; off(); if (now.current.want && a.paused && !box.current?.contains(e.target)) play(); }, off = () => { removeEventListener('click', first); removeEventListener('keydown', first); };
+    addEventListener('click', first); addEventListener('keydown', first);
+    // the voice of an animated explanation comes first
+    const hush = () => { voice.current = true; stop(); }, back = () => { if (!voice.current) return; voice.current = false; if (now.current.want) play(); };
+    addEventListener('voice-on', hush); addEventListener('voice-off', back);
+    // the site open twice: only the last one plays
+    if (window.BroadcastChannel) { tabs.current = new BroadcastChannel('music'); tabs.current.onmessage = () => { if (!a.paused) { stop(); setWant(false); now.current.want = false; } }; }
+    return () => { off(); removeEventListener('voice-on', hush); removeEventListener('voice-off', back); clearInterval(fade.current); tabs.current?.close(); a.onerror = a.onpause = null; a.pause(); a.removeAttribute('src'); };
+  }, []);
+
+  return <div className={`onbox mubox ${open ? 'open' : ''} ${live && want ? 'live' : ''}`} ref={box}>
+    <div className="onpop" id="mupop" role="group" aria-label="موسيقى المذاكرة">
+      <h2><Icon n="music" s={20} />موسيقى المذاكرة</h2>
+      <label className="muvol"><span>الصوت</span><input type="range" min="0" max="100" value={vol} onChange={e => loud(+e.target.value)} /></label>
+      {TRACKS.map(([k, n, d], i) => <button key={k} dir="ltr" lang="en" style={{ '--i': i }} onClick={() => pick(k)} aria-pressed={k === id}><span className="mk">{k === id && live && want ? <Bars /> : <Icon n="play" s={18} />}</span><span className="nm"><span>{n}</span><small>{d}</small></span></button>)}
+      <p className="mut cred" dir="ltr" lang="en">The first five are by <a href="https://incompetech.com" target="_blank" rel="noopener noreferrer">Kevin MacLeod (incompetech.com)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, volume adjusted.</p>
+    </div>
+    <div className="mufab"><button className="pw" onClick={() => turn(!(want && live))} aria-label={want && live ? 'اقفل الموسيقى' : 'شغّل الموسيقى'}><span className="ic"><Icon n="play" s={22} /><Icon n="pause" s={22} /></span></button>
+      <button ref={btn} className="ttl" onClick={() => set(!open)} aria-expanded={open} aria-controls="mupop" aria-label={`غيّر الموسيقى: ${track[1]}`}><Bars /><span className="en">{track[1]}</span></button></div>
+    {bad && <p className="mubad" role="alert">الموسيقى مش بتشتغل. اتأكد من النت.</p>}
+  </div>;
+}

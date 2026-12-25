@@ -13,6 +13,7 @@ import { Progress } from './progress.jsx';
 import { Lessons } from './lessons.jsx';
 import { Bell } from './notify.jsx';
 import { Me, Online } from './bar.jsx';
+import { Music } from './music.jsx';
 import { Part } from './topic.jsx';
 import { Search, TopSearch, useHot } from './search.jsx';
 import { Look, LookCard, useLook } from './looks.jsx';
@@ -120,6 +121,7 @@ function App() {
     </div></header>
     <main className="page">{me.name === 'wait' && <p className="card" role="status">اسمك لسه بيتراجع. زمايلك هيشوفوه أول ما يتوافق عليه، ونقطك بتتحسب عادي.</p>}{noCode && ['home', 'account'].includes(page) && <button className="card row sp" onClick={() => setModal('code')} style={{ textAlign: 'right' }}><span style={{ flex: 1, minWidth: 0 }}>حسابك مالوش كود رجوع. اعمله عشان لو نسيت الباسورد ترجع لنقطك.</span><strong style={{ flex: 'none' }}>اعمله</strong></button>}{me.names > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin')} style={{ textAlign: 'right' }}><span>{me.names === 1 ? 'في اسم مستني مراجعتك' : me.names === 2 ? 'في اسمين مستنيين مراجعتك' : `في ${me.names} ${me.names < 11 ? 'أسماء مستنية' : 'اسم مستني'} مراجعتك`}</span><strong>راجعهم</strong></button>}{me.support?.wait > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin', 'inbox')} style={{ textAlign: 'right' }}><span>{me.support.wait === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `البلاغات والرسايل اللي مستنية ردك: ${me.support.wait}`}</span><strong>رد عليهم</strong></button>}{page === 'home' && !me.gender && <AskGender app={app} />}{page === 'home' && <LookCard app={app} />}{STUDY.includes(page) && !(data && me.cards) ? <p className="mut" aria-live="polite">بنجهز الكروت والأسئلة...</p> : <>{STUDY.includes(page) && page !== 'subject' && page !== 'night' && page !== 'duel' && (running(night) && !night.off ? <NightBar app={app} page={page} /> : <PlanBar app={app} page={page} />)}<Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '') + (BY.includes(page) ? ':' + turn : '')} app={app} /></>}{['home', 'subject', 'board', 'profile'].includes(page) && <button onClick={() => go('support')} className="row wrap" style={{ minHeight: 44, gap: 6, alignSelf: 'center', justifyContent: 'center' }}><span className="mut">عندك مشكلة أو اقتراح؟</span><strong style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>كلّم الأدمن أو قيّم الموقع</strong></button>}</main>
     {calm && <Online app={app} />}
+    {import.meta.env.MODE !== 'one' && <Music />}
     <div className="tabs" role="navigation" aria-label="الصفحات">{tabs.map(([k, n, i, on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><Icon n={i} s={22} />{n}</button>)}</div>
   </div>{find && <Search app={app} close={() => setFind(false)} />}{modal && <Modal app={app} kind={modal} />}{rep && <ReportBox app={app} item={rep} close={() => setRep(null)} />}{toast && <div className="toast" role="alert">{toast}</div>}</div></Look.Provider></Reports.Provider>;
 }
