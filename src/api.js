@@ -21,7 +21,11 @@ async function signup(body) {
   if (r.error) throw new Error(r.error);
   return r;
 }
-export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); await login(f.username, f.password); }
+// boy or girl. A new account can only be told after it is signed in, so the choice waits here until the first load
+let picked = null;
+export const setGender = g => rpc('set_gender', { p_gender: g });
+export async function savePicked() { if (picked) { const g = picked; picked = null; await setGender(g).catch(() => { /* the home page asks again */ }); } }
+export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); picked = f.gender; await login(f.username, f.password); }
 // Google shows only when it is switched on in Supabase and the page has a real address to come back to
 export const googleOn = async () => { try { return /^https?:$/.test(location.protocol) && !!(await (await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } })).json()).external.google; } catch { return false; } };
 export async function google() {

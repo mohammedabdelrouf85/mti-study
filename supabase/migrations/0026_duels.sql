@@ -1,6 +1,6 @@
 -- A challenge between two students: the same 10 questions in the same order, 20 seconds each on the server's clock.
 -- More right answers win, and then less time on the right answers. Each plays when it suits them, within a day.
--- Nobody gets an answer or the other's result before the challenge is closed, and what the other missed is never sent.
+-- Nobody gets an answer or the other's result before the challenge is closed, and what the other missed is never sent. Needs 0023.
 
 create table app.duels (
   id uuid primary key default gen_random_uuid(),
@@ -235,7 +235,7 @@ declare p app.profiles := app.me(); d app.duels := app.duel_locked(p_id, p.id); 
   s := extract(epoch from clock_timestamp() - i.asked_at);
   good := p_choice >= 0 and s <= lim and i.mix[p_choice + 1] = (select ans from app.questions where id = i.q_id);
   update app.duel_items set choice = case when s <= lim then p_choice else -1 end, ok = good, ms = round(least(s, app.duel_num('secs')) * 10)::int * 100 where duel_id = d.id and user_id = p.id and pos = p_pos;
-  if p_choice >= 0 and s <= lim then perform app.count_day(p.id, 0, 1, (not good)::int, 0); end if;
+  if p_choice >= 0 and s <= lim then perform app.count_day(p.id, 0, 1, (not good)::int, 0); perform app.beat(p.id, d.subject, 0, 1, (not good)::int, 0); end if;
   if not exists (select 1 from app.duel_items where duel_id = d.id and user_id = p.id and choice is null) then perform app.duel_finish(d, p.id); end if;
   return jsonb_build_object('ok', good, 'secs', round(least(s, app.duel_num('secs')), 1));
 end $$;
@@ -279,9 +279,9 @@ do $$ declare a text; b text; begin
   b := replace(a, 'p_doing in (', 'p_doing in (''duel'', '); if a = b then raise exception 'touch'; end if; execute b;
   a := pg_get_functiondef('public.home_state()'::regprocedure);
   b := replace(a, '''bell'', app.bell(p.id),', '''bell'', app.bell(p.id), ''duels'', (select count(*) from app.duels d where p.id in (d.a, d.b) and d.b is not null and d.state = ''open'' and d.ends_at > now() and not exists (select 1 from app.duel_plays y where y.duel_id = d.id and y.user_id = p.id and y.done_at is not null)),'); if a = b then raise exception 'home'; end if; execute b;
-  a := pg_get_functiondef('app.points_by(uuid)'::regprocedure);
+  a := pg_get_functiondef('app.points_in(uuid, timestamptz, timestamptz)'::regprocedure);
   b := replace(a, 'union all select e.subject from app.exams e', 'union all select d.subject from app.duels d where p.kind = ''duel'' and p_user in (d.a, d.b) and d.id::text = p.ref
-      union all select e.subject from app.exams e'); if a = b then raise exception 'points_by'; end if; execute b;
+      union all select e.subject from app.exams e'); if a = b then raise exception 'points_in'; end if; execute b;
   a := pg_get_functiondef('app.dump()'::regprocedure);
   b := replace(a, '''study'',', '''duels'', (select jsonb_agg(to_jsonb(x)) from app.duels x), ''duel_plays'', (select jsonb_agg(to_jsonb(x)) from app.duel_plays x), ''study'','); if a = b then raise exception 'dump'; end if; execute b;
 end $$;
