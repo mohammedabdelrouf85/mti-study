@@ -78,7 +78,7 @@ export function Quiz({ app }) {
 
 const without = (o, k) => { const { [k]: _, ...x } = o; return x; };
 export function Mcq({ app }) {
-  const { data, me, go, act, setMe, addPts } = app, [pool, setPool] = useState(app.want || (['wrong', 'due'].includes(app.step?.k) ? app.step.k : 'new')), [topic, setTopic] = useState('all'), [list, setList] = useState([]), [at, setAt] = useState(0), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [run, setRun] = useState({ n: 0, ok: 0, pts: 0 });
+  const { data, me, go, act, setMe, addPts } = app, [pool, setPool] = useState(app.want || (['wrong', 'due'].includes(app.step?.k) ? app.step.k : 'new')), [topic, setTopic] = useState(app.topic || 'all'), [list, setList] = useState([]), [at, setAt] = useState(0), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [run, setRun] = useState({ n: 0, ok: 0, pts: 0 });
   const inTopic = data.qs.filter(q => topic === 'all' || q.t === topic), of = k => inTopic.filter(q => k === 'all' || (k === 'due' ? me.due[q.id] !== undefined : k === 'new' ? me.qs[q.id] === undefined : me.qs[q.id] === 0));
   useEffect(() => { setList(of(pool)); setAt(0); setRes(null); setChoice(-1); }, [pool, topic]);   // the list stays still while answering
   const q = list[at], fresh = q && me.qs[q.id] === undefined, back = q && me.due[q.id], worth = !fresh && back !== undefined ? [4, 8, 15][back] : q?.m === 1 ? 10 : 6;

@@ -9,11 +9,12 @@ import { Exams } from './exams.jsx';
 import { Essays } from './essay.jsx';
 import { Stats } from './stats.jsx';
 import { Profile } from './profile.jsx';
+import { Lessons } from './lessons.jsx';
 import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { SUBJECTS, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, game: Game, exams: Exams, essay: Essays, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile };
+const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay', 'lessons'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, game: Game, exams: Exams, essay: Essays, lessons: Lessons, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile };
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
 function App() {
@@ -54,7 +55,7 @@ function App() {
   }, [id, touch, lap]);
 
   const [who, setWho] = useState(''), see = u => { setWho(u); go('profile'); };   // whose profile is open. Empty is mine
-  const want = useRef(''), go = (p, pile = '') => { want.current = pile; setPage(p); scrollTo(0, 0); };   // pile: the questions to start with
+  const want = useRef(''), topic = useRef(''), go = (p, pile = '', about = '') => { want.current = pile; topic.current = about; setPage(p); scrollTo(0, 0); };   // pile: the questions to start with
   // the running study plan of the open subject, kept on this device
   const key = id && sub ? `plan:${id}:${sub}` : '', [plan, putPlan] = useState(null);
   useEffect(() => { let p = null; try { p = key && JSON.parse(read(key, 'null')); } catch { /* start again */ } putPlan(p?.steps?.[p.i] && p.steps.every(s => STEP[s.k]) ? p : null); }, [key]);
@@ -75,8 +76,8 @@ function App() {
 
   if (me.name === 'no') return <div className={cls}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
-  const app = { me, setMe, data, sub, want: want.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, go, open, act, out, setModal, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, go, open, act, out, setModal, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay', 'lessons']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
       <button onClick={() => go('home')} className="en" style={{ fontSize: 21, fontWeight: 700, minHeight: 44, whiteSpace: 'nowrap' }}>MTI-Study</button>
