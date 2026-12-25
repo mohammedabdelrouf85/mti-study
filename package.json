@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:one": "vite build --mode one"
+    "build:one": "vite build --mode one",
+    "english": "node scripts/english.mjs"
   },
   "keywords": [],
   "author": "",

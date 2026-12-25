@@ -93,3 +93,7 @@ body{margin:0;background:#0f201d}html.light body{background:#fff}
 @media (max-width:820px){.app .sheetbox{padding:0}.app .sheetbox>div{border:0;border-radius:0;height:100%}}
 @media (prefers-reduced-motion:reduce){.app .topic>summary svg{transition:none}}
 @media (max-width:820px){.app .hit{flex-wrap:wrap}.app .hit>span:not(.from){flex-basis:70%!important}.app .hit .from{margin-inline-start:auto;order:3}}
+
+/* the English version reads from the left */
+.app .langb{min-height:44px;padding:4px 8px;font-size:14px;font-weight:600;white-space:nowrap}
+[dir=ltr] .app .ttl{text-align:left}

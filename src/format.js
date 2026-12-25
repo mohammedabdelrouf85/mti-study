@@ -1,9 +1,10 @@
+import { EN } from './lang.js';
 // Text marks of the study kit: ^bold^, `code`, [[block]], and English runs inside Arabic.
 // Everything is escaped before any tag is added.
 export const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LAT = /[A-Za-z0-9σΠπ⋈∪∩ρα-ω(){}\[\]<>=≤≥≠%_'"“”+*\/.,:;→←⇒∧∨¬×@#$&|!^’–\- ]+/g;
 const lone = s => { let d = 0, m = 0; for (const c of s) { if ("({[".includes(c)) d++; else if (")}]".includes(c)) { d--; m = Math.min(m, d); } } return [m < 0, d - m > 0]; };
-export const iso = (t, en) => en ? esc(t) : t.replace(LAT, run => {   // keep English runs left-to-right inside Arabic
+export const iso = (t, en) => en || EN ? esc(t) : t.replace(LAT, run => {   // keep English runs left-to-right inside Arabic
   let a = /^\s*\d+\s*[:;,.]\s+(?=[A-Za-z(])/.exec(run)?.[0].length || 0, b = run.length;   // “شابتر 4: ID” is two pieces
   for (;;) {
     while (a < b && " .,:;-–".includes(run[a])) a++;

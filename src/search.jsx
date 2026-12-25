@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
-import { Icon, Html, Seg, num, failText } from './ui.jsx';
+import { EN } from './lang.js';
+import { Icon, Html, main, Seg, num, failText } from './ui.jsx';
 import { fmt } from './format.js';
 import { SUBJECTS } from './pages.jsx';
 import { has } from './topic.jsx';
@@ -22,8 +23,8 @@ export function Search({ app, close }) {
     <div style={{ overflowY: 'auto', padding: '4px 20px 24px' }} aria-live="polite">
       {bad ? <p style={{ paddingTop: 16 }}>{bad}</p> : word.length < 2 ? <div className="col" style={{ paddingTop: 16 }}><p className="mut">هتلاقي شرح الموضوع وكروته وأسئلته في مكان واحد. جرّب:</p><div className="row wrap">{(sub && !all ? data?.parts?.slice(0, 8).map(p => p.title[0]) || [] : TRY).map(x => <button key={x} className="btn gh en" style={{ minHeight: 44, padding: '4px 16px' }} onClick={() => { setQ(x); input.current?.focus(); }}>{x}</button>)}</div></div>
         : !r ? <p className="mut" style={{ paddingTop: 16 }}>ثواني...</p> : r.short ? <p style={{ paddingTop: 16 }}>اكتب كلمة أوضح شوية.</p> : none ? <p style={{ paddingTop: 16 }}>مالقيناش حاجة بالكلمة دي. جرّب كلمة واحدة، أو اكتبها بالإنجليزي.{sub && !all && ' أو دوّر في كل المواد.'}</p> : <>
-          {r.parts.length > 0 && <section><h3 style={{ paddingTop: 14 }}>مواضيع</h3>{r.parts.map(p => <button key={p.id} className="hit" onClick={() => to(p.s, 'part', 'p:' + p.id)}><span style={{ flex: 1 }}><strong className="en" style={{ display: 'block', textAlign: 'right' }}>{p.title[0]}</strong><span className="mut">{p.title[1]}. {has(p.pages, p.cards, p.qs)}</span></span>{from(p)}</button>)}</section>}
-          <Group title="من الشرح" g={r.pages}>{r.pages.list.map(x => <button key={x.l + x.p} className="hit" onClick={() => to(x.s, 'lessons', 'l:' + x.l, x.p)}><Icon n="book" s={18} /><span style={{ flex: 1 }}><strong className="en two" style={{ fontWeight: 500, textAlign: 'right' }}>{x.t}</strong><Html as="span" className="mut" h={fmt(x.title[1])} /></span>{from(x)}</button>)}</Group>
+          {r.parts.length > 0 && <section><h3 style={{ paddingTop: 14 }}>مواضيع</h3>{r.parts.map(p => <button key={p.id} className="hit" onClick={() => to(p.s, 'part', 'p:' + p.id)}><span style={{ flex: 1 }}><strong className="en" style={{ display: 'block', textAlign: 'right' }}>{p.title[0]}</strong><span className="mut">{EN ? '' : `${p.title[1]}. `}{has(p.pages, p.cards, p.qs)}</span></span>{from(p)}</button>)}</section>}
+          <Group title="من الشرح" g={r.pages}>{r.pages.list.map(x => <button key={x.l + x.p} className="hit" onClick={() => to(x.s, 'lessons', 'l:' + x.l, x.p)}><Icon n="book" s={18} /><span style={{ flex: 1 }}><strong className="en two" style={{ fontWeight: 500, textAlign: 'right' }}>{x.t}</strong><Html as="span" className="mut" h={fmt(main(x.title))} /></span>{from(x)}</button>)}</Group>
           <Group title="كروت" g={r.cards}>{r.cards.list.map(x => <button key={x.id} className="hit" onClick={() => to(x.s, 'flash', x.t, x.id)}><Icon n="cards" s={18} /><span style={{ flex: 1 }}><Html as="strong" className="two" lang="en" style={{ fontWeight: 500, direction: 'ltr', textAlign: 'left' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut two" h={fmt(x.q[1])} /></span>{from(x)}</button>)}</Group>
           <Group title="أسئلة" g={r.qs}>{r.qs.list.map(x => <button key={x.id} className="hit" onClick={() => to(x.s, x.tf ? 'tf' : 'mcq', x.t, x.id)}><Icon n={x.tf ? 'check' : 'list'} s={18} /><span style={{ flex: 1, direction: 'ltr', textAlign: 'left' }}><Html as="strong" className="two" lang="en" style={{ fontWeight: 500 }} h={fmt(x.q, 1)} />{x.code && <code className="mut two">{x.code}</code>}</span>{from(x)}</button>)}</Group></>}
     </div></div></div>;
