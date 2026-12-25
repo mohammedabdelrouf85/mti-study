@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react';
+import { rpc } from './api.js';
+import { Icon, Avatar, Meter, num, dur, failText } from './ui.jsx';
+import { SUBJECTS, FROM, Streak } from './pages.jsx';
+
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
+const date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+const Private = () => <span className="chip"><Icon n="lock" s={15} />ليك انت بس</span>;
+const Boxes = ({ list }) => <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(140px,45%),1fr))', gap: 20 }}>{list.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 'clamp(21px,5.6vw,28px)', lineHeight: 1.35, display: 'block' }}>{b}</strong>{c && <div className="mut">{c}</div>}</div>)}</div>;
+
+// Everyone's page, opened from the rankings. The server sends "mine" to the owner only.
+export function Profile({ app }) {
+  const { go, who } = app, [v, setV] = useState(null), [bad, setBad] = useState('');
+  useEffect(() => { let on = true; setV(null); setBad(''); rpc('profile', { p_name: who || null }).then(x => on && setV(x)).catch(e => on && setBad(e.message === 'no_student' ? 'البروفايل ده مش موجود. ممكن يكون اسمه اتغير أو مسح حسابه.' : failText(e))); return () => { on = false; }; }, [who]);
+  const back = <button onClick={() => go('board')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />الترتيب</button>;
+  if (!v) return <>{back}<p className="mut" aria-live="polite">{bad || 'ثواني...'}</p></>;
+  const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
+  return <>{back}
+    <div className="row" style={{ gap: 16 }}><Avatar u={v.u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{v.u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
+    <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${SUBJECTS.length} مواد`]]} />
+    <section className="card"><h2>{v.me ? 'نقطك في كل مادة' : 'النقط في كل مادة'}</h2>{v.me && <p className="mut">الجزء ده زمايلك بيشوفوه لما يدوسوا على اسمك.</p>}
+      {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
+      {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
+      {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>
+    {v.mine && <Mine v={v} me={app.me} />}</>;
+}
+
+function Mine({ v, me }) {
+  const { from, secs, days } = v.mine, parts = [...SUBJECTS.map(s => [s[4], s[0]]), [null, 'نقط عامة']].map(([k, n]) => [k, n, from.filter(x => x.s === k)]).filter(x => x[2].length).sort((a, b) => (a[0] === null) - (b[0] === null) || sum(b[2].map(x => x.n)) - sum(a[2].map(x => x.n)));
+  const site = sum(days.map(d => d.site)), study = sum(days.map(d => d.study)), used = days.filter(d => d.site), best = used.reduce((a, d) => !a || d.study > a.study ? d : a, null), today = days.at(-1), line = days.slice(-14), top = Math.max(1, ...line.map(d => d.site)), subs = SUBJECTS.filter(s => secs[s[4]]).sort((a, b) => secs[b[4]] - secs[a[4]]);
+  return <>
+    <section className="card"><div className="row sp wrap"><h2>نقطك جت منين</h2><Private /></div><p style={{ padding: '6px 0' }}><Streak s={me.streak} /></p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(300px,100%),1fr))', gap: '20px 36px', paddingTop: 8 }}>{parts.map(([k, n, l]) => <div key={k || 'all'}><h3 className={k ? 'en' : ''} style={{ textAlign: 'right' }}>{n}</h3>{l.map(x => <div key={x.k} className="row line sp" style={{ paddingBlock: 8 }}><span>{FROM[x.k] || x.k}</span><strong className="en">{num(x.n)}</strong></div>)}</div>)}</div>
+      {!parts.length && <p className="mut">لسه مفيش نقط. ابدأ بأي مادة.</p>}</section>
+    <div className="row sp wrap"><h2>تحليل وقتك</h2><Private /></div>
+    {!used.length ? <p className="mut">لسه مفيش وقت محسوب. هيظهر هنا أول ما تذاكر.</p> : <>
+      <Boxes list={[['على الموقع', dur(site), `النهارده ${dur(today.site)}`], ['منه مذاكرة', dur(study), `${pct(study, site)}% من وقتك`], ['متوسط اليوم', dur(study / used.length), `مذاكرة، في ${used.length} ${used.length > 2 && used.length < 11 ? 'أيام دخلتها' : used.length === 1 ? 'يوم دخلته' : 'يوم دخلتهم'}`], ['أكتر يوم ذاكرت', best.study ? dur(best.study) : '-', best.study ? date(best.day, { weekday: 'long', day: 'numeric', month: 'long' }) : '']]} />
+      <div className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(320px,100%),1fr))' }}>
+        <section className="card"><h2>وقتك في كل مادة</h2>{subs.length ? subs.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp wrap" style={{ gap: '2px 12px', paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><span>{dur(secs[k])} <span className="mut">({pct(secs[k], study)}%)</span></span></div><Meter p={pct(secs[k], secs[subs[0][4]])} /></div>) : <p className="mut" style={{ paddingTop: 10 }}>لسه ماذاكرتش أي مادة.</p>}</section>
+        <section className="card"><h2>يوم بيوم</h2><div className="row mut" style={{ gap: 16, padding: '4px 0 8px' }}>{[['var(--pri)', 'مذاكرة'], ['var(--mut)', 'باقي وقت الموقع']].map(([c, n]) => <span key={n} className="row" style={{ gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 3, background: c }} />{n}</span>)}</div>
+          {[...line].reverse().map(d => <div key={d.day} className="line" style={{ paddingBlock: 9 }}><div className="row sp wrap" style={{ gap: '0 12px', fontSize: 14, paddingBottom: 4 }}><span>{date(d.day, { weekday: 'long', day: 'numeric', month: 'short' })}</span><span>{d.site ? <>{dur(d.study)} مذاكرة <span className="mut">من {dur(d.site)}</span></> : <span className="mut">مادخلتش</span>}</span></div><div style={{ display: 'flex', gap: 2, height: 8 }} aria-hidden="true"><i style={{ width: `${100 * d.study / top}%`, background: 'var(--pri)', borderRadius: 4 }} /><i style={{ width: `${100 * (d.site - d.study) / top}%`, background: 'var(--mut)', borderRadius: 4 }} /></div></div>)}</section></div>
+      <p className="mut">وقت المذاكرة بيتعد وانت جوه مادة، ويقف لو سبت الموقع دقيقة من غير ما تلمسه. الوقت على الموقع بدأ يتحسب يوم 25 ديسمبر.</p></>}</>;
+}
