@@ -14,7 +14,7 @@ export const STEP = {
   essay: { page: 'essay', name: 'مقالي بالكاميرا', how: 'حل في ورقة وصوّرها، وشوف ناقصك إيه.', unit: 'سؤال', opts: [1, 2, 3] },
   exam: { page: 'exams', name: 'امتحان شامل', how: 'لما تكون ذاكرت معظم المادة. الوقت شغال وعلى قد أسئلته.', unit: 'امتحان', opts: [1] },
 };
-const START = { lesson: 10, due: 20, learn: 20, cards: 60, mcq: 50, tf: 20, wrong: 10, essay: 1, exam: 0 };
+const START = { lesson: 10, due: 10, learn: 10, cards: 10, mcq: 10, tf: 10, wrong: 10, essay: 1, exam: 0 };
 // slides count only where the explanation is open to this student
 export const count = (k, { me, data }) => k === 'lesson' ? (data.lessons?.list || []).reduce((a, l) => a + unread(me, l), 0) : k === 'due' ? Object.keys(me.due).length : k === 'learn' ? data.cards.filter(c => me.cards[c.id] === 0).length : k === 'cards' ? data.cards.filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? data.qs.filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? data.tf.filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? data.all.filter(q => me.qs[q.id] === 0).length : 99;
 export const full = s => s.done >= s.n;
