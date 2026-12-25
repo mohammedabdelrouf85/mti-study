@@ -3,6 +3,7 @@ import { Icon } from './ui.jsx';
 
 // The achievement card for stories. It is drawn on this device from the student's own numbers and goes nowhere unless the student shares it.
 const FIRST = { ward: 'ward', bow: 'bow', moon: 'moon' };
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), PHONE = IOS || /Android/.test(navigator.userAgent);
 export function StoryCard({ app }) {
   return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>كارت إنجازك للاستوري</h2><p className="mut">صورة بأرقامك الحقيقية، بخمس أشكال، جاهزة للمشاركة.</p></div><button className="btn" onClick={() => app.go('story')}><Icon n="share" />اعمل الكارت</button></section>;
 }
@@ -23,7 +24,7 @@ export function Story({ app }) {
   if (!d) return <>{top}<section className="card col"><p>لسه مفيش أرقام تتحط على الكارت. ذاكر دقيقة أو حل سؤال صح وارجع هنا.</p><button className="btn" onClick={() => go('home')} style={{ alignSelf: 'flex-start' }}>ابدأ مذاكرة</button></section></>;
   const pic = pics[k], can = !!(pic && navigator.canShare?.({ files: [pic.file] }));
   const share = async () => { setSaid(''); try { await navigator.share({ files: [pic.file] }); } catch (e) { if (e.name !== 'AbortError') setSaid('المشاركة ماشتغلتش هنا. احفظ الصورة وحطها في الاستوري.'); } };
-  const save = () => { const a = document.createElement('a'); a.href = pic.url; a.download = 'mti-study.png'; a.click(); setSaid('الصورة بتتحفظ. لو ماظهرتش عندك، دوس عليها دوسة طويلة واحفظها.'); };
+  const save = () => { const a = document.createElement('a'); a.href = pic.url; a.download = 'mti-study.jpg'; a.click(); setSaid(IOS ? 'لو الصورة ماوصلتش لألبوم الصور، دوس عليها فوق دوسة طويلة واختار Save to Photos.' : 'الصورة بتتحفظ. لو ماظهرتش عندك، دوس عليها دوسة طويلة واحفظها.'); };
   const copy = async () => { try { await navigator.clipboard.writeText(`https://${lib.SITE}/`); setSaid('اللينك اتنسخ. الزقه في الاستوري كستيكر لينك.'); } catch { setSaid(`النسخ ماشتغلش. اللينك: ${lib.SITE}`); } };
   return <>{top}<div className="story"><div className="storypic">{pic ? <img src={pic.url} alt={`كارت الإنجاز بشكل ${lib.CARDS[k].name}: ${d.main.big} ${d.main.tail}`} /> : <p className="mut" aria-live="polite">بنرسم الكارت...</p>}</div>
     <div className="col" style={{ minWidth: 0 }}><h2>اختار الشكل</h2><div className="storylooks">{Object.entries(lib.CARDS).map(([x, c]) => <button key={x} aria-pressed={k === x} onClick={() => { setK(x); setSaid(''); }}><span>{pics[x] && <img src={pics[x].url} alt="" />}</span>{c.name}</button>)}</div>
@@ -31,5 +32,6 @@ export function Story({ app }) {
       <label className="row" style={{ minHeight: 44 }}><input type="checkbox" checked={rank} onChange={e => setRank(e.target.checked)} />اكتب مركزي في الترتيب</label>
       {can ? <><button className="btn" onClick={share}><Icon n="share" />شارك الكارت</button><p className="mut">هتفتحلك قايمة موبايلك: اختار واتساب أو انستجرام أو فيسبوك أو تيك توك أو سناب شات. لو التطبيق مش ظاهر، احفظ الصورة وحطها في الاستوري.</p></> : <p className="mut">{pic ? 'المتصفح ده مابيشاركش صور. احفظ الصورة، أو افتح الموقع من موبايلك وشاركها على طول.' : ''}</p>}
       <div className="row wrap"><button className={can ? 'btn gh' : 'btn'} disabled={!pic} onClick={save}>احفظ الصورة</button><button className="btn gh" onClick={copy}>انسخ لينك الموقع</button></div>
-      <p aria-live="polite" style={{ minHeight: 24 }}>{said}</p><p className="mut">الصورة بتتعمل على جهازك، ومفيهاش رقمك ولا غلطاتك.</p></div></div></>;
+      <p aria-live="polite" style={{ minHeight: 24 }}>{said}</p>
+      {PHONE && <details><summary>انستجرام ماظهرش أو الصورة ماوصلتش؟</summary><ol style={{ margin: 0, paddingInlineStart: 22, paddingTop: 10, display: 'grid', gap: 8 }}><li>{IOS ? <>دوس على صورة الكارت فوق دوسة طويلة، واختار <bdi>Save to Photos</bdi>.</> : 'دوس "احفظ الصورة" واستنى لما تنزل.'}</li><li>افتح كاميرا الاستوري من الزرار ده.</li><li>افتح الصور من الكاميرا، واختار الكارت. هتلاقيه أول صورة.</li></ol><a className="btn gh" href="instagram://story-camera" style={{ marginTop: 12 }}>افتح استوري انستجرام</a></details>}<p className="mut">الصورة بتتعمل على جهازك، ومفيهاش رقمك ولا غلطاتك.</p></div></div></>;
 }
