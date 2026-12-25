@@ -1,26 +1,29 @@
 import { useState } from 'react';
 import { Icon, num } from './ui.jsx';
+import { unread } from './read.js';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
 export const STEP = {
+  lesson: { page: 'lessons', name: 'الشرح', how: 'ابدأ بالفهم: السلايد وترجمته وشرحه في نقط. هتكمّل من آخر سلايد وقفت عنده.', unit: 'سلايد', opts: [10, 20, 40] },
   due: { page: 'again', name: 'أسئلة رجعت في معادها', how: 'حليتها قبل كده ورجعتلك عشان تثبت، ونقطها بتزيد كل مرة.', unit: 'سؤال', opts: [10, 20, 40, 100] },
   learn: { page: 'flash', name: 'راجع كروت لسه بتتعلمها', how: 'ابدأ باللي كان صعب عليك المرة اللي فاتت.', unit: 'كارت', opts: [10, 20, 40] },
-  cards: { page: 'flash', name: 'فلاش كاردز جديدة', how: 'جاوب في دماغك الأول وبعدين اقلب الكارت. بعد كل 10 كروت كويز يثبّتهم.', unit: 'كارت', opts: [20, 40, 60, 100] },
-  mcq: { page: 'mcq', name: 'أسئلة MCQ', how: 'حل من غير ما تبص على الكروت، واقرا الشرح حتى لو جاوبت صح.', unit: 'سؤال', opts: [20, 50, 100] },
-  tf: { page: 'tf', name: 'صح وغلط', how: 'لو الجملة غلط، صححها في دماغك قبل ما تشوف التصحيح.', unit: 'سؤال', opts: [20, 50, 100] },
+  cards: { page: 'flash', name: 'فلاش كاردز جديدة', how: 'جاوب في دماغك الأول وبعدين اقلب الكارت. بعد كل 10 كروت كويز يثبّتهم.', unit: 'كارت', opts: [10, 20, 40, 60, 100] },
+  mcq: { page: 'mcq', name: 'أسئلة MCQ', how: 'حل من غير ما تبص على الكروت، واقرا الشرح حتى لو جاوبت صح.', unit: 'سؤال', opts: [10, 20, 50, 100] },
+  tf: { page: 'tf', name: 'صح وغلط', how: 'لو الجملة غلط، صححها في دماغك قبل ما تشوف التصحيح.', unit: 'سؤال', opts: [10, 20, 50, 100] },
   wrong: { page: 'again', name: 'راجع غلطاتك', how: 'حل تاني الأسئلة اللي غلطت فيها، وليك نص نقطها.', unit: 'سؤال', opts: [10, 20, 40] },
   essay: { page: 'essay', name: 'مقالي بالكاميرا', how: 'حل في ورقة وصوّرها، وشوف ناقصك إيه.', unit: 'سؤال', opts: [1, 2, 3] },
   exam: { page: 'exams', name: 'امتحان شامل', how: 'لما تكون ذاكرت معظم المادة. الوقت شغال وعلى قد أسئلته.', unit: 'امتحان', opts: [1] },
 };
-const START = { due: 20, learn: 20, cards: 60, mcq: 50, tf: 20, wrong: 10, essay: 1, exam: 0 };
-export const count = (k, { me, data }) => k === 'due' ? Object.keys(me.due).length : k === 'learn' ? data.cards.filter(c => me.cards[c.id] === 0).length : k === 'cards' ? data.cards.filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? data.qs.filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? data.tf.filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? data.all.filter(q => me.qs[q.id] === 0).length : 99;
+const START = { lesson: 10, due: 20, learn: 20, cards: 60, mcq: 50, tf: 20, wrong: 10, essay: 1, exam: 0 };
+// slides count only where the explanation is open to this student
+export const count = (k, { me, data }) => k === 'lesson' ? (data.lessons?.list || []).reduce((a, l) => a + unread(me, l), 0) : k === 'due' ? Object.keys(me.due).length : k === 'learn' ? data.cards.filter(c => me.cards[c.id] === 0).length : k === 'cards' ? data.cards.filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? data.qs.filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? data.tf.filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? data.all.filter(q => me.qs[q.id] === 0).length : 99;
 export const full = s => s.done >= s.n;
 // the next step that still has something in it, or -1
 export const nextStep = (p, app, from = p.i + 1) => p.steps.findIndex((s, i) => i >= from && !full(s) && count(s.k, app) > 0);
 const Num = ({ children, on }) => <span className="en" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', fontWeight: 700, background: on ? 'var(--pri)' : 'var(--soft)', color: on ? 'var(--onpri)' : 'var(--ink)' }}>{children}</span>;
 
 export function Plan({ app, days }) {
-  const { plan, setPlan, runPlan } = app, kinds = Object.keys(STEP).filter(k => k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0);
+  const { plan, setPlan, runPlan } = app, kinds = Object.keys(STEP).filter(k => k !== 'lesson' && k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0);
   const opts = k => { const c = k === 'wrong' ? 99 : count(k, app), o = STEP[k].opts.filter(x => x <= c); return [0, ...o, ...(c < STEP[k].opts.at(-1) && !o.includes(c) ? [c] : [])]; };
   const [n, setN] = useState(() => Object.fromEntries(kinds.map(k => [k, opts(k).filter(x => x <= START[k]).at(-1)]))), any = kinds.some(k => n[k]), first = kinds.find(k => n[k]);
   const left = count('cards', app), qs = count('mcq', app) + count('tf', app), day = x => Math.ceil(x / days);

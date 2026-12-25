@@ -3,17 +3,17 @@ import { rpc, picture } from './api.js';
 import { Icon, Html, Meter, num, LEVEL, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back } from './study.jsx';
+import { seen, mark, unread } from './read.js';
+import { count, full } from './plan.jsx';
 
 const slides = n => n === 1 ? 'سلايد واحد' : n === 2 ? 'سلايدين' : `${n} ${n < 11 ? 'سلايدات' : 'سلايد'}`;
-// how far this student got in each part, kept on this device
-const KEY = me => `lessons:${me.id}`, seen = me => { try { return JSON.parse(localStorage.getItem(KEY(me))) || {}; } catch { return {}; } };
-const mark = (me, id, at, n) => { const s = seen(me), o = s[id] || { at: 0, max: 0 }; try { localStorage.setItem(KEY(me), JSON.stringify({ ...s, [id]: { at, max: Math.min(n, Math.max(o.max, at + 1)) } })); } catch { /* private window */ } };
-
+// a running study plan opens the first part that is not finished yet
+const inPlan = app => app.step?.k === 'lesson';
 export function Lessons({ app }) {
   const { sub, name, go, me } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [one, setOne] = useState(null), done = seen(me);
-  const load = () => { setBad(''); rpc('lesson_list', { p_subject: sub }).then(setL).catch(e => setBad(failText(e))); };
+  const load = () => { setBad(''); rpc('lesson_list', { p_subject: sub }).then(r => { setL(r); if (inPlan(app)) setOne(r.list.find(x => unread(me, x)) || null); }).catch(e => setBad(failText(e))); };
   useEffect(load, [sub]);
-  if (one) return <Lesson key={one.id} app={app} id={one.id} next={l.list[l.list.findIndex(x => x.id === one.id) + 1]} open={setOne} close={() => { setOne(null); scrollTo(0, 0); }} />;
+  if (one) return <Lesson key={one.id} app={app} id={one.id} next={(inPlan(app) && l.list.find(x => x.id !== one.id && unread(me, x))) || l.list[l.list.findIndex(x => x.id === one.id) + 1]} open={setOne} close={() => { setOne(null); scrollTo(0, 0); }} />;
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>شرح المادة</h1><p>صورة السلايد من ملفات الكورس، وتحتها ترجمتها والشرح في نقط.</p></div>
     {l && !l.open && <p className="card row" role="status"><Icon n="lock" />الشرح لسه بيتجهز، وظاهر للأدمن بس.</p>}
     {!l ? <div className="col"><p className="mut" aria-live="polite">{bad || 'ثواني...'}</p>{bad && <button className="btn gh" onClick={load} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div> : !l.list.length ? <p className="mut">لسه مفيش شرح في المادة دي.</p>
@@ -35,15 +35,15 @@ function Lesson({ app, id, next, open, close }) {
   const { me, go } = app, [d, setD] = useState(null), [bad, setBad] = useState(''), [at, setAt] = useState(0), [zoom, setZoom] = useState(false), top = useRef(null);
   const load = () => { setBad(''); rpc('lesson', { p_id: id }).then(r => { const s = seen(me)[id]; setAt(s && s.at + 1 < r.pages.length ? s.at : 0); setD(r); }).catch(e => setBad(failText(e))); };
   useEffect(load, [id]);
-  const n = d?.pages.length || 0, end = d && at === n, p = d?.pages[at];
-  useEffect(() => { if (!d || end) return; mark(me, id, at, n); const q = d.pages[at + 1]; if (q) picture(q.pic, q.v).catch(() => {}); }, [d, at]);   // the next picture is ready before it is asked for
+  const n = d?.pages.length || 0, end = d && at === n, p = d?.pages[at], over = inPlan(app) && (full(app.step) || count('lesson', app) === 0);
+  useEffect(() => { if (!d || end) return; if (at >= (seen(me)[id]?.max || 0)) app.did('lesson'); mark(me, id, at, n); const q = d.pages[at + 1]; if (q) picture(q.pic, q.v).catch(() => {}); }, [d, at]);   // the next picture is ready before it is asked for
   const move = i => { setAt(i); setZoom(false); top.current?.scrollIntoView({ block: 'start' }); };
   useEffect(() => { const k = e => { if (zoom || !d || e.target.closest?.('input,select')) return; if (e.key === 'ArrowLeft' && at < n) move(at + 1); if (e.key === 'ArrowRight' && at > 0) move(at - 1); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [d, at, zoom]);
   const Top = <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل الشرح</button>;
   if (!d) return <div className="col">{Top}<p className="mut" aria-live="polite">{bad || 'ثواني...'}</p>{bad && <button className="btn gh" onClick={load} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div>;
   return <div ref={top} className="col" style={{ gap: 18, scrollMarginTop: 12 }}>
     <div className="col" style={{ gap: 8 }}><div className="row sp">{Top}<span className="mut">{end ? 'خلصت' : `سلايد ${at + 1} من ${n}`}</span></div><h1 style={{ fontSize: 26 }}><Html as="span" h={fmt(d.title[1])} /></h1><Meter p={Math.round(100 * Math.min(at + 1, n) / n)} /></div>
-    {end ? <section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>خلصت الجزء ده</h2><p>ثبّته بالحل: جاوب على أسئلة الموضوع ده دلوقتي.</p><div className="row wrap" style={{ justifyContent: 'center' }}><button className="btn" onClick={() => go('mcq', '', d.topic)}>حل أسئلة MCQ</button>{next && <button className="btn gh" onClick={() => { open(next); scrollTo(0, 0); }}>الجزء اللي بعده</button>}<button className="btn gh" onClick={() => move(0)}>راجعه من الأول</button></div></section>
+    {end ? <section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>خلصت الجزء ده</h2>{!inPlan(app) && <p>ثبّته بالحل: جاوب على أسئلة الموضوع ده دلوقتي.</p>}<div className="row wrap" style={{ justifyContent: 'center' }}>{over ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : !inPlan(app) && <button className="btn" onClick={() => go('mcq', '', d.topic)}>حل أسئلة MCQ</button>}{next && <button className={`btn ${inPlan(app) && !over ? '' : 'gh'}`} onClick={() => { open(next); scrollTo(0, 0); }}>الجزء اللي بعده</button>}<button className="btn gh" onClick={() => move(0)}>راجعه من الأول</button></div></section>
       : <><div className="lesson">
         <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption></figure>
         <div className="col" style={{ gap: 18 }}>
@@ -51,7 +51,7 @@ function Lesson({ app, id, next, open, close }) {
           {p.tip.length > 0 && <section className="note"><strong>خد بالك في الامتحان</strong><Html h={body(p.tip)} /></section>}
           <section className="card" style={{ padding: '14px 18px' }}><h3>ترجمة السلايد</h3><Html className="tran" h={body(p.tr)} /></section>
         </div></div>
-        <div className="row sp"><button className="btn gh" disabled={!at} onClick={() => move(at - 1)}>اللي قبله</button><button className="btn" onClick={() => move(at + 1)}>{at + 1 === n ? 'خلصت' : 'اللي بعده'}</button></div></>}
+        <div className="row sp wrap"><button className="btn gh" disabled={!at} onClick={() => move(at - 1)}>اللي قبله</button><div className="row wrap" style={{ whiteSpace: 'nowrap' }}><button className={`btn ${over ? 'gh' : ''}`} onClick={() => move(at + 1)}>{at + 1 === n ? 'خلصت' : 'اللي بعده'}</button>{over && <button className="btn" onClick={app.advance}>الخطوة الجاية</button>}</div></div></>}
     {zoom && !end && <Zoom p={p} close={() => setZoom(false)} />}
   </div>;
 }

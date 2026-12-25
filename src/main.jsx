@@ -33,7 +33,7 @@ function App() {
   }, []);
   const open = async (k, to = 'subject') => {
     const v = me.subs[k]?.version; if (!v) return; setSub(k); setData(null); setPage(to); scrollTo(0, 0);
-    try { const [d, s] = await Promise.all([content(k, v), subjectState(k)]); const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, all: d.qs, qs: d.qs.filter(q => !q.tf), tf: d.qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { setPage('home'); setToast(failText(e)); }
+    try { const [d, s, lessons] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null)]);   /* no lessons: they are closed to this student */ const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, lessons, all: d.qs, qs: d.qs.filter(q => !q.tf), tf: d.qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { setPage('home'); setToast(failText(e)); }
   };
   useEffect(() => { if (user) load(); else { setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
 
