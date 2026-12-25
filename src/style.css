@@ -1,7 +1,7 @@
 *{-webkit-tap-highlight-color:transparent}
 html{color-scheme:dark}html.light{color-scheme:light}
 body{margin:0;background:#0f201d}html.light body{background:#fff}
-.app{--red:#ff9d8e;--ok:#93e3b4;--bg:#0f201d;--bar:#0b1916;--card:#18312c;--soft:#22413a;--line:#3b5b53;--ink:#f4f2e8;--mut:#b4c7c0;--pri:#f6d860;--onpri:#23260c;--sheet:#f7f5ea;--rule:#c3d2ea;background:var(--bg);color:var(--ink);font:400 16px/1.65 'Alexandria Variable',Alexandria,Tahoma,sans-serif;min-height:100vh;direction:rtl;text-align:start}
+.app{--hi:#f6d860;--hb:#f6d860;--onhb:#23260c;--hink:#f4f2e8;--onhink:#17302b;--hline:#7fa79b;--red:#ff9d8e;--ok:#93e3b4;--bg:#0f201d;--bar:#0b1916;--card:#18312c;--soft:#22413a;--line:#3b5b53;--ink:#f4f2e8;--mut:#b4c7c0;--pri:#f6d860;--onpri:#23260c;--sheet:#f7f5ea;--rule:#c3d2ea;background:var(--bg);color:var(--ink);font:400 16px/1.65 'Alexandria Variable',Alexandria,Tahoma,sans-serif;min-height:100vh;direction:rtl;text-align:start}
 .app.light{--red:#b9271b;--ok:#0f6b45;--bg:#ffffff;--bar:#f1f3fa;--card:#ffffff;--soft:#e9eefb;--line:#c5cfe8;--ink:#17224d;--mut:#525d86;--pri:#1f3fa8;--onpri:#ffffff;--sheet:#fffef8}
 .app *{box-sizing:border-box;min-width:0}
 
