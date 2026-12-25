@@ -9,6 +9,7 @@ import { Exams } from './exams.jsx';
 import { Essays } from './essay.jsx';
 import { Stats } from './stats.jsx';
 import { Profile } from './profile.jsx';
+import { Progress } from './progress.jsx';
 import { Lessons } from './lessons.jsx';
 import { Bell } from './notify.jsx';
 import { Duels, Duel } from './duel.jsx';
@@ -17,7 +18,7 @@ import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { SUBJECTS, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'duel'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, game: Game, exams: Exams, essay: Essays, lessons: Lessons, duels: Duels, duel: Duel, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support };
+const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'duel'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, game: Game, exams: Exams, essay: Essays, lessons: Lessons, duels: Duels, duel: Duel, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress };
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
 // a challenge link: the code is kept until the student is signed in
@@ -57,6 +58,7 @@ function App() {
     if (spent.current.k !== subRef.current) { if (spent.current.n) touch(false); spent.current = { k: subRef.current, n: 0 }; }
     spent.current.n++;
   }, [touch]);
+  const flush = useCallback(() => spent.current.n ? touch(false) : Promise.resolve(), [touch]);   // sends the seconds that were not sent yet
   const id = me?.id;
   useEffect(() => {
     if (!id) return; touch(true); last.current = Date.now();
@@ -84,7 +86,7 @@ function App() {
   const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
   const advance = () => { const i = nextStep(plan, { me, data }); if (i < 0) { setPlan({ ...plan, end: true }); go('subject'); } else runPlan(plan, i); };
   const refresh = useCallback(() => rpc('home_state').then(m => setMe(x => x && x.id === m.id ? { ...x, ...m } : x)).catch(() => {}), []);
-  useEffect(() => { if (id && ['account', 'home', 'subject', 'profile', 'support', 'duels'].includes(page)) (spent.current.n ? touch(false) : Promise.resolve()).then(refresh); }, [page]);
+  useEffect(() => { if (id && ['account', 'home', 'subject', 'profile', 'support', 'duels'].includes(page)) flush().then(refresh); }, [page]);
   // runs one request at a time, and says so when it fails. The answer was not counted in that case.
   const act = async (f, busy = () => {}) => { busy(true); try { await f(); return true; } catch (e) { if (e.message === 'exam_open') { setToast('عندك امتحان مفتوح. كمّله أو سلّمه الأول.'); go('exams'); return false; } if (e.message === 'exam_over') { setToast('الامتحان ده خلص أو اتسلّم من جهاز تاني.'); go('subject'); return false; } setToast(['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message) ? 'في كويز مفتوح أو اتحل من جهاز تاني. حدّثنا الصفحة.' : failText(e)); if (['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message)) { await load(); go('flash'); } return false; } finally { busy(false); } };
   const out = async () => { await rpc('leave').catch(() => {}); await sb.auth.signOut({ scope: 'local' }); };
@@ -97,8 +99,8 @@ function App() {
 
   if (me.name === 'no') return <div className={cls}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
-  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, act, out, setModal, noCode, setNoCode, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'duels', 'duel']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['account', 'حسابي', 'chart', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, noCode, setNoCode, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'duels', 'duel']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress']], ['account', 'حسابي', 'user', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <Reports.Provider value={reports}><div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
       <button onClick={() => go('home')} className="en" style={{ fontSize: 21, fontWeight: 700, minHeight: 44, whiteSpace: 'nowrap' }}>MTI-Study</button>
