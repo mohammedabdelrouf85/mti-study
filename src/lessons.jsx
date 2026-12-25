@@ -45,16 +45,21 @@ function Lesson({ app, id, next, open, close }) {
   return <div ref={top} className="col" style={{ gap: 18, scrollMarginTop: 12 }}>
     <div className="col" style={{ gap: 8 }}><div className="row sp">{Top}<span className="mut">{end ? 'خلصت' : `سلايد ${at + 1} من ${n}`}</span></div><h1 style={{ fontSize: 26 }}><Html as="span" h={fmt(d.title[1])} /></h1><Meter p={Math.round(100 * Math.min(at + 1, n) / n)} /></div>
     {end ? <section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>خلصت الجزء ده</h2>{!inPlan(app) && <p>ثبّته بالحل: جاوب على أسئلة الموضوع ده دلوقتي.</p>}<div className="row wrap" style={{ justifyContent: 'center' }}>{over ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : !inPlan(app) && <button className="btn" onClick={() => go('mcq', '', d.topic)}>حل أسئلة MCQ</button>}{next && <button className={`btn ${inPlan(app) && !over ? '' : 'gh'}`} onClick={() => { open(next); scrollTo(0, 0); }}>الجزء اللي بعده</button>}<button className="btn gh" onClick={() => move(0)}>راجعه من الأول</button></div></section>
-      : <><div className="lesson">
+      : <><Slide p={p} zoom={zoom} setZoom={setZoom} />
+        <div className="row sp wrap"><button className="btn gh" disabled={!at} onClick={() => move(at - 1)}>اللي قبله</button><div className="row wrap" style={{ whiteSpace: 'nowrap' }}><button className={`btn ${over ? 'gh' : ''}`} onClick={() => move(at + 1)}>{at + 1 === n ? 'خلصت' : 'اللي بعده'}</button>{over && <button className="btn" onClick={app.advance}>الخطوة الجاية</button>}</div></div></>}
+  </div>;
+}
+
+// one slide: its picture, the explanation, the exam tip and the translation
+export function Slide({ p, zoom: z, setZoom: set }) {
+  const own = useState(false), zoom = set ? z : own[0], setZoom = set || own[1];
+  return <><div className="lesson">
         <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption><div className="row"><Flag k="slide" id={p.pic} /></div></figure>
         <div className="col" style={{ gap: 18 }}>
           <section><h2>الشرح</h2><Html className="says" h={body(p.ex.map(x => '- ' + x))} /></section>
           {p.tip.length > 0 && <section className="note"><strong>خد بالك في الامتحان</strong><Html h={body(p.tip)} /></section>}
           <section className="card" style={{ padding: '14px 18px' }}><h3>ترجمة السلايد</h3><Html className="tran" h={body(p.tr)} /></section>
-        </div></div>
-        <div className="row sp wrap"><button className="btn gh" disabled={!at} onClick={() => move(at - 1)}>اللي قبله</button><div className="row wrap" style={{ whiteSpace: 'nowrap' }}><button className={`btn ${over ? 'gh' : ''}`} onClick={() => move(at + 1)}>{at + 1 === n ? 'خلصت' : 'اللي بعده'}</button>{over && <button className="btn" onClick={app.advance}>الخطوة الجاية</button>}</div></div></>}
-    {zoom && !end && <Zoom p={p} close={() => setZoom(false)} />}
-  </div>;
+        </div></div>{zoom && <Zoom p={p} close={() => setZoom(false)} />}</>;
 }
 
 // the whole slide on a dark page: wider than a phone, so it can be moved with a finger

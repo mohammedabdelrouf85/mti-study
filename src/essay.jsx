@@ -18,7 +18,7 @@ export function Essays({ app }) {
   </>;
 }
 
-function Essay({ app, e, close }) {
+export function Essay({ app, e, close, back = 'كل الأسئلة' }) {
   const { data, act, setMe } = app, [s, setS] = useState(null), [shot, setShot] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), res = useRef(null);
   const load = () => rpc('essay_state', { p_id: e.id }).then(r => { setS(r); return r; });
   useEffect(() => { load().catch(x => setErr(failText(x))); }, []);
@@ -35,7 +35,7 @@ function Essay({ app, e, close }) {
   }, setBusy);
   const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'pointer' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
   return <div className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 18 }}>
-    <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل الأسئلة</button>
+    <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{back}</button>
     <div className="col"><div className="row sp"><strong>سؤال {e.i + 1}</strong><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" h={fmt(e.q[0], 1)} /><Html lang="ar" h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820} /></div>
     <section className="card col">
       {shot ? <><img src={shot.url} alt="صورة ورقتك" style={{ maxWidth: '100%', maxHeight: 420, objectFit: 'contain', borderRadius: 8, alignSelf: 'center' }} /><p>الخط باين وكل الإجابة في الصورة؟</p>
