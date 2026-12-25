@@ -34,26 +34,25 @@ revoke all on app.parts from public, anon, authenticated;
 
 -- Run it after the parts or the content of a subject change.
 -- The question side decides. The answer side of a card and the text under a slide are read only when that says nothing, and the choices of a question only when two of them agree.
-create function app.build_parts(p_subject text) returns void language plpgsql security definer set search_path = '' as $$ begin
-  create temp table hits on commit drop as
-    with item as (
+create function app.build_parts(p_subject text) returns void language sql security definer set search_path = '' as $$
+  with item as (
       select 'c' kind, id, topic, ord, imp, lower(app.lines(data -> 'q')) a, lower(app.lines(data -> 'a')) b, null::jsonb o, '' t from app.cards where subject = p_subject
       union all select 'q', id, topic, ord, imp, lower(concat_ws(' ¦ ', data ->> 'q', data ->> 'code')), '', case when data ? 'tf' then '[]' else data -> 'o' end, '' from app.questions where subject = p_subject
       union all select 'p', l.id || '#' || (g ->> 'pic'), l.topic, l.ord * 1000 + n, l.imp, lower(g ->> 't'), lower(app.lines(g -> 'tr')), null, g ->> 't' from app.lessons l, jsonb_array_elements(l.data -> 'pages') with ordinality x(g, n) where l.subject = p_subject),
     first as (select p.id part, i.kind, i.id, i.imp, i.ord, i.t from app.parts p join item i on (i.topic = p.topic or i.topic = any(p.topics) or '*' = any(p.topics)) where p.subject = p_subject and (i.a || app.norm(i.a)) ~ p.re),
     whole as (select p.id part, i.kind, i.id, i.imp, i.ord, i.t from app.parts p join item i on i.kind = 'p' and (split_part(i.id, '#', 1) = any(p.lessons) or i.id = any(p.lessons)) where p.subject = p_subject),
-    got as (select kind, id from first union select kind, id from whole)
-    select * from first union select * from whole
+    got as (select kind, id from first union select kind, id from whole),
+    hits as materialized (select * from first union select * from whole
     union select p.id, i.kind, i.id, i.imp, i.ord, i.t from app.parts p join item i on i.topic = p.topic or i.topic = any(p.topics) or '*' = any(p.topics)
       where p.subject = p_subject and not exists (select 1 from got where got.kind = i.kind and got.id = i.id)
-        and case when i.kind = 'q' then (select count(*) from jsonb_array_elements_text(i.o) c where (lower(c) || app.norm(c)) ~ p.re) >= 2 else (i.b || app.norm(i.b)) ~ p.re end;
-  update app.parts p set
-    cards = coalesce((select array_agg(id order by imp, ord, id) from pg_temp.hits where part = p.id and kind = 'c'), '{}'),
-    qs = coalesce((select array_agg(id order by imp, ord, id) from pg_temp.hits where part = p.id and kind = 'q'), '{}'),
-    pages = coalesce((select jsonb_agg(jsonb_build_array(split_part(id, '#', 1), split_part(id, '#', 2), t) order by split_part(id, '#', 1) = any(p.lessons) or id = any(p.lessons) desc, ord) from pg_temp.hits where part = p.id and kind = 'p'), '[]')
-    where p.subject = p_subject;
-  drop table pg_temp.hits;
-end $$;
+        and case when i.kind = 'q' then (select count(*) from jsonb_array_elements_text(i.o) c where (lower(c) || app.norm(c)) ~ p.re) >= 2 else (i.b || app.norm(i.b)) ~ p.re end),
+    sums as (select p.id,
+      coalesce(array_agg(h.id order by h.imp, h.ord, h.id) filter (where h.kind = 'c'), '{}') cards,
+      coalesce(array_agg(h.id order by h.imp, h.ord, h.id) filter (where h.kind = 'q'), '{}') qs,
+      coalesce(jsonb_agg(jsonb_build_array(split_part(h.id, '#', 1), split_part(h.id, '#', 2), h.t) order by split_part(h.id, '#', 1) = any(p.lessons) or h.id = any(p.lessons) desc, h.ord) filter (where h.kind = 'p'), '[]') pages
+      from app.parts p left join hits h on h.part = p.id where p.subject = p_subject group by p.id)
+  update app.parts p set cards = s.cards, qs = s.qs, pages = s.pages from sums s where s.id = p.id;
+$$;
 
 create function public.parts(p_subject text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare r boolean := app.may_read_lessons(p_subject); begin
