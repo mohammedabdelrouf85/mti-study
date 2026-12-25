@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc, removeAccount } from './api.js';
 import { Plan } from './plan.jsx';
+import { Ready } from './ready.jsx';
 import { Send } from './notify.jsx';
 import { Art, Looks } from './looks.jsx';
 import { NightCard, nightOpen } from './night.jsx';
@@ -56,6 +57,7 @@ export function Subject({ app }) {
   const kinds = [['cards', 'فلاش كاردز', data.cards.length, 'كويز بعد كل 10 كروت', pct(known, data.cards.length), `حفظت ${num(known)}، شفت ${num(seen)}`, 'flash'], ['list', 'أسئلة MCQ', data.qs.length, 'من الأهم للأقل، والشرح بعد كل سؤال', pct(ok, data.qs.length), `جاوبت ${num(ok)} صح`, 'mcq'], ...(data.tf.length ? [['check', 'صح وغلط', data.tf.length, 'من الأهم للأقل، ومع كل جملة غلط تصحيحها', pct(tf, data.tf.length), `جاوبت ${num(tf)} صح`, 'tf']] : []), ['bolt', 'لعبة الأسرع', '10', '10 أسئلة بالوقت. كل ما تجاوب أسرع نقطك تزيد', null, 'الجوائز قريبًا', 'game'], ['duo', 'تحدي اتنين', '10', 'انت وصاحبك نفس الأسئلة، والأصح والأسرع يكسب', null, 'الجوائز قريبًا', 'duels'], ['paper', 'امتحانات شاملة', 'x10', 'بتغطي المادة كلها بوقت محدد، ومعاهم 5 للأوائل', null, 'من الأكتر توقعًا للأقل', 'exams'], ['pen', 'مقالي بالكاميرا', 'x40', 'حل في ورقة وصوّرها، وتتصحح من 10', null, 'تصحيح بالذكاء الاصطناعي', 'essay']];
   return <><div className="col" style={{ gap: 8 }}><button onClick={() => go('home')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل المواد</button><div className="row sp wrap"><h1 className="en">{app.name}</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="clock" s={16} />الامتحان {when(SUBJECTS.find(x => x[4] === app.sub)[1])}</span></div><p>وقت مذاكرتك هنا: <strong>{dur(s.secs)}</strong>، منهم النهارده <strong>{dur(s.secs_today)}</strong>. <span className="mut">بيتحسب وانت بتستخدم المادة بس، ويقف لو سبتها دقيقة.</span></p>{s.due > 0 && <p>رجعلك <strong>{num(s.due)}</strong> سؤال النهارده. <button onClick={() => { go('again', 'due'); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>حلهم</button></p>}</div>
     <NightCard app={app} exam={app.exam} />
+    <Ready key={app.sub} app={app} />
     <Plan key={app.plan ? 'on' : 'off'} app={app} days={Math.max(1, Math.floor((at(SUBJECTS.find(x => x[4] === app.sub)[1]) - Date.now()) / 864e5))} />
     {(me.admin || data.lessons?.open) && <button className="card row cover" onClick={() => go('lessons')} style={{ gap: 16, width: '100%' }}><span style={{ color: 'var(--pri)' }}><Icon n="book" s={30} /></span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>شرح المادة</strong><span className="mut">السلايد نفسه، وترجمته، والشرح في نقط</span></span>{!data.lessons?.open && <span className="chip"><Icon n="lock" s={16} />للأدمن بس</span>}</button>}
     <h2>أو ادخل على حاجة معينة</h2>

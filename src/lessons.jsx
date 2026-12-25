@@ -63,7 +63,7 @@ export function Slide({ p, zoom: z, setZoom: set }) {
 }
 
 // the whole slide on a dark page: wider than a phone, so it can be moved with a finger
-function Zoom({ p, close }) {
+export function Zoom({ p, close }) {
   const x = useRef(null), [big, setBig] = useState(false);
   useEffect(() => { const o = document.activeElement; x.current?.focus(); const k = e => e.key === 'Escape' && close(); addEventListener('keydown', k); document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', k); document.body.style.overflow = ''; o?.focus?.({ preventScroll: true }); }; }, []);
   return <div role="dialog" aria-modal="true" aria-label={p.t} className="zoom"><div className="row sp" style={{ padding: 10 }}><button className="btn gh" onClick={() => setBig(!big)}>{big ? 'صغّر' : 'كبّر أكتر'}</button><button ref={x} onClick={close} aria-label="اقفل" style={{ width: 48, height: 48, display: 'grid', placeItems: 'center' }}><Icon n="x" s={26} /></button></div><div className={big ? 'big' : ''} onClick={e => e.target === e.currentTarget && close()}><Pic p={p} /></div></div>;
