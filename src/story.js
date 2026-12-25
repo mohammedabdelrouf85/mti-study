@@ -91,5 +91,5 @@ export async function drawCard(key, d) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 540 960">${art}${tag}</svg>`;
   const [img] = await Promise.all([picture(svg), ...[...FACES[key], [400, AL], [700, AL]].map(([w, f]) => document.fonts.load(`${w} 40px ${f}`, 'ساعة Aa 14'))]);
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const c = cv.getContext('2d'); c.drawImage(img, 0, 0, 1080, 1920); c.scale(2, 2); k.draw(d, pen(c), c);
-  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); cv.width = cv.height = 0; if (!blob) throw new Error('picture'); return new File([blob], 'mti-study.png', { type: 'image/png' });
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .94)); cv.width = cv.height = 0; if (!blob) throw new Error('picture'); return new File([blob], 'mti-study.jpg', { type: 'image/jpeg' });
 }
