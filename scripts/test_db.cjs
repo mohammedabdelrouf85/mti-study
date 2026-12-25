@@ -19,7 +19,7 @@ const doc = require('fs').readFileSync(__dirname + '/../supabase/seed/db1.json',
   await no('role by signup', a.query("insert into auth.users(email,raw_user_meta_data) values('z@users.invalid','{\"username\":\"z\",\"phone\":\"01012345678\",\"role\":\"admin\"}')"), /check/);
   const evil = await a.query("insert into auth.users(email,raw_user_meta_data) values('evil@users.invalid','{\"username\":\"evil\",\"phone\":\"01012345678\",\"role\":\"admin\",\"total\":\"9999\"}') returning id"); const ev = await as(evil.rows[0].id, 'select public.my_state()'); assert(!ev.admin && ev.total === 0);
   await no('duplicate name', mk('SARA', '01012345678'), /unique/); await no('bad phone', mk('ali1', '123'), /check/); await no('html in name', mk('<img>', '01012345678'), /check/);
-  await no("other's photo", as(u1, 'select public.set_avatar($1)', [u2 + '/1234567890123.jpg']), /bad_path/); await no('photo url', as(u1, 'select public.set_avatar($1)', ['https://x/y.jpg']), /bad_path/);
+  await no("other's photo", as(u1, 'select public.set_avatar($1)', [u2 + '/1234567890123.jpg']), /no_photos/); await no('photo url', as(u1, 'select public.set_avatar($1)', ['https://x/y.jpg']), /no_photos/);
   // content shows no answers
   const c = await as(u1, "select public.content('db1')"); assert(c.cards.length === N.cards && c.qs.length === N.questions);
   assert(!c.qs.some(q => 'ans' in q || 'why' in q || 'e' in q || 'a' in q)); assert(c.cards.every((x, i, l) => !i || l[i - 1].m <= x.m)); console.log('content hides answers, most important first');

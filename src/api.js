@@ -12,28 +12,21 @@ export async function login(username, password) {
   const { error } = await sb.auth.signInWithPassword({ email: email(username), password });
   if (error) throw new Error(error.status === 400 ? 'wrong' : error.status === 429 ? 'slow' : 'net');
 }
-export async function register(f) {
-  let r;
-  try { r = await (await fetch(`${URL_}/functions/v1/signup`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ username: f.username, password: f.password, phone: f.phone }) })).json(); } catch { throw new Error('net'); }
+// makes the account (new), finishes a Google one (finish) or changes a refused name (rename). The name is reviewed there
+async function signup(body) {
+  const { data } = await sb.auth.getSession(); let r;
+  try { r = await (await fetch(`${URL_}/functions/v1/signup`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(data.session && { authorization: `Bearer ${data.session.access_token}` }) }, body: JSON.stringify(body) })).json(); } catch { throw new Error('net'); }
   if (r.error) throw new Error(r.error);
-  await login(f.username, f.password);
 }
+export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); await login(f.username, f.password); }
 // Google shows only when it is switched on in Supabase and the page has a real address to come back to
 export const googleOn = async () => { try { return /^https?:$/.test(location.protocol) && !!(await (await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } })).json()).external.google; } catch { return false; } };
 export async function google() {
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
   if (error) throw new Error('net');
 }
-export async function finish(username, phone) { const r = await rpc('finish_profile', { p_username: username, p_phone: phone }); if (r !== 'ok') throw new Error(r); }
-export const photo = path => path ? `${URL_}/storage/v1/object/public/avatars/${path}` : '';
-
-// Redraws the picture at 192px. This also drops hidden data such as the place where it was taken.
-export async function shrink(file) {
-  const img = await createImageBitmap(file, { imageOrientation: 'from-image' }), n = 192, c = document.createElement('canvas'); c.width = c.height = n;
-  const s = Math.min(img.width, img.height), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
-  g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
-  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('photo')), 'image/jpeg', .82));
-}
+export const finish = (username, phone) => signup({ action: 'finish', username, phone });
+export const rename = username => signup({ action: 'rename', username });
 // A page of handwriting: big enough to read, small enough for mobile data. This drops the place and time of the photo too.
 export async function page(file) {
   const img = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
@@ -45,14 +38,8 @@ export async function grade(id, blob) {
   try { r = await (await fetch(`${URL_}/functions/v1/grade`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ id, image }) })).json(); } catch { throw new Error('net'); }
   if (r.error) throw new Error(r.error);
 }
-export async function setPhoto(id, blob, old) {
-  const path = `${id}/${Date.now()}.jpg`, box = sb.storage.from('avatars');
-  const { error } = await box.upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw new Error('photo');
-  await rpc('set_avatar', { p_path: path }); if (old) await box.remove([old]);
-  return path;
-}
 export async function removeAccount(me) {
-  if (me.avatar) await sb.storage.from('avatars').remove([me.avatar]);
+  const box = sb.storage.from('avatars'), { data } = await box.list(me.id); if (data?.length) await box.remove(data.map(x => `${me.id}/${x.name}`));   // photos from before 25 December 2026
   await rpc('delete_me'); await sb.auth.signOut({ scope: 'local' });
 }
 

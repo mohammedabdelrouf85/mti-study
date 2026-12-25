@@ -1,28 +1,35 @@
 import { useEffect, useState } from 'react';
-import { login, register, shrink, googleOn, google, finish } from './api.js';
+import { login, register, googleOn, google, finish, rename } from './api.js';
 import { Icon, FAIL, failText } from './ui.jsx';
 const digits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '').replace(/^(\+|00)?20(?=1)/, '0');
 
-const Photo = ({ pic, pick }) => <label className="row" style={{ gap: 16, cursor: 'pointer', borderRadius: 12, position: 'relative' }}><span style={{ width: 72, height: 72, borderRadius: '50%', border: '2px dashed var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flex: 'none', color: 'var(--mut)' }}>{pic ? <img src={pic.url} alt="صورتك" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Icon n="cam" s={26} />}</span><span><strong style={{ fontWeight: 600 }}>ارفع صورتك</strong><br /><span className="mut">اختياري. هتظهر لزمايلك في الترتيب</span></span><input type="file" accept="image/*" onChange={pick} style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} /></label>;
-const picker = (setPic, setErr) => async e => { const x = e.target.files[0]; if (!x) return; try { const b = await shrink(x); setPic({ b, url: URL.createObjectURL(b) }); setErr(''); } catch { setErr(FAIL.photo); } };
-const Name = ({ v, put }) => <label className="col" style={{ gap: 6 }}><span>اسم المستخدم</span><input type="text" className="en" name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="mti_student" value={v} onChange={put} /></label>;
+const Name = ({ v, put }) => <label className="col" style={{ gap: 6 }}><span>اسم المستخدم</span><input type="text" className="en" name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="menna_ali" value={v} onChange={put} /><span className="mut">اسمك الحقيقي بالإنجليزي. بيتراجع قبل ما يظهر لزمايلك.</span></label>;
 const Phone = ({ v, put }) => <label className="col" style={{ gap: 6 }}><span>رقم الواتساب</span><input type="tel" className="en" name="tel" autoComplete="tel" placeholder="01012345678" value={v} onChange={put} /><span className="mut">مش بيظهر لحد من الطلاب. الأدمن بس بيشوفه.</span></label>;
 
 // after the first Google sign-in
 export function Finish({ done, out }) {
-  const [u, setU] = useState(''), [ph, setPh] = useState(''), [pic, setPic] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
-  const go = async e => { e.preventDefault(); if (busy) return; setBusy(true); setErr(''); try { await finish(u.trim().toLowerCase(), digits(ph)); done(pic?.b || null); } catch (x) { setErr(failText(x)); setBusy(false); } };
+  const [u, setU] = useState(''), [ph, setPh] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const go = async e => { e.preventDefault(); if (busy) return; setBusy(true); setErr(''); try { await finish(u.trim().toLowerCase(), digits(ph)); done(); } catch (x) { setErr(failText(x)); setBusy(false); } };
   return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '32px 20px' }}><form className="col" style={{ width: '100%', maxWidth: 420, gap: 16 }} onSubmit={go} noValidate>
     <h1 className="ruq" style={{ fontSize: 36 }}>فاضل خطوة واحدة</h1><p>اختار الاسم اللي هيظهر لزمايلك في الترتيب.</p>
-    <Photo pic={pic} pick={picker(setPic, setErr)} /><Name v={u} put={e => { setU(e.target.value); setErr(''); }} /><Phone v={ph} put={e => { setPh(e.target.value); setErr(''); }} />
+    <Name v={u} put={e => { setU(e.target.value); setErr(''); }} /><Phone v={ph} put={e => { setPh(e.target.value); setErr(''); }} />
     {err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy}>{busy ? 'ثواني...' : 'ادخل الموقع'}</button><button type="button" onClick={out} style={{ minHeight: 44, color: 'var(--mut)' }}>ارجع لصفحة الدخول</button></form></div>;
 }
 
-export default function Auth({ onPhoto }) {
+// the admin refused the name: nobody else sees it, and the student picks another one
+export function Rename({ old, google, done, out }) {
+  const [u, setU] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const go = async e => { e.preventDefault(); if (busy) return; setBusy(true); setErr(''); try { await rename(u.trim().toLowerCase()); await done(); } catch (x) { setErr(failText(x)); setBusy(false); } };
+  return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '32px 20px' }}><form className="col" style={{ width: '100%', maxWidth: 420, gap: 16 }} onSubmit={go} noValidate>
+    <h1 className="ruq" style={{ fontSize: 36 }}>غيّر اسمك</h1><p>الاسم <span className="en">{old}</span> اترفض. اكتب اسمك الحقيقي عشان تكمّل، ونقطك وتقدمك زي ما هم.</p>
+    <Name v={u} put={e => { setU(e.target.value); setErr(''); }} />{!google && <p className="mut">هتدخل الموقع بعد كده بالاسم الجديد وبنفس الباسورد.</p>}
+    {err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy}>{busy ? 'ثواني...' : 'احفظ الاسم'}</button><button type="button" onClick={out} style={{ minHeight: 44, color: 'var(--mut)' }}>تسجيل الخروج</button></form></div>;
+}
+
+export default function Auth({ onNew }) {
   const [g, setG] = useState(false); useEffect(() => { googleOn().then(setG); }, []);
-  const [reg, setReg] = useState(true), [f, setF] = useState({ username: '', password: '', phone: '' }), [pic, setPic] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [reg, setReg] = useState(true), [f, setF] = useState({ username: '', password: '', phone: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const put = k => e => { setF({ ...f, [k]: e.target.value }); setErr(''); };
-  const pick = picker(setPic, setErr);
   const go = async e => {
     e.preventDefault(); if (busy) return;
     const u = f.username.trim().toLowerCase(), phone = digits(f.phone);
@@ -30,7 +37,7 @@ export default function Auth({ onPhoto }) {
     if (f.password.length < 8) return setErr(FAIL.password);
     if (reg && !/^01[0125]\d{8}$/.test(phone)) return setErr(FAIL.phone);
     setBusy(true); setErr('');
-    try { if (reg) { onPhoto(pic?.b || null, true); await register({ username: u, password: f.password, phone }); } else await login(u, f.password); } catch (x) { if (reg) onPhoto(null, false); setErr(failText(x)); setBusy(false); }
+    try { if (reg) { onNew(true); await register({ username: u, password: f.password, phone }); } else await login(u, f.password); } catch (x) { if (reg) onNew(false); setErr(failText(x)); setBusy(false); }
   };
   return <div className="auth" style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
     <div className="board authart" style={{ flex: '1 1 440px', borderRadius: 0, padding: 48, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
@@ -46,7 +53,6 @@ export default function Auth({ onPhoto }) {
       <form className="col" style={{ width: '100%', maxWidth: 420, gap: 16 }} onSubmit={go} noValidate>
         <div className="seg"><button type="button" aria-pressed={reg} onClick={() => { setReg(true); setErr(''); }}>حساب جديد</button><button type="button" aria-pressed={!reg} onClick={() => { setReg(false); setErr(''); }}>تسجيل الدخول</button></div>
         {g && <><button type="button" className="btn gh" onClick={() => google().catch(x => setErr(failText(x)))}><svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z" /><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z" /><path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z" /><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z" /></svg>كمّل بجوجل</button><div className="row" style={{ gap: 12, color: 'var(--mut)', fontSize: 14 }}><span style={{ flex: 1, height: 1, background: 'var(--line)' }} />أو باسم وباسورد<span style={{ flex: 1, height: 1, background: 'var(--line)' }} /></div></>}
-        {reg && <Photo pic={pic} pick={pick} />}
         <Name v={f.username} put={put('username')} />
         <label className="col" style={{ gap: 6 }}><span>الباسورد</span><input type="password" name="password" autoComplete={reg ? 'new-password' : 'current-password'} placeholder="8 حروف أو أكتر" value={f.password} onChange={put('password')} /></label>
         {reg && <Phone v={f.phone} put={put('phone')} />}
