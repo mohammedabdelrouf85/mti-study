@@ -39,6 +39,7 @@ export const Rules = () => <ul style={{ margin: 0, paddingInlineStart: 20, displ
   <li><strong>الوقت:</strong> 20 نقطة في الساعة وانت بتحل أو بتقلب كروت. لو وقفت مفيش نقط.</li>
   <li><strong>كل يوم:</strong> لو ذاكرت 10 دقايق كل يوم بتاخد 5 نقط تاني يوم، وبتزيد 5 كل يوم لحد 30.</li>
   <li><strong>أسئلة بترجعلك:</strong> بعد يوم، وبعدها 3 أيام، وبعدها أسبوع. الصح بـ 4 وبعدها 8 وبعدها 15، وفي صح وغلط بـ 2 وبعدها 4 وبعدها 7.</li>
+  <li><strong>غلطاتك:</strong> لو رجعت حليتها صح بعد 10 دقايق أو أكتر بتاخد نص نقط السؤال، مرة واحدة.</li>
   <li><strong>أول 10 كل يوم:</strong> من 50 نقطة للأول لحد 3 للعاشر.</li>
   <li><strong>الكروت:</strong> نقطها بتتثبت بعد الكويز.</li></ul>;
 const MEDALS = [['🥇', 'الأول', '#f6d860'], ['🥈', 'التاني', '#d9dfdc'], ['🥉', 'التالت', '#e0a173'], ['', 'الرابع', '#9fc6e8']];
@@ -71,7 +72,7 @@ export function Board({ app }) {
 const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الكويز', mcq: 'بيحل أسئلة', game: 'بيلعب الأسرع', exam: 'في امتحان', essay: 'بيحل مقالي', board: 'بيبص على الترتيب', home: 'على الموقع' };
 export const Dot = ({ on }) => <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: on ? 'var(--ok)' : '#8b8f9c' }} />;
 
-const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي' };
+const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي' };
 export function Account({ app }) {
   const { me, setModal, out } = app;
   const d = me.today - me.yesterday, S = Object.values(me.subs), sum = k => S.reduce((a, s) => a + s[k], 0), right = sum('ok'), n = sum('done'), day = sum('secs_today'), studied = SUBJECTS.filter(s => me.subs[s[4]]);

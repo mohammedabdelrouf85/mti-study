@@ -8,6 +8,8 @@ export async function rpc(name, args) {
   if (error) { const e = new Error(error.message || 'net'); e.status = error.code; throw e; }
   return data;
 }
+// what the student did in a subject. "fix" comes as seconds until the points of a mistake can be taken, and is kept as a time
+export async function subjectState(k) { const s = await rpc('subject_state', { p_subject: k }), now = Date.now(); return { ...s, fix: Object.fromEntries(Object.entries(s.fix || {}).map(([q, n]) => [q, now + n * 1000])) }; }
 export async function login(username, password) {
   const { error } = await sb.auth.signInWithPassword({ email: email(username), password });
   if (error) throw new Error(error.status === 400 ? 'wrong' : error.status === 429 ? 'slow' : 'net');

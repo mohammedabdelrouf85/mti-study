@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { rpc } from './api.js';
+import { rpc, subjectState } from './api.js';
 import { Icon, Html, pts, num, dur, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Question, Tables } from './study.jsx';
@@ -54,7 +54,7 @@ function Full({ app, x, setX }) {
   const pick = c => { setItems(l => l.map((i, k) => k === at ? { ...i, choice: c } : i)); waiting.current[it.pos] = c; setUnsaved({ ...waiting.current }); flush(); };
   const finish = () => act(async () => {
     while (sending.current) await new Promise(r => setTimeout(r, 60)); await flush(); if (Object.keys(waiting.current).length) throw new Error('net');
-    const r = await rpc('finish_exam', { p_try: x.id }); ended.current = true; const s = await rpc('subject_state', { p_subject: app.sub }).catch(() => ({})); setMe(m => ({ ...m, ...s, total: r.total })); app.addPts(r.paid); app.did('exam'); setX(r); scrollTo(0, 0);
+    const r = await rpc('finish_exam', { p_try: x.id }); ended.current = true; const s = await subjectState(app.sub).catch(() => ({})); setMe(m => ({ ...m, ...s, total: r.total })); app.addPts(r.paid); app.did('exam'); setX(r); scrollTo(0, 0);
   }, setBusy);
   useEffect(() => { if (left <= 0 && !busy && !ended.current) finish(); }, [left <= 0, Math.floor(-(until - Date.now()) / 5000)]);
   const show = i => { setAt(i); setSure(false); scrollTo(0, 0); }, last = items.length;

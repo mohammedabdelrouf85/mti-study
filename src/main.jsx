@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/alexandria'; import '@fontsource/aref-ruqaa/arabic-700.css'; import '@fontsource/aref-ruqaa/latin-700.css'; import '@fontsource/caveat/latin-500.css'; import './style.css';
-import { sb, rpc, content } from './api.js';
+import { sb, rpc, content, subjectState } from './api.js';
 import { Icon, Avatar, num, ago, failText } from './ui.jsx';
 import Auth, { Finish, Rename } from './auth.jsx';
 import { Flash, Quiz, Mcq, TrueFalse, Again, Game } from './study.jsx';
@@ -25,13 +25,13 @@ function App() {
   const load = useCallback(async () => {
     setLost(false);
     try {
-      const m = await rpc('home_state'), k = subRef.current; setNeed(false); setMe(k ? { ...m, ...await rpc('subject_state', { p_subject: k }) } : m);
+      const m = await rpc('home_state'), k = subRef.current; setNeed(false); setMe(k ? { ...m, ...await subjectState(k) } : m);
       if (fresh.current) { fresh.current = false; setModal('intro'); }
     } catch (e) { if (e.message === 'no_profile' && (await sb.auth.getUser()).data?.user?.app_metadata?.providers?.includes('google')) setNeed(true); else if (e.message === 'no_profile' || e.status === 'PGRST301' || e.status === 'PGRST303') await sb.auth.signOut({ scope: 'local' }); else setLost(true); }
   }, []);
   const open = async (k, to = 'subject') => {
     const v = me.subs[k]?.version; if (!v) return; setSub(k); setData(null); setPage(to); scrollTo(0, 0);
-    try { const [d, s] = await Promise.all([content(k, v), rpc('subject_state', { p_subject: k })]); const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, all: d.qs, qs: d.qs.filter(q => !q.tf), tf: d.qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { setPage('home'); setToast(failText(e)); }
+    try { const [d, s] = await Promise.all([content(k, v), subjectState(k)]); const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, all: d.qs, qs: d.qs.filter(q => !q.tf), tf: d.qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { setPage('home'); setToast(failText(e)); }
   };
   useEffect(() => { if (user) load(); else { setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
 
