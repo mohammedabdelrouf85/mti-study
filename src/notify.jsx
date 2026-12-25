@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
+import { SUBJECTS } from './pages.jsx';
 import { Icon, Seg, num, pts, ago } from './ui.jsx';
 
 const PLACE = ['الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع', 'التامن', 'التاسع', 'العاشر'];
@@ -8,6 +9,7 @@ const say = x => {
   if (x.kind === 'place') return { t: `بقيت ${PLACE[x.n - 1]} في الترتيب الكلي`, d: x.n === 1 ? 'محدش قدامك دلوقتي. حافظ عليه.' : 'كمّل واطلع كمان.', m: ['🥇', '🥈', '🥉'][x.n - 1], i: 'cup', to: 'board' };
   if (x.kind === 'day') return { t: `قفلت اليوم وانت ${PLACE[x.n - 1]}`, d: `كسبت ${pts(x.pts)} زيادة.`, m: ['🥇', '🥈', '🥉'][x.n - 1], i: 'cup', to: 'board' };
   if (x.kind === 'score') return { t: `وصلت ${num(x.n)} نقطة`, d: 'مجهود يستاهل. كمّل على الرقم الجاي.', i: 'chart', to: 'account' };
+  if (x.kind === 'duel') { const u = `\u2068${x.title}\u2069`, s = `\u2068${SUBJECTS.find(y => y[4] === x.body)?.[0] || x.body}\u2069`, p = x.pts ? ` كسبت ${pts(x.pts)}.` : ''; return { i: 'duo', to: 'duels', ...[{ t: `${u} بيتحداك`, d: `10 أسئلة في ${s}. عندك يوم تلعب فيه.` }, { t: `كسبت ${u}`, d: `في تحدي ${s}.${p}` }, { t: `${u} كسبك المرة دي`, d: `في تحدي ${s}.${p}` }, { t: `تعادلت مع ${u}`, d: `في تحدي ${s}.${p}` }, { t: `${u} مالعبش`, d: `وقت تحدي ${s} خلص من غير كسبان.` }, { t: `${u} رفض التحدي`, d: `كان في ${s}. اتحدى حد تاني.` }, { t: `${u} دخل تحديك`, d: `بالكود، في ${s}.` }][x.n] }; }
   if (x.kind === 'msg') return { t: x.title || 'رسالة من الأدمن', d: x.body, i: 'mail', from: x.title ? 'رسالة من الأدمن' : '' };
   if (x.kind === 'ask') return { t: 'طلب تغيير اسم', d: `\u2068${x.title}\u2069 عايز يبقى \u2068${x.body}\u2069. وافق أو ارفض من صفحة الأدمن.`, i: 'shield', to: 'admin' };
   if (x.kind === 'reset') return { t: x.n ? 'الباسورد بتاعك اتغير' : 'اتعمل كود رجوع جديد لحسابك', d: x.n ? 'اتغير بكود الرجوع، والأجهزة التانية خرجت من حسابك.' : 'الكود القديم وقف. لو مش انت اللي عملته، اعمل واحد جديد من صفحة حسابي.', i: 'lock', to: 'account' };
