@@ -36,7 +36,7 @@ function App() {
   useEffect(() => { if (user) load(); else { setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
 
   // someone counts as online only while they are using the page
-  const touch = useCallback(open => { const { k, n } = spent.current; spent.current = { k, n: 0 }; return rpc('touch', { p_device: device(), p_opening: open, p_doing: DOES[pageRef.current] || 'home', p_subject: k || null, p_secs: n }).then(setPeople).catch(() => { if (spent.current.k === k) spent.current.n += n; }); }, []);
+  const touch = useCallback(open => { const { k, n } = spent.current; spent.current = { k, n: 0 }; return rpc('touch', { p_device: device(), p_opening: open, p_doing: DOES[pageRef.current] || 'home', p_subject: k || null, p_secs: n }).then(r => { setPeople(r); if (r.got) setMe(m => m && { ...m, total: r.total, today: m.today + r.got }); }).catch(() => { if (spent.current.k === k) spent.current.n += n; }); }, []);
   // study time: a second counts when the subject is open, the page is in front, and it was touched in the last minute
   const lap = useCallback(() => {
     if (document.hidden || Date.now() - last.current > 60000 || !STUDY.includes(pageRef.current) || !subRef.current) return;
@@ -52,7 +52,7 @@ function App() {
     const ev = ['pointerdown', 'pointermove', 'keydown', 'scroll']; ev.forEach(e => addEventListener(e, hit, { passive: true })); return () => { clearInterval(i); clearInterval(s); document.removeEventListener('visibilitychange', hide); ev.forEach(e => removeEventListener(e, hit)); };
   }, [id, touch, lap]);
 
-  const go = p => { setPage(p); scrollTo(0, 0); };
+  const want = useRef(''), go = (p, pile = '') => { want.current = pile; setPage(p); scrollTo(0, 0); };   // pile: the questions to start with
   // the running study plan of the open subject, kept on this device
   const key = id && sub ? `plan:${id}:${sub}` : '', [plan, putPlan] = useState(null);
   useEffect(() => { let p = null; try { p = key && JSON.parse(read(key, 'null')); } catch { /* start again */ } putPlan(p?.steps?.[p.i] && p.steps.every(s => STEP[s.k]) ? p : null); }, [key]);
@@ -71,7 +71,7 @@ function App() {
   if (need) return <div className={cls}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={b => { pic.current = b; fresh.current = true; load(); }} /></div>;
   if (!me) return <div className={cls} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
 
-  const app = { me, setMe, data, sub, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, go, open, act, out, setModal, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
+  const app = { me, setMe, data, sub, want: want.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, go, open, act, out, setModal, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
   const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
