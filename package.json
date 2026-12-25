@@ -27,6 +27,8 @@
     "@fontsource/handjet": "^5.3.2",
     "@fontsource/lalezar": "^5.3.1",
     "@fontsource/marhey": "^5.3.1",
+    "@fontsource/playpen-sans-arabic": "^5.3.1",
+    "@fontsource/rakkas": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
