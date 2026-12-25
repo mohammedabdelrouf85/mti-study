@@ -9,6 +9,7 @@ import { Exams } from './exams.jsx';
 import { Essays } from './essay.jsx';
 import { Stats } from './stats.jsx';
 import { Profile } from './profile.jsx';
+import { Progress } from './progress.jsx';
 import { Lessons } from './lessons.jsx';
 import { Bell } from './notify.jsx';
 import { Support, Reports, ReportBox } from './support.jsx';
@@ -17,7 +18,7 @@ import { Night, NightBar, useNight, running } from './night.jsx';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'night'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, game: Game, exams: Exams, essay: Essays, lessons: Lessons, night: Night, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support };
+const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'night'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, game: Game, exams: Exams, essay: Essays, lessons: Lessons, night: Night, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress };
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
 // for the accounts made before the question was in the sign-up. "Not now" is kept on this device
@@ -54,6 +55,7 @@ function App() {
     if (spent.current.k !== subRef.current) { if (spent.current.n) touch(false); spent.current = { k: subRef.current, n: 0 }; }
     spent.current.n++;
   }, [touch]);
+  const flush = useCallback(() => spent.current.n ? touch(false) : Promise.resolve(), [touch]);   // sends the seconds that were not sent yet
   const id = me?.id;
   useEffect(() => {
     if (!id) return; touch(true); last.current = Date.now();
@@ -80,7 +82,7 @@ function App() {
   const [night, setNight] = useNight(id && sub ? `night:${id}:${sub}` : '', read, write);   // the exam-night map of the open subject
   const missed = (q, r) => setNight(x => running(x) && !r.ok ? { ...x, bad: { ...x.bad, [q]: { right: r.right, why: r.why } } } : x);
   const refresh = useCallback(() => rpc('home_state').then(m => setMe(x => x && x.id === m.id ? { ...x, ...m } : x)).catch(() => {}), []);
-  useEffect(() => { if (id && ['account', 'home', 'subject', 'profile', 'support'].includes(page)) (spent.current.n ? touch(false) : Promise.resolve()).then(refresh); }, [page]);
+  useEffect(() => { if (id && ['account', 'home', 'subject', 'profile', 'support'].includes(page)) flush().then(refresh); }, [page]);
   // runs one request at a time, and says so when it fails. The answer was not counted in that case.
   const act = async (f, busy = () => {}) => { busy(true); try { await f(); return true; } catch (e) { if (e.message === 'exam_open') { setToast('عندك امتحان مفتوح. كمّله أو سلّمه الأول.'); go('exams'); return false; } if (e.message === 'exam_over') { setToast('الامتحان ده خلص أو اتسلّم من جهاز تاني.'); go('subject'); return false; } setToast(['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message) ? 'في كويز مفتوح أو اتحل من جهاز تاني. حدّثنا الصفحة.' : failText(e)); if (['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message)) { await load(); go('flash'); } return false; } finally { busy(false); } };
   const out = async () => { await rpc('leave').catch(() => {}); await sb.auth.signOut({ scope: 'local' }); };
@@ -93,8 +95,8 @@ function App() {
 
   if (me.name === 'no') return <div className={cls}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
-  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, go, open, refresh, act, out, setModal, noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'night']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['account', 'حسابي', 'chart', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, go, open, refresh, flush, act, out, setModal, noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'night']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress']], ['account', 'حسابي', 'user', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <Reports.Provider value={reports}><div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
       <button onClick={() => go('home')} className="en" style={{ fontSize: 21, fontWeight: 700, minHeight: 44, whiteSpace: 'nowrap' }}>MTI-Study</button>
