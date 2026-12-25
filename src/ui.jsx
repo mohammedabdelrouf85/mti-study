@@ -1,0 +1,27 @@
+import { useState } from 'react';
+import { ICONS } from './icons.js';
+import { photo } from './api.js';
+export const Icon = ({ n, s = 20 }) => <svg viewBox="0 0 24 24" width={s} height={s} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d={ICONS[n]} /></svg>;
+const TONES = ['#e9b44c', '#7fb7a3', '#d98c7a', '#9db4d8', '#c9c2ae', '#b98fb3', '#8fc1d4', '#d9b48c'];
+export function Avatar({ u = '', a, s = 40 }) {
+  const [bad, setBad] = useState(''), t = TONES[[...u].reduce((n, c) => n + c.charCodeAt(0), 0) % 8], box = { width: s, height: s, borderRadius: '50%', flex: 'none', display: 'block' };
+  return a && bad !== a ? <img src={photo(a)} alt="" loading="lazy" onError={() => setBad(a)} style={{ ...box, objectFit: 'cover', background: t }} />
+    : <span aria-hidden="true" style={{ ...box, display: 'grid', placeItems: 'center', background: t, color: '#1c2420', fontWeight: 700, fontSize: s * .44, lineHeight: 1 }}>{u.slice(0, 1).toUpperCase()}</span>;
+}
+export const Html = ({ h, as: T = 'div', ...p }) => <T {...p} dangerouslySetInnerHTML={{ __html: h }} />;   // h always comes from format.js, which escapes it
+export const Meter = ({ p, ...x }) => <span className="meter" style={{ display: 'block', width: '100%' }} {...x}><i style={{ width: `${p}%` }} /></span>;
+export const Seg = ({ items, v, set }) => <div className="seg">{items.map(([k, n]) => <button key={k} aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</div>;
+export const num = n => (n || 0).toLocaleString('en');
+export const pts = n => `${num(n)} ${n > 2 && n < 11 ? 'نقط' : 'نقطة'}`;
+export function ago(s) {
+  if (s < 120) return 'أونلاين';
+  const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return m < 60 ? `من ${m} د` : h < 24 ? (h === 1 ? 'من ساعة' : h === 2 ? 'من ساعتين' : `من ${h} ${h < 11 ? 'ساعات' : 'ساعة'}`) : d === 1 ? 'من يوم' : d === 2 ? 'من يومين' : `من ${d} ${d < 11 ? 'أيام' : 'يوم'}`;
+}
+export function dur(s = 0) {   // time that was really measured
+  const m = Math.floor(s / 60), h = Math.floor(m / 60);
+  return !s ? '0 دقيقة' : m < 1 ? 'أقل من دقيقة' : h ? `${h} س${m % 60 ? ` و${m % 60} د` : ''}` : `${m} ${m > 2 && m < 11 ? 'دقايق' : 'دقيقة'}`;
+}
+export const LEVEL = { 1: 'متوقع جدًا', 2: 'متوقع', 3: 'أقل توقعًا' };
+export const FAIL = { net: 'النت فصل. جرّب تاني.', wrong: 'اسم المستخدم أو الباسورد غلط.', taken: 'الاسم ده متاخد. اختار اسم تاني.', username: 'اسم المستخدم من 3 لـ 20 حرف إنجليزي أو رقم، ومن غير مسافات.', password: 'الباسورد لازم يبقى 8 حروف أو أكتر.', phone: 'اكتب رقم مصري صح، زي 01012345678.', slow: 'محاولات كتير. استنى شوية وجرّب تاني.', server: 'حصلت مشكلة عندنا. جرّب كمان دقيقة.', not_google: 'ادخل بجوجل من الأول.', photo: 'الصورة ماترفعتش. جرّب صورة تانية.' };
+export const failText = e => FAIL[e?.message] || FAIL.net;

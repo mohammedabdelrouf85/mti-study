@@ -1,0 +1,23 @@
+// A small stand-in for the Supabase addresses, on top of the local Postgres. For browser tests on this computer only.
+const http = require('http'), { Pool } = require('pg'), db = new Pool({ user: 'postgres', database: 'postgres' }), PORT = 54321, G = { id: '' };
+const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), token = u => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, exp: 4e9, role: 'authenticated' })}.x`, who = h => { try { return JSON.parse(Buffer.from(h.split('.')[1], 'base64url')).sub; } catch { return ''; } };
+const user = async (w, v) => { const u = (await db.query(`select u.id, u.email, exists(select 1 from auth.identities i where i.user_id=u.id) g from auth.users u where ${w}`, [v])).rows[0]; return u && { id: u.id, email: u.email, aud: 'authenticated', app_metadata: { providers: [u.g ? 'google' : 'email'] }, user_metadata: {} }; };
+const session = u => ({ access_token: token(u), token_type: 'bearer', expires_in: 9e5, expires_at: 4e9, refresh_token: 'r' + u.id, user: u });
+http.createServer(async (q, r) => {
+  let b = ''; for await (const x of q) b += x; const u = new URL(q.url, 'http://x'), p = u.pathname, say = (o, s = 200) => { r.writeHead(s, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }); r.end(JSON.stringify(o ?? null)); };
+  if (q.method === 'OPTIONS') return say({}); try { b = JSON.parse(b || '{}'); } catch { b = {}; } const me = who(q.headers.authorization || '');
+  try {
+    if (p === '/auth/v1/settings') return say({ external: { google: true } });
+    if (p === '/auth/v1/user') { const x = me && await user('u.id=$1', me); return x ? say(x) : say({ code: 403, msg: 'none' }, 403); }
+    if (p === '/auth/v1/logout') return say({});
+    if (p === '/auth/v1/authorize') { const id = (await db.query("insert into auth.users(email) values($1) returning id", [`g${Date.now()}@gmail.com`])).rows[0].id; await db.query("insert into auth.identities values($1,'google')", [id]); G.id = id; r.writeHead(302, { location: u.searchParams.get('redirect_to') + '?code=abc' }); return r.end(); }
+    if (p === '/auth/v1/token') { const t = u.searchParams.get('grant_type'), x = t === 'pkce' ? await user('u.id=$1', G.id) : t === 'refresh_token' ? await user('u.id=$1', b.refresh_token.slice(1)) : (await db.query('select 1 from auth.users where email=$1 and pw=$2', [b.email, b.password])).rowCount ? await user('u.email=$1', b.email) : null; return x ? say(session(x)) : say({ code: 400, msg: 'wrong' }, 400); }
+    if (p === '/functions/v1/signup') { try { await db.query('insert into auth.users(email,pw,raw_user_meta_data) values($1,$2,$3)', [b.username + '@users.invalid', b.password, b]); return say({ error: null }); } catch { return say({ error: 'taken' }); } }
+    if (p.startsWith('/rest/v1/rpc/')) {
+      const c = await db.connect(), k = Object.keys(b);
+      try { await c.query('begin'); await c.query(`set local role ${me ? 'authenticated' : 'anon'}`); await c.query("select set_config('request.jwt.claim.sub',$1,true)", [me]); const x = await c.query(`select public.${p.slice(13).replace(/\W/g, '')}(${k.map((n, i) => `${n.replace(/\W/g, '')} => $${i + 1}`)}) v`, k.map(n => b[n])); await c.query('commit'); return say(x.rows[0].v); }
+      catch (e) { await c.query('rollback'); return say({ code: e.code, message: e.message }, 400); } finally { c.release(); }
+    }
+    say({ message: 'no' }, 404);
+  } catch (e) { console.error(p, e.message); say({ message: 'server' }, 500); }
+}).listen(PORT, '127.0.0.1', () => console.log('ready'));

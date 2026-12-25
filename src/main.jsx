@@ -1,0 +1,79 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/alexandria'; import '@fontsource/aref-ruqaa/arabic-700.css'; import '@fontsource/aref-ruqaa/latin-700.css'; import '@fontsource/caveat/latin-500.css'; import './style.css';
+import { sb, rpc, content, setPhoto } from './api.js';
+import { Icon, Avatar, num, ago, failText } from './ui.jsx';
+import Auth, { Finish } from './auth.jsx';
+import { Flash, Quiz, Mcq, Game } from './study.jsx';
+import { SUBJECTS, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
+
+const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
+const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'game'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', game: 'game', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, game: Game, board: Board, account: Account, admin: Admin };
+const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
+
+function App() {
+  const [user, setUser] = useState(undefined), [me, setMe] = useState(null), [data, setData] = useState(null), [sub, setSub] = useState(''), [need, setNeed] = useState(false), [page, setPage] = useState('home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(false);
+  const pic = useRef(null), fresh = useRef(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
+  useEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); write('theme', theme); }, [theme]);
+  useEffect(() => { const { data: { subscription } } = sb.auth.onAuthStateChange((_e, s) => setUser(s?.user?.id || null)); return () => subscription.unsubscribe(); }, []);
+  useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 5000); return () => clearTimeout(t); } }, [toast]);
+
+  const load = useCallback(async () => {
+    setLost(false);
+    try {
+      const m = await rpc('home_state'), k = subRef.current; setNeed(false); setMe(k ? { ...m, ...await rpc('subject_state', { p_subject: k }) } : m);
+      if (pic.current) { const b = pic.current; pic.current = null; setPhoto(m.id, b).then(avatar => setMe(x => ({ ...x, avatar }))).catch(() => setToast('الصورة ماترفعتش. ارفعها من صفحة حسابي.')); }
+      if (fresh.current) { fresh.current = false; setModal('intro'); }
+    } catch (e) { if (e.message === 'no_profile' && (await sb.auth.getUser()).data?.user?.app_metadata?.providers?.includes('google')) setNeed(true); else if (e.message === 'no_profile' || e.status === 'PGRST301' || e.status === 'PGRST303') await sb.auth.signOut({ scope: 'local' }); else setLost(true); }
+  }, []);
+  const open = async (k, to = 'subject') => {
+    const v = me.subs[k]?.version; if (!v) return; setSub(k); setData(null); setPage(to); scrollTo(0, 0);
+    try { const [d, s] = await Promise.all([content(k, v), rpc('subject_state', { p_subject: k })]); const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData(d); setMe(m => ({ ...m, ...s })); } catch (e) { setPage('home'); setToast(failText(e)); }
+  };
+  useEffect(() => { if (user) load(); else { setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
+
+  // someone counts as online only while they are using the page
+  const touch = useCallback(open => { const { k, n } = spent.current; spent.current = { k, n: 0 }; return rpc('touch', { p_device: device(), p_opening: open, p_doing: DOES[pageRef.current] || 'home', p_subject: k || null, p_secs: n }).then(setPeople).catch(() => { if (spent.current.k === k) spent.current.n += n; }); }, []);
+  // study time: a second counts when the subject is open, the page is in front, and it was touched in the last minute
+  const lap = useCallback(() => {
+    if (document.hidden || Date.now() - last.current > 60000 || !STUDY.includes(pageRef.current) || !subRef.current) return;
+    if (spent.current.k !== subRef.current) { if (spent.current.n) touch(false); spent.current = { k: subRef.current, n: 0 }; }
+    spent.current.n++;
+  }, [touch]);
+  const id = me?.id;
+  useEffect(() => {
+    if (!id) return; touch(true); last.current = Date.now();
+    const hit = () => { const idle = Date.now() - last.current > 120000; last.current = Date.now(); if (idle) touch(false); };
+    const i = setInterval(() => { if (!document.hidden && Date.now() - last.current < 120000 || spent.current.n) touch(false); }, 60000), s = setInterval(lap, 1000), hide = () => { if (document.hidden && spent.current.n) touch(false); };
+    document.addEventListener('visibilitychange', hide);
+    const ev = ['pointerdown', 'pointermove', 'keydown', 'scroll']; ev.forEach(e => addEventListener(e, hit, { passive: true })); return () => { clearInterval(i); clearInterval(s); document.removeEventListener('visibilitychange', hide); ev.forEach(e => removeEventListener(e, hit)); };
+  }, [id, touch, lap]);
+
+  const go = p => { setPage(p); scrollTo(0, 0); };
+  useEffect(() => { if (id && ['account', 'home', 'subject'].includes(page)) (spent.current.n ? touch(false) : Promise.resolve()).then(() => rpc('home_state')).then(m => setMe(x => x && x.id === m.id ? { ...x, ...m } : x)).catch(() => {}); }, [page]);
+  // runs one request at a time, and says so when it fails. The answer was not counted in that case.
+  const act = async (f, busy = () => {}) => { busy(true); try { await f(); return true; } catch (e) { setToast(['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message) ? 'في كويز مفتوح أو اتحل من جهاز تاني. حدّثنا الصفحة.' : failText(e)); if (['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message)) { await load(); go('flash'); } return false; } finally { busy(false); } };
+  const out = async () => { await rpc('leave').catch(() => {}); await sb.auth.signOut({ scope: 'local' }); };
+  const cls = `app ${theme === 'light' ? 'light' : ''}`;
+
+  if (user === undefined) return <div className={cls} />;
+  if (!user) return <div className={cls}><Auth onPhoto={(b, isNew) => { pic.current = b; fresh.current = isNew; }} /></div>;
+  if (need) return <div className={cls}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={b => { pic.current = b; fresh.current = true; load(); }} /></div>;
+  if (!me) return <div className={cls} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="ruq" style={{ fontSize: 44, fontWeight: 700 }}>الدفعة</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
+
+  const app = { me, setMe, data, sub, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, go, open, act, out, setModal, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  return <div className={cls}><div className="cq">
+    <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
+      <button onClick={() => go('home')} className="ruq" style={{ fontSize: 28, fontWeight: 700, minHeight: 44 }}>الدفعة</button>
+      <nav className="row" style={{ gap: 4 }} aria-label="الصفحات">{tabs.map(([k, n, , on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined} style={{ minHeight: 44, padding: '4px 14px', borderRadius: 9, fontWeight: 500 }}>{n}</button>)}</nav>
+      <div className="row" style={{ gap: 8 }}><span className="chip" style={{ fontSize: 14, padding: '6px 14px' }}><span className="en">{num(me.total)}</span> نقطة</span><button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label="تبديل الدارك واللايت مود" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="sun" s={22} /></button><button onClick={() => go('account')} aria-label="حسابي" style={{ borderRadius: '50%' }}><Avatar u={me.username} a={me.avatar} /></button></div>
+    </div></header>
+    <div style={{ borderBottom: '1px solid var(--line)' }}><div className="row" style={{ maxWidth: 1160, margin: '0 auto', padding: '8px 24px', gap: 16, overflowX: 'auto', scrollbarWidth: 'none' }}><strong style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', flex: 'none' }}>{people.online} أونلاين</strong>{people.list.map(p => <button key={p.u} onClick={() => go('board')} className="row" style={{ gap: 8, flex: 'none', minHeight: 44 }}><span style={{ position: 'relative' }}><Avatar u={p.u} a={p.a} s={32} /><span style={{ position: 'absolute', bottom: -2, left: -2, border: '2px solid var(--bg)', borderRadius: '50%', display: 'flex' }}><Dot on={p.ago < 120} /></span></span><span style={{ fontSize: 13, lineHeight: 1.35, whiteSpace: 'nowrap' }}><span className="en">{p.u}</span><br /><span style={{ color: 'var(--mut)' }}>{ago(p.ago)}</span></span></button>)}</div></div>
+    <main className="page">{STUDY.includes(page) && !(data && me.cards) ? <p className="mut" aria-live="polite">بنجهز الكروت والأسئلة...</p> : <Page key={page} app={app} />}</main>
+    <div className="tabs" role="navigation" aria-label="الصفحات">{tabs.map(([k, n, i, on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><Icon n={i} s={22} />{n}</button>)}</div>
+  </div>{modal && <Modal app={app} kind={modal} />}{toast && <div className="toast" role="alert">{toast}</div>}</div>;
+}
+// another site must not show this one inside a frame
+if (window.top === window.self) createRoot(document.getElementById('root')).render(<App />);
+else document.body.textContent = 'افتح الموقع من اللينك بتاعه.';

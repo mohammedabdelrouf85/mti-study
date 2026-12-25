@@ -1,0 +1,7 @@
+node_modules/
+dist/
+one/
+# questions with their answers: never publish
+content
+supabase/seed/
+backup-*.json
