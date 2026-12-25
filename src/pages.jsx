@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { rpc, removeAccount } from './api.js';
 import { Plan } from './plan.jsx';
 import { Send } from './notify.jsx';
+import { Code } from './reset.jsx';
 import { Inbox, Ratings } from './support.jsx';
 import { Icon, Avatar, Meter, Seg, num, pts, ago, dur, FAIL } from './ui.jsx';
 
@@ -85,7 +86,7 @@ export function Account({ app }) {
     <section className="card"><div className="row sp wrap"><h2>وقت المذاكرة</h2><span className="mut">النهارده {dur(day)}، وامبارح {dur(me.secs_yesterday)}</span></div>{studied.map(([en, , , , k]) => <div key={k} className="row line sp wrap"><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><span>{dur(me.subs[k].secs)}{me.subs[k].secs_today > 0 && <span className="mut">، منهم {dur(me.subs[k].secs_today)} النهارده</span>}</span></div>)}<p className="mut">بيتعد وانت بتذاكر فعلًا، ويقف لو سبت الموقع دقيقة من غير ما تلمسه.</p></section>
     <section className="card"><h2>نقطك جت منين</h2><p style={{ paddingBottom: 6 }}><Streak s={me.streak} /></p>{Object.entries(FROM).filter(([k]) => me.from[k]).sort((x, y) => me.from[y[0]] - me.from[x[0]]).map(([k, n]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{n}</span><strong className="en">{num(me.from[k])}</strong></div>)}{!me.total && <p className="mut">لسه مفيش نقط. ابدأ بأي مادة.</p>}</section>
     <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>الدعم والتقييم</h3><p className="mut">ابعت للأدمن مشكلة أو اقتراح، وشوف الرد على بلاغاتك، وقيّم الموقع.</p></div><button className="btn gh" onClick={() => app.go('support')}><Icon n="mail" />افتح الدعم</button></section>
-    <section className="card row sp wrap"><div><h3>حسابي</h3><p className="mut">رقم الواتساب <span className="en">{me.phone}</span>، والأدمن بس بيشوفه.</p></div><div className="row wrap"><button className="btn gh" onClick={out}>تسجيل الخروج</button>{!me.admin && <button className="btn gh" onClick={() => setModal('del')} style={{ color: 'var(--red)', borderColor: 'var(--red)' }}><Icon n="trash" />امسح حسابي</button>}</div></section></>;
+    <section className="card row sp wrap"><div><h3>حسابي</h3><p className="mut">رقم الواتساب <span className="en">{me.phone}</span>، والأدمن بس بيشوفه.</p></div><div className="row wrap">{!me.google && <button className="btn gh" onClick={() => setModal('code')}><Icon n="lock" />{app.noCode ? 'اعمل كود رجوع الباسورد' : 'كود رجوع جديد'}</button>}<button className="btn gh" onClick={out}>تسجيل الخروج</button>{!me.admin && <button className="btn gh" onClick={() => setModal('del')} style={{ color: 'var(--red)', borderColor: 'var(--red)' }}><Icon n="trash" />امسح حسابي</button>}</div></section></>;
 }
 
 const stamp = t => t ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t)) : '-';
@@ -114,11 +115,12 @@ export function Admin({ app }) {
 }
 
 export function Modal({ app, kind }) {
-  const { setModal, me, act } = app, [busy, setBusy] = useState(false), close = () => setModal('');
+  const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(kind === 'intro' && app.noCode ? 'code' : ''); };
   useEffect(() => { const k = e => e.key === 'Escape' && close(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const intro = [['cards', 'فلاش كاردز وكويز', 'بعد كل 10 كروت كويز صغير يثبّت نقطك.'], ['list', 'أسئلة MCQ', 'من الأهم للأقل. أول إجابة صح بس هي اللي عليها نقط.'], ['check', 'صح وغلط', 'جمل من الأهم للأقل، ومع كل جملة غلط تصحيحها.'], ['bolt', 'لعبة الأسرع', '10 أسئلة، و20 ثانية للسؤال. الأسرع بياخد نقط أكتر، والجوائز قريبًا.'], ['cup', 'الترتيب', 'يوم وأسبوع وشهر، ومين أونلاين دلوقتي. للموقع بس.'], ['clock', 'وقتك عليه نقط', '20 نقطة في الساعة وانت بتذاكر بجد، وزيادة لو جيت كل يوم.'], ['paper', 'امتحانات ومقالي', '10 امتحانات شاملة لكل مادة، والمقالي بتحله في ورقة وتصوّره.']];
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,10,.72)', display: 'flex', padding: 16, overflowY: 'auto', zIndex: 9 }} onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" className="card col" style={{ margin: 'auto', maxWidth: 540, width: '100%', padding: '28px 26px', gap: 16 }}>
     {kind === 'intro' ? <><div className="row sp"><h2 className="ruq" style={{ fontSize: 34 }}>أهلًا بيك في MTI-Study</h2><button onClick={close} aria-label="اقفل" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="x" s={22} /></button></div><p>هنا بنذاكر مع بعض قبل الفاينل، وكل حاجة مترتبة من الأهم للأقل.</p><div>{intro.map(([i, t, d]) => <div key={t} className="row line" style={{ alignItems: 'flex-start', gap: 16 }}><span style={{ color: 'var(--pri)', marginTop: 2 }}><Icon n={i} s={28} /></span><div><strong style={{ fontWeight: 600 }}>{t}</strong><p className="mut">{d}</p></div></div>)}</div><button className="btn" autoFocus onClick={close}>يلا نبدأ</button></>
+      : kind === 'code' ? <Code app={app} close={close} hold={x => { held.current = x; }} />
       : <><h2>تمسح حسابك نهائي؟</h2><p>هتروح نقطك وتقدمك ورقمك، ومش هينفع ترجّعهم.</p><div className="row wrap"><button className="btn" disabled={busy} onClick={() => act(() => removeAccount(me), setBusy)} style={{ background: '#b9271b', color: '#fff' }}>امسح الحساب</button><button className="btn gh" autoFocus onClick={close}>سيبه</button></div></>}
   </div></div>;
 }
