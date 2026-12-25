@@ -25,6 +25,6 @@ if (top) {
     const [t, n] = p[0].split(' '), [q, ...code] = p[1].split('~'), o = [0, 1, 2, 3].map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), id = `${sub}_t${crypto.createHash('sha1').update(p[1]).digest('hex').slice(0, 8)}`;
     if (!D.extra.topics[t]) throw new Error('topic ' + t);
     out.top.push({ id, topic: t, data: { q, ...(code.length ? { code: code.join('\n') } : {}), o: o.map(x => p[2 + x]) }, ans: o.indexOf(0), why: p[6] }); (sets[n] ??= []).push(id); });
-  Object.entries(sets).forEach(([n, ids]) => { if (ids.length !== 10) throw new Error(`top exam ${n} has ${ids.length}`); out.exams.push({ kind: 'top', n: +n, secs: 90, q_ids: ids, written: [] }); });
+  Object.entries(sets).forEach(([n, ids]) => { if (ids.length !== 10) throw new Error(`top exam ${n} has ${ids.length}`); out.exams.push({ kind: 'top', n: +n, secs: ['fin', 'cost', 'prog'].includes(sub) ? 150 : 90, q_ids: ids, written: [] }); });
 }
 fs.writeFileSync(`supabase/seed/${sub}.exams.json`, JSON.stringify(out)); console.log(sub, JSON.stringify(quota), out.exams.length, 'exams,', used.size, 'questions, imp by exam', papers.map(p => p.reduce((n, q) => n + q.imp, 0) / SIZE).join(' '), 'top', out.top.length);
