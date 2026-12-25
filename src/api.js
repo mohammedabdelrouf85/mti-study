@@ -14,6 +14,11 @@ export async function login(username, password) {
   const { error } = await sb.auth.signInWithPassword({ email: email(username), password });
   if (error) throw new Error(error.status === 400 ? 'wrong' : error.status === 429 ? 'slow' : 'net');
 }
+// the recovery code of a forgotten password
+export async function setPassword(username, code, password) {
+  let r; try { r = await (await fetch(`${URL_}/functions/v1/reset`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ username, code, password }) })).json(); } catch { throw new Error('net'); }
+  if (r.error) throw new Error(r.error);
+}
 // makes the account (new), finishes a Google one (finish) or changes the name (rename). The name is reviewed there
 async function signup(body) {
   const { data } = await sb.auth.getSession(); let r;

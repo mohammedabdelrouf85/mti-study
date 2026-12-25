@@ -1,4 +1,5 @@
 export const ICONS = {
+flag: 'M6 21V4 M6 5c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0',
 bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4 M12 3v2',
 mail: 'M3 6h18v13H3z M3 7l9 7 9-7',
 home: 'M3 11l9-7 9 7v9H3z M9.5 20v-6h5v6',

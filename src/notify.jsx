@@ -12,7 +12,10 @@ const say = x => {
   if (x.kind === 'duel') { const u = `\u2068${x.title}\u2069`, s = `\u2068${SUBJECTS.find(y => y[4] === x.body)?.[0] || x.body}\u2069`, p = x.pts ? ` كسبت ${pts(x.pts)}.` : ''; return { i: 'duo', to: 'duels', ...[{ t: `${u} بيتحداك`, d: `10 أسئلة في ${s}. عندك يوم تلعب فيه.` }, { t: `كسبت ${u}`, d: `في تحدي ${s}.${p}` }, { t: `${u} كسبك المرة دي`, d: `في تحدي ${s}.${p}` }, { t: `تعادلت مع ${u}`, d: `في تحدي ${s}.${p}` }, { t: `${u} مالعبش`, d: `وقت تحدي ${s} خلص من غير كسبان.` }, { t: `${u} رفض التحدي`, d: `كان في ${s}. اتحدى حد تاني.` }, { t: `${u} دخل تحديك`, d: `بالكود، في ${s}.` }][x.n] }; }
   if (x.kind === 'msg') return { t: x.title || 'رسالة من الأدمن', d: x.body, i: 'mail', from: x.title ? 'رسالة من الأدمن' : '' };
   if (x.kind === 'ask') return { t: 'طلب تغيير اسم', d: `\u2068${x.title}\u2069 عايز يبقى \u2068${x.body}\u2069. وافق أو ارفض من صفحة الأدمن.`, i: 'shield', to: 'admin' };
+  if (x.kind === 'reset') return { t: x.n ? 'الباسورد بتاعك اتغير' : 'اتعمل كود رجوع جديد لحسابك', d: x.n ? 'اتغير بكود الرجوع، والأجهزة التانية خرجت من حسابك.' : 'الكود القديم وقف. لو مش انت اللي عملته، اعمل واحد جديد من صفحة حسابي.', i: 'lock', to: 'account' };
   if (x.kind === 'name') return x.n ? { t: 'اتوافق على اسمك الجديد', d: `بقيت \u2068${x.body}\u2069. لو بتدخل باسم وباسورد، ادخل بالاسم ده من دلوقتي.`, i: 'shield', to: 'profile' } : { t: 'اسمك الجديد اترفض', d: `الاسم \u2068${x.body}\u2069 ماتقبلش، واسمك فضل زي ما هو. تقدر تختار اسم تاني.`, i: 'x', to: 'profile' };
+  if (x.kind === 'ticket') return { t: x.n === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `في ${num(x.n)} ${x.n < 11 ? 'بلاغات ورسايل مستنية' : 'بلاغ ورسالة مستنيين'} ردك`, d: 'دوس هنا تشوفهم وترد.', i: 'flag', to: 'inbox' };
+  if (x.kind === 'reply') return { t: x.title === 'report' ? 'الأدمن رد على بلاغك' : 'الأدمن رد على رسالتك', d: x.body, i: 'mail', to: 'support' };
   return { t: x.title || 'جديد في الموقع', d: x.body, i: 'bell', from: x.title ? 'جديد في الموقع' : '' };
 };
 const when = at => { const s = (Date.now() - new Date(at)) / 1000; return s < 60 ? 'دلوقتي' : s < 120 ? 'من دقيقة' : ago(s); };
@@ -33,7 +36,7 @@ export function Bell({ me, setMe, go, load: again }) {
   const first = useRef(me.total);
   useEffect(() => { if (me.total === first.current) return; const t = setTimeout(() => { asked.current = Date.now(); first.current = me.total; rpc('bell').then(b => setMe(m => m && { ...m, bell: b })).catch(() => {}); }, Math.max(2000, asked.current + 15000 - Date.now())); return () => clearTimeout(t); }, [me.total, setMe]);
   useEffect(() => { if (!last || last.id <= told.current) return; told.current = last.id; if (on) load(); else setPop(last); }, [last?.id]);
-  useEffect(() => { if (last && (last.kind === 'name' || last.kind === 'ask')) again(); }, [last?.id]);   // the name, or the count of waiting names, is not the one on the page any more
+  useEffect(() => { if (last && ['name', 'ask', 'ticket', 'reply'].includes(last.kind)) again(); }, [last?.id]);   // the name, or the count of waiting names, is not the one on the page any more
   useEffect(() => { if (pop) { const t = setTimeout(() => setPop(null), 7000); return () => clearTimeout(t); } }, [pop]);
   useEffect(() => {
     if (!on) return; box.current?.focus({ preventScroll: true });
