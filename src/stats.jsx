@@ -26,6 +26,11 @@ export function Stats() {
 
 const KIND = [['users', 'اليوزرز', 'يوزر'], ['peak', 'أونلاين مع بعض'], ['secs', 'دقايق على الموقع'], ['study', 'دقايق مذاكرة'], ['answers', 'أسئلة اتحلت'], ['wrong', 'إجابات غلط'], ['new', 'حسابات جديدة']], mins = s => Math.round(s / 60);
 const clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t));
+// how many boys and girls have an account
+function Genders({ admins }) {
+  const [v, wait] = useAsk('admin_genders', { p_admins: admins }); if (!v) return wait;
+  const said = v.m + v.f; return <Boxes list={[['ولاد', num(v.m), said ? `${pct(v.m, said)}% من اللي اختاروا` : ''], ['بنات', num(v.f), said ? `${100 - pct(v.m, said)}% من اللي اختاروا` : ''], ['لسه مااختاروش', num(v.none), `من ${num(said + v.none)} حساب`]]} />;
+}
 function Days({ admins }) {
   const [n, setN] = useState('14'), [k, setK] = useState('users'), [v, wait] = useAsk('admin_days', { p_days: +n, p_admins: admins });
   if (!v) return wait;
@@ -33,6 +38,7 @@ function Days({ admins }) {
   const D = v.days.slice(0, Math.max(7, v.days.findLastIndex(d => d.users || d.new) + 1)), t = D[0], y = D[1], val = d => k === 'secs' || k === 'study' ? mins(d[k]) : k === 'peak' ? d.peak?.n || 0 : d[k], max = Math.max(1, ...D.map(val)), line = [...D].reverse(), every = Math.ceil(line.length / 7), sum = f => D.reduce((a, d) => a + d[f], 0), hours = Math.max(1, ...v.hours), subs = SUBJECTS.filter(s => v.subjects[s[4]]).sort((a, b) => v.subjects[b[4]].secs - v.subjects[a[4]].secs), most = Math.max(1, ...subs.map(s => v.subjects[s[4]].secs));
   const Bars = ({ list, top, h = 170 }) => <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: h + 24 }}>{list.map(([key, x, tip, mark]) => <div key={key} title={tip} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>{x > 0 && <span style={{ fontSize: 12, lineHeight: '20px', visibility: x === top || list.length <= 14 ? 'visible' : 'hidden' }}>{num(x)}</span>}<div style={{ width: '100%', maxWidth: 36, height: Math.max(x > 0 ? 4 : 1, h * x / top), background: x > 0 ? 'var(--pri)' : 'var(--line)', borderRadius: x > 0 ? '4px 4px 0 0' : 0, opacity: mark ? 1 : .72 }} /></div>)}</div>;
   return <>
+    <Genders admins={admins} />
     <Boxes list={[['أكتر عدد أونلاين مع بعض النهارده', num(t.peak?.n), t.peak?.n ? `الساعة ${clock(t.peak.at)}` : 'لسه محدش دخل'], ['أعلى رقم من الأول', num(v.best?.n), v.best?.n ? `${new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(v.best.at))}، الساعة ${clock(v.best.at)}` : '']]} />
     <Boxes list={[['دخلوا النهارده', num(t.users), y && `امبارح ${num(y.users)}`], ['وقتهم على الموقع', dur(t.secs), t.users ? `${dur(t.secs / t.users)} لليوزر في المتوسط` : y && `امبارح ${dur(y.secs)}`], ['منه مذاكرة', dur(t.study), y && `امبارح ${dur(y.study)}`], ['أسئلة اتحلت', num(t.answers), t.answers ? `${num(t.wrong)} غلط (${pct(t.wrong, t.answers)}%)` : y && `امبارح ${num(y.answers)}`], ['حسابات جديدة', num(t.new), y && `امبارح ${num(y.new)}`]]} />
     <section className="card col"><div className="row sp wrap"><h2>يوم بيوم</h2><Pick label="المدة" v={n} set={setN} items={[['7', 'آخر 7 أيام'], ['14', 'آخر 14 يوم'], ['30', 'آخر 30 يوم']]} /></div>
