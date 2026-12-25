@@ -101,6 +101,7 @@ function App() {
   // runs one request at a time, and says so when it fails. The answer was not counted in that case.
   const act = async (f, busy = () => {}) => { busy(true); try { await f(); return true; } catch (e) { if (e.message === 'exam_open') { setToast('عندك امتحان مفتوح. كمّله أو سلّمه الأول.'); go('exams'); return false; } if (e.message === 'exam_over') { setToast('الامتحان ده خلص أو اتسلّم من جهاز تاني.'); go('subject'); return false; } setToast(['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message) ? 'في كويز مفتوح أو اتحل من جهاز تاني. حدّثنا الصفحة.' : failText(e)); if (['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message)) { await load(); go('flash'); } return false; } finally { busy(false); } };
   const out = async () => { await rpc('leave').catch(() => {}); await sb.auth.signOut({ scope: 'local' }); };
+  useEffect(() => { if (user === null || me || need || lost) window.splashReady?.(); }, [user, me, need, lost]);   // the opening screen (public/splash.js) can go
   const cls = `app ${theme === 'light' ? 'light' : ''}`, skin = look === 'def' ? cls : `${cls} look ${look}`;
 
   if (user === undefined) return <div className={cls} />;

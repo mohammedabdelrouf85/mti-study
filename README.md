@@ -10,3 +10,4 @@ React + Vite front end, Supabase back end (project `gotnydgzqqpsbdugrhlr`, free 
 - `scripts/test_db.cjs`: rules and attack tests. Needs a local Postgres with `scripts/local_supabase.sql`, the migrations (not `0003`) and the content loaded.
 - Animated explanations: `src/show.jsx` (player), `src/scene.js` (drawing), `0028_shows.sql` (schema `media`, same lock as the lessons), `scripts/test_shows.cjs`. The scenes and voices are course content, so they are not in git.
 - `.env` holds the address and the publishable key only. Both are public by design. Never add a secret key here.
+- Opening screen: `public/splash.js`, a plain file that runs before the site. It has its own colours for every look, so a new look in `src/looks.jsx` needs a line there too.
