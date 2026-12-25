@@ -53,6 +53,7 @@ export default function Auth({ onPhoto }) {
         {err && <p className="err" role="alert">{err}</p>}
         <button className="btn" disabled={busy}>{busy ? 'ثواني...' : reg ? 'اعمل الحساب' : 'ادخل'}</button>
         <p className="mut">{reg ? 'احفظ الباسورد كويس. لو نسيته كلّم الأدمن.' : 'بياناتك وتقدمك محفوظين على حسابك، على الموبايل واللابتوب.'}</p>
+        <p className="mut"><a href="https://mohammedabdelrouf85.github.io/mti-study/privacy.html" target="_blank" rel="noreferrer">خصوصيتك وبياناتك</a></p>
       </form>
     </div>
   </div>;
