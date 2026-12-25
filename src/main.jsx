@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/alexandria'; import '@fontsource/aref-ruqaa/arabic-700.css'; import '@fontsource/aref-ruqaa/latin-700.css'; import '@fontsource/caveat/latin-500.css'; import './style.css';
-import { sb, rpc, content, subjectState } from './api.js';
-import { Icon, Avatar, num, ago, failText } from './ui.jsx';
+import { sb, rpc, content, subjectState, savePicked, setGender } from './api.js';
+import { Icon, Avatar, Gender, num, ago, failText } from './ui.jsx';
 import Auth, { Finish, Rename } from './auth.jsx';
 import { Flash, Quiz, Mcq, TrueFalse, Again, Game } from './study.jsx';
 import { Exams } from './exams.jsx';
@@ -13,16 +13,23 @@ import { Lessons } from './lessons.jsx';
 import { Bell } from './notify.jsx';
 import { Part } from './topic.jsx';
 import { Search } from './search.jsx';
+import { Support, Reports, ReportBox } from './support.jsx';
 import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { SUBJECTS, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const STUDY = ['subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, part: Part, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, game: Game, exams: Exams, essay: Essays, lessons: Lessons, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile };
+const STUDY = ['subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', game: 'game', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, part: Part, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, game: Game, exams: Exams, essay: Essays, lessons: Lessons, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support };
 const BY = ['part', 'lessons', 'flash', 'mcq', 'tf'];   // pages that can be opened again on something else
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
+// for the accounts made before the question was in the sign-up. "Not now" is kept on this device
+function AskGender({ app }) {
+  const k = `gender-later:${app.me.id}`, [off, setOff] = useState(read(k, '')), [busy, setBusy] = useState(false); if (off) return null;
+  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>ولد ولا بنت؟</h2><p className="mut">زمايلك مش بيشوفوا اختيارك، وتقدر تغيّره من بروفايلك.</p></div><div style={{ flex: '0 1 240px' }}><Gender busy={busy} set={g => app.act(async () => { await setGender(g); app.setMe(m => ({ ...m, gender: g })); }, setBusy)} /></div><button onClick={() => { write(k, '1'); setOff('1'); }} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>مش دلوقتي</button></section>;
+}
+
 function App() {
-  const [user, setUser] = useState(undefined), [me, setMe] = useState(null), [data, setData] = useState(null), [sub, setSub] = useState(''), [need, setNeed] = useState(false), [page, setPage] = useState('home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(false);
+  const [user, setUser] = useState(undefined), [me, setMe] = useState(null), [data, setData] = useState(null), [sub, setSub] = useState(''), [need, setNeed] = useState(false), [page, setPage] = useState('home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(false), [noCode, setNoCode] = useState(false);
   const want = useRef(''), topic = useRef(''), first = useRef(''), [find, setFind] = useState(false), fresh = useRef(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
   useEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); write('theme', theme); }, [theme]);
   useEffect(() => { const { data: { subscription } } = sb.auth.onAuthStateChange((_e, s) => setUser(s?.user?.id || null)); return () => subscription.unsubscribe(); }, []);
@@ -31,7 +38,7 @@ function App() {
   const load = useCallback(async () => {
     setLost(false);
     try {
-      const m = await rpc('home_state'), k = subRef.current; setNeed(false); setMe(k ? { ...m, ...await subjectState(k) } : m);
+      await savePicked(); const m = await rpc('home_state'), k = subRef.current; setNeed(false); setMe(k ? { ...m, ...await subjectState(k) } : m);
       if (fresh.current) { fresh.current = false; setModal('intro'); }
     } catch (e) { if (e.message === 'no_profile' && (await sb.auth.getUser()).data?.user?.app_metadata?.providers?.includes('google')) setNeed(true); else if (e.message === 'no_profile' || e.status === 'PGRST301' || e.status === 'PGRST303') await sb.auth.signOut({ scope: 'local' }); else setLost(true); }
   }, []);
@@ -58,6 +65,11 @@ function App() {
     const ev = ['pointerdown', 'pointermove', 'keydown', 'scroll']; ev.forEach(e => addEventListener(e, hit, { passive: true })); return () => { clearInterval(i); clearInterval(s); document.removeEventListener('visibilitychange', hide); ev.forEach(e => removeEventListener(e, hit)); };
   }, [id, touch, lap]);
 
+  // a student with a password and no recovery code is asked to make one: once a day by itself, and always from the line on the home page
+  useEffect(() => { setNoCode(false); if (id) rpc('my_code').then(ok => { if (ok) return; setNoCode(true); const k = `code:${id}`, d = new Date().toDateString(); if (read(k, '') !== d) { write(k, d); setModal(m => m || (pageRef.current === 'home' ? 'code' : '')); } }).catch(() => {}); }, [id]);
+
+  // mistake reports: told remembers what was sent since the page opened, for the written questions of an exam
+  const [rep, setRep] = useState(null), [told, setTold] = useState([]), sent = k => told.includes(k) || !!me?.support?.refs.includes(k), reports = { sent, open: x => setRep({ ...x, again: sent(`${x.k}:${x.id}`), done: () => setTold(l => [...l, `${x.k}:${x.id}`]) }) };
   const [who, setWho] = useState(''), see = u => { setWho(u); go('profile'); };   // whose profile is open. Empty is mine
   const [turn, setTurn] = useState(0), go = (p, pile = '', about = '', one = '') => { want.current = pile; topic.current = about; first.current = one; setPage(p); setTurn(n => n + 1); scrollTo(0, 0); };   // pile: the questions to start with. about: a topic, a part (p:id) or a lesson (l:id). one: the card, question or slide to start at
   // the running study plan of the open subject, kept on this device
@@ -68,7 +80,7 @@ function App() {
   const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
   const advance = () => { const i = nextStep(plan, { me, data }); if (i < 0) { setPlan({ ...plan, end: true }); go('subject'); } else runPlan(plan, i); };
   const refresh = useCallback(() => rpc('home_state').then(m => setMe(x => x && x.id === m.id ? { ...x, ...m } : x)).catch(() => {}), []);
-  useEffect(() => { if (id && ['account', 'home', 'subject', 'profile'].includes(page)) (spent.current.n ? touch(false) : Promise.resolve()).then(refresh); }, [page]);
+  useEffect(() => { if (id && ['account', 'home', 'subject', 'profile', 'support'].includes(page)) (spent.current.n ? touch(false) : Promise.resolve()).then(refresh); }, [page]);
   // runs one request at a time, and says so when it fails. The answer was not counted in that case.
   const act = async (f, busy = () => {}) => { busy(true); try { await f(); return true; } catch (e) { if (e.message === 'exam_open') { setToast('عندك امتحان مفتوح. كمّله أو سلّمه الأول.'); go('exams'); return false; } if (e.message === 'exam_over') { setToast('الامتحان ده خلص أو اتسلّم من جهاز تاني.'); go('subject'); return false; } setToast(['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message) ? 'في كويز مفتوح أو اتحل من جهاز تاني. حدّثنا الصفحة.' : failText(e)); if (['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message)) { await load(); go('flash'); } return false; } finally { busy(false); } };
   const out = async () => { await rpc('leave').catch(() => {}); await sb.auth.signOut({ scope: 'local' }); };
@@ -81,18 +93,18 @@ function App() {
 
   if (me.name === 'no') return <div className={cls}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
-  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, go, open, refresh, act, out, setModal, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz'].includes(page);   // no search while answers are being tested
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
-  return <div className={cls}><div className="cq">
+  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, go, open, refresh, act, out, setModal, noCode, setNoCode, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz'].includes(page);   // no search while answers are being tested
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['account', 'حسابي', 'chart', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  return <Reports.Provider value={reports}><div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
       <button onClick={() => go('home')} className="en" style={{ fontSize: 21, fontWeight: 700, minHeight: 44, whiteSpace: 'nowrap' }}>MTI-Study</button>
       <nav className="row" style={{ gap: 4 }} aria-label="الصفحات">{tabs.map(([k, n, , on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined} style={{ minHeight: 44, padding: '4px 14px', borderRadius: 9, fontWeight: 500 }}>{n}</button>)}</nav>
-      <div className="row" style={{ gap: 8 }}><span className="chip" style={{ fontSize: 14, padding: '6px 14px' }}><span className="en">{num(me.total)}</span> نقطة</span>{me.bell && <Bell key={me.id} me={me} setMe={setMe} load={refresh} go={p => p === 'profile' ? see('') : go(p)} />}<button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label="تبديل الدارك واللايت مود" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="sun" s={22} /></button><button onClick={() => go('account')} aria-label="حسابي" className="mine" style={{ borderRadius: '50%' }}><Avatar u={me.username} /></button></div>
+      <div className="row" style={{ gap: 8 }}><span className="chip" style={{ fontSize: 14, padding: '6px 14px' }}><span className="en">{num(me.total)}</span> نقطة</span>{me.bell && <Bell key={me.id} me={me} setMe={setMe} load={refresh} go={p => p === 'profile' ? see('') : p === 'inbox' ? go('admin', 'inbox') : p === 'support' ? go('support', 'mine') : go(p)} />}<button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label="تبديل الدارك واللايت مود" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="sun" s={22} /></button><button onClick={() => go('account')} aria-label="حسابي" className="mine" style={{ borderRadius: '50%' }}><Avatar u={me.username} /></button></div>
     </div></header>
     <div style={{ borderBottom: '1px solid var(--line)' }}><div className="row" style={{ maxWidth: 1160, margin: '0 auto', padding: '8px 24px', gap: 16 }}>{calm && <button onClick={() => setFind(true)} className="find" aria-label="بحث"><Icon n="search" /><span>بحث</span></button>}<div className="row" style={{ gap: 16, overflowX: 'auto', scrollbarWidth: 'none' }}><strong style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', flex: 'none' }}>{people.online} أونلاين</strong>{people.list.map(p => <button key={p.u} onClick={() => see(p.u)} className="row" style={{ gap: 8, flex: 'none', minHeight: 44 }}><span style={{ position: 'relative' }}><Avatar u={p.u} s={32} /><span style={{ position: 'absolute', bottom: -2, left: -2, border: '2px solid var(--bg)', borderRadius: '50%', display: 'flex' }}><Dot on={p.ago < 120} /></span></span><span style={{ fontSize: 13, lineHeight: 1.35, whiteSpace: 'nowrap' }}><span className="en">{p.u}</span><br /><span style={{ color: 'var(--mut)' }}>{ago(p.ago)}</span></span></button>)}</div></div></div>
-    <main className="page">{me.name === 'wait' && <p className="card" role="status">اسمك لسه بيتراجع. زمايلك هيشوفوه أول ما يتوافق عليه، ونقطك بتتحسب عادي.</p>}{me.names > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin')} style={{ textAlign: 'right' }}><span>{me.names === 1 ? 'في اسم مستني مراجعتك' : me.names === 2 ? 'في اسمين مستنيين مراجعتك' : `في ${me.names} ${me.names < 11 ? 'أسماء مستنية' : 'اسم مستني'} مراجعتك`}</span><strong>راجعهم</strong></button>}{STUDY.includes(page) && !(data && me.cards) ? <p className="mut" aria-live="polite">بنجهز الكروت والأسئلة...</p> : <>{STUDY.includes(page) && page !== 'subject' && <PlanBar app={app} page={page} />}<Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '') + (BY.includes(page) ? ':' + turn : '')} app={app} /></>}</main>
+    <main className="page">{me.name === 'wait' && <p className="card" role="status">اسمك لسه بيتراجع. زمايلك هيشوفوه أول ما يتوافق عليه، ونقطك بتتحسب عادي.</p>}{noCode && ['home', 'account'].includes(page) && <button className="card row sp" onClick={() => setModal('code')} style={{ textAlign: 'right' }}><span style={{ flex: 1, minWidth: 0 }}>حسابك مالوش كود رجوع. اعمله عشان لو نسيت الباسورد ترجع لنقطك.</span><strong style={{ flex: 'none' }}>اعمله</strong></button>}{me.names > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin')} style={{ textAlign: 'right' }}><span>{me.names === 1 ? 'في اسم مستني مراجعتك' : me.names === 2 ? 'في اسمين مستنيين مراجعتك' : `في ${me.names} ${me.names < 11 ? 'أسماء مستنية' : 'اسم مستني'} مراجعتك`}</span><strong>راجعهم</strong></button>}{me.support?.wait > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin', 'inbox')} style={{ textAlign: 'right' }}><span>{me.support.wait === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `البلاغات والرسايل اللي مستنية ردك: ${me.support.wait}`}</span><strong>رد عليهم</strong></button>}{page === 'home' && !me.gender && <AskGender app={app} />}{STUDY.includes(page) && !(data && me.cards) ? <p className="mut" aria-live="polite">بنجهز الكروت والأسئلة...</p> : <>{STUDY.includes(page) && page !== 'subject' && <PlanBar app={app} page={page} />}<Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '') + (BY.includes(page) ? ':' + turn : '')} app={app} /></>}{['home', 'subject', 'board', 'profile'].includes(page) && <button onClick={() => go('support')} className="row wrap" style={{ minHeight: 44, gap: 6, alignSelf: 'center', justifyContent: 'center' }}><span className="mut">عندك مشكلة أو اقتراح؟</span><strong style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>كلّم الأدمن أو قيّم الموقع</strong></button>}</main>
     <div className="tabs" role="navigation" aria-label="الصفحات">{tabs.map(([k, n, i, on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><Icon n={i} s={22} />{n}</button>)}</div>
-  </div>{find && <Search app={app} close={() => setFind(false)} />}{modal && <Modal app={app} kind={modal} />}{toast && <div className="toast" role="alert">{toast}</div>}</div>;
+  </div>{find && <Search app={app} close={() => setFind(false)} />}{modal && <Modal app={app} kind={modal} />}{rep && <ReportBox app={app} item={rep} close={() => setRep(null)} />}{toast && <div className="toast" role="alert">{toast}</div>}</div></Reports.Provider>;
 }
 // another site must not show this one inside a frame
 if (window.top === window.self) createRoot(document.getElementById('root')).render(<App />);

@@ -6,6 +6,7 @@ import { Back } from './study.jsx';
 import { seen, mark, unread } from './read.js';
 import { count, full } from './plan.jsx';
 import { scope } from './topic.jsx';
+import { Flag } from './support.jsx';
 
 const slides = n => n === 1 ? 'سلايد واحد' : n === 2 ? 'سلايدين' : `${n} ${n < 11 ? 'سلايدات' : 'سلايد'}`;
 // a running study plan opens the first part that is not finished yet
@@ -27,7 +28,7 @@ export function Lessons({ app }) {
   </>;
 }
 
-function Pic({ p, big, ...x }) {
+export function Pic({ p, big, ...x }) {
   const [src, setSrc] = useState(''), [bad, setBad] = useState(false), [again, setAgain] = useState(0);
   useEffect(() => { let on = true; setBad(false); picture(p.pic, p.v).then(s => on && setSrc(s)).catch(() => on && setBad(true)); return () => { on = false; }; }, [p.pic, p.v, again]);
   if (bad) return <div className="col" style={{ aspectRatio: `${p.size[0]}/${p.size[1]}`, placeContent: 'center', alignItems: 'center' }}><p>الصورة مانزلتش.</p><button className="btn gh" onClick={() => setAgain(again + 1)}>جرّب تاني</button></div>;
@@ -38,7 +39,7 @@ function Lesson({ app, id, only, start, next, open, close }) {
   const { me, go } = app, [d, setD] = useState(null), [bad, setBad] = useState(''), [at, setAt] = useState(0), [zoom, setZoom] = useState(false), top = useRef(null);
   // several lessons: every slide knows where it came from, and nothing is marked as read because the lesson was not read in order
   const some = async () => { const ls = await Promise.all((only.lessons || [...new Set(only.pages.map(p => p[0]))]).map(p_id => rpc('lesson', { p_id }))), at = new Map(ls.flatMap(l => l.pages.map(p => [`${l.id}#${p.pic}`, p]))), pages = only.pages ? only.pages.map(p => at.get(`${p[0]}#${p[1]}`)).filter(Boolean) : ls.flatMap(l => l.pages); return { title: only.title || ls[0].title, topic: only.title ? app.topic : ls[0].topic, pages }; };
-  const load = () => { setBad(''); if (only) return some().then(r => { setAt(Math.max(0, r.pages.findIndex(p => p.pic === start))); setD(r); }).catch(e => setBad(failText(e))); rpc('lesson', { p_id: id }).then(r => { const s = seen(me)[id]; setAt(s && s.at + 1 < r.pages.length ? s.at : 0); setD(r); }).catch(e => setBad(failText(e))); };
+  const load = () => { setBad(''); if (only) some().then(r => { setAt(Math.max(0, r.pages.findIndex(p => p.pic === start))); setD(r); }).catch(e => setBad(failText(e))); else rpc('lesson', { p_id: id }).then(r => { const s = seen(me)[id]; setAt(s && s.at + 1 < r.pages.length ? s.at : 0); setD(r); }).catch(e => setBad(failText(e))); };
   useEffect(load, [id]);
   const n = d?.pages.length || 0, end = d && at === n, p = d?.pages[at], over = !only && inPlan(app) && (full(app.step) || count('lesson', app) === 0);
   useEffect(() => { if (!d || end) return; if (!only && at >= (seen(me)[id]?.max || 0)) app.did('lesson'); if (!only) mark(me, id, at, n); const q = d.pages[at + 1]; if (q) picture(q.pic, q.v).catch(() => {}); }, [d, at]);   // the next picture is ready before it is asked for
@@ -50,7 +51,7 @@ function Lesson({ app, id, only, start, next, open, close }) {
     <div className="col" style={{ gap: 8 }}><div className="row sp">{Top}<span className="mut">{end ? 'خلصت' : `سلايد ${at + 1} من ${n}`}</span></div><h1 style={{ fontSize: 26 }}><Html as="span" h={fmt(d.title[1])} /></h1><Meter p={Math.round(100 * Math.min(at + 1, n) / n)} /></div>
     {end ? <section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>خلصت الجزء ده</h2>{(only || !inPlan(app)) && <p>ثبّته بالحل: جاوب على أسئلة الموضوع ده دلوقتي.</p>}<div className="row wrap" style={{ justifyContent: 'center' }}>{over ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : (only || !inPlan(app)) && <button className="btn" onClick={() => go('mcq', '', d.topic)}>حل أسئلة MCQ</button>}{next && <button className={`btn ${inPlan(app) && !over ? '' : 'gh'}`} onClick={() => { open(next); scrollTo(0, 0); }}>الجزء اللي بعده</button>}<button className="btn gh" onClick={() => move(0)}>راجعه من الأول</button></div></section>
       : <><div className="lesson">
-        <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption></figure>
+        <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption><div className="row"><Flag k="slide" id={p.pic} /></div></figure>
         <div className="col" style={{ gap: 18 }}>
           <section><h2>الشرح</h2><Html className="says" h={body(p.ex.map(x => '- ' + x))} /></section>
           {p.tip.length > 0 && <section className="note"><strong>خد بالك في الامتحان</strong><Html h={body(p.tip)} /></section>}
