@@ -34,13 +34,13 @@ export default function Auth({ onPhoto }) {
   };
   return <div className="auth" style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
     <div className="board authart" style={{ flex: '1 1 440px', borderRadius: 0, padding: 48, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
-      <div className="ruq" style={{ fontSize: 38, fontWeight: 700 }}>الدفعة</div>
+      <div><div className="en" style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.3, textAlign: 'right' }}>MTI-Study</div><p className="mut">موقع عامله طالب للدفعة، ومش تابع رسميًا للجامعة.</p></div>
       <svg className="chalkart" viewBox="0 0 460 260" role="img" aria-label="رسم طباشير لجدول طلاب ومواد" style={{ width: '100%', maxWidth: 560, alignSelf: 'center' }} fill="none" stroke="#f4f2e8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M22 32c40-3 92-1 126 0 1 30 0 72-1 104-40 2-86 0-126 0 1-34 0-70 1-104z M22 62c44 2 84-1 126 0" /><path d="M312 34c42-2 88 0 126-1 1 34-1 68 0 103-42 1-84-1-126 1 0-36 1-70 0-103z M312 63c42 1 86-1 126 0" />
         <path d="M230 52l54 34-54 34-54-34z M148 86h28 M284 86h28" stroke="#f6d860" /><path d="M168 176c40-2 84 0 124-1 1 22 0 46 1 68-42 1-84-1-126 0 1-22 0-44 1-67z M230 120v55" />
         <g fill="#f4f2e8" stroke="none" fontFamily="Caveat, cursive" fontSize="23" textAnchor="middle" style={{ direction: 'ltr' }}><text x="85" y="54">Student</text><text x="85" y="90">student_id</text><text x="85" y="118">gpa</text><text x="375" y="55">Course</text><text x="375" y="91">course_id</text><text x="375" y="118">credits</text><text x="230" y="93" fill="#f6d860">takes</text><text x="230" y="204">grade</text><text x="230" y="230">A+</text></g><path d="M34 97h102 M324 98h102" strokeWidth="1.5" />
       </svg>
-      <div className="col" style={{ gap: 8 }}><h1 className="ruq" style={{ fontSize: 'clamp(28px,5vw,42px)' }}>ذاكر مع دفعتك، وادخل الفاينل وانت جاهز</h1><p style={{ fontSize: 17 }}>لطلاب سنة تالتة MTI. بدأنا بـ Database 1، وباقي المواد جاية بترتيب الامتحانات.</p></div>
+      <div className="col" style={{ gap: 8 }}><h1 className="ruq" style={{ fontSize: 'clamp(28px,5vw,42px)' }}>ذاكر مع دفعتك، وادخل الفاينل وانت جاهز</h1><p style={{ fontSize: 17 }}>لطلاب سنة تالتة MTI. كل مواد الفاينل بترتيب الامتحانات، ومن غير فلوس.</p></div>
     </div>
     <div style={{ flex: '1 1 400px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 20px' }}>
       <form className="col" style={{ width: '100%', maxWidth: 420, gap: 16 }} onSubmit={go} noValidate>

@@ -1,4 +1,4 @@
-# الدفعة
+# MTI-Study
 
 React + Vite front end, Supabase back end (project `gotnydgzqqpsbdugrhlr`, free plan).
 

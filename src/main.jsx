@@ -5,10 +5,11 @@ import { sb, rpc, content, setPhoto } from './api.js';
 import { Icon, Avatar, num, ago, failText } from './ui.jsx';
 import Auth, { Finish } from './auth.jsx';
 import { Flash, Quiz, Mcq, Game } from './study.jsx';
+import { Exams } from './exams.jsx';
 import { SUBJECTS, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'game'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', game: 'game', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, game: Game, board: Board, account: Account, admin: Admin };
+const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'game', 'exams'], DOES = { flash: 'cards', quiz: 'quiz', mcq: 'mcq', game: 'game', exams: 'exam', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, game: Game, exams: Exams, board: Board, account: Account, admin: Admin };
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
 function App() {
@@ -52,20 +53,20 @@ function App() {
   const go = p => { setPage(p); scrollTo(0, 0); };
   useEffect(() => { if (id && ['account', 'home', 'subject'].includes(page)) (spent.current.n ? touch(false) : Promise.resolve()).then(() => rpc('home_state')).then(m => setMe(x => x && x.id === m.id ? { ...x, ...m } : x)).catch(() => {}); }, [page]);
   // runs one request at a time, and says so when it fails. The answer was not counted in that case.
-  const act = async (f, busy = () => {}) => { busy(true); try { await f(); return true; } catch (e) { setToast(['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message) ? 'في كويز مفتوح أو اتحل من جهاز تاني. حدّثنا الصفحة.' : failText(e)); if (['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message)) { await load(); go('flash'); } return false; } finally { busy(false); } };
+  const act = async (f, busy = () => {}) => { busy(true); try { await f(); return true; } catch (e) { if (e.message === 'exam_open') { setToast('عندك امتحان مفتوح. كمّله أو سلّمه الأول.'); go('exams'); return false; } if (e.message === 'exam_over') { setToast('الامتحان ده خلص أو اتسلّم من جهاز تاني.'); go('subject'); return false; } setToast(['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message) ? 'في كويز مفتوح أو اتحل من جهاز تاني. حدّثنا الصفحة.' : failText(e)); if (['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message)) { await load(); go('flash'); } return false; } finally { busy(false); } };
   const out = async () => { await rpc('leave').catch(() => {}); await sb.auth.signOut({ scope: 'local' }); };
   const cls = `app ${theme === 'light' ? 'light' : ''}`;
 
   if (user === undefined) return <div className={cls} />;
   if (!user) return <div className={cls}><Auth onPhoto={(b, isNew) => { pic.current = b; fresh.current = isNew; }} /></div>;
   if (need) return <div className={cls}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={b => { pic.current = b; fresh.current = true; load(); }} /></div>;
-  if (!me) return <div className={cls} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="ruq" style={{ fontSize: 44, fontWeight: 700 }}>الدفعة</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
+  if (!me) return <div className={cls} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
 
   const app = { me, setMe, data, sub, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, go, open, act, out, setModal, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game', 'exams']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
-      <button onClick={() => go('home')} className="ruq" style={{ fontSize: 28, fontWeight: 700, minHeight: 44 }}>الدفعة</button>
+      <button onClick={() => go('home')} className="en" style={{ fontSize: 21, fontWeight: 700, minHeight: 44, whiteSpace: 'nowrap' }}>MTI-Study</button>
       <nav className="row" style={{ gap: 4 }} aria-label="الصفحات">{tabs.map(([k, n, , on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined} style={{ minHeight: 44, padding: '4px 14px', borderRadius: 9, fontWeight: 500 }}>{n}</button>)}</nav>
       <div className="row" style={{ gap: 8 }}><span className="chip" style={{ fontSize: 14, padding: '6px 14px' }}><span className="en">{num(me.total)}</span> نقطة</span><button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label="تبديل الدارك واللايت مود" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="sun" s={22} /></button><button onClick={() => go('account')} aria-label="حسابي" style={{ borderRadius: '50%' }}><Avatar u={me.username} a={me.avatar} /></button></div>
     </div></header>

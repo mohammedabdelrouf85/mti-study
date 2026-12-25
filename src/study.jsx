@@ -5,7 +5,7 @@ import { fmt, body } from './format.js';
 import { DRAW } from './draw.js';
 import { Row } from './pages.jsx';
 
-const Back = ({ go, children }) => <button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{children}</button>;
+export const Back = ({ go, children }) => <button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{children}</button>;
 const Fig = ({ n }) => n && DRAW[n] ? <Html className="fig" h={DRAW[n]()} /> : null;
 const Pick = ({ label, v, set, items }) => <select aria-label={label} value={v} onChange={e => set(e.target.value)}>{items.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>;
 const topicItems = (list, T) => [['all', 'كل المواضيع'], ...Object.keys(T).filter(t => list.some(x => x.t === t)).map(t => [t, T[t]])];
@@ -42,17 +42,17 @@ export function Flash({ app }) {
   </div>;
 }
 
-const Tables = ({ t, open }) => t ? <details open={open}><summary>الجداول اللي السؤال بيتكلم عنها</summary><div className="tbls">{Object.entries(t).map(([n, x]) => <div key={n}><strong>{n}</strong><table><thead><tr>{x.c.map(c => <th key={c} style={{ textDecoration: x.pk.includes(c) ? 'underline' : 'none' }}>{c}</th>)}</tr></thead><tbody>{x.r.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v === null ? <em className="mut">NULL</em> : v}</td>)}</tr>)}</tbody></table></div>)}</div></details> : null;
+export const Tables = ({ t, open }) => t ? <details open={open}><summary>الجداول اللي السؤال بيتكلم عنها</summary><div className="tbls">{Object.entries(t).map(([n, x]) => <div key={n}><strong>{n}</strong><table><thead><tr>{x.c.map(c => <th key={c} style={{ textDecoration: x.pk.includes(c) ? 'underline' : 'none' }}>{c}</th>)}</tr></thead><tbody>{x.r.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v === null ? <em className="mut">NULL</em> : v}</td>)}</tr>)}</tbody></table></div>)}</div></details> : null;
 
-function Question({ q, data, res, pick, busy, choice, on, next, cta, chips, timed }) {
-  const box = useRef(null); useEffect(() => { if (res) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [res]);
-  useEffect(() => { const k = e => { if (e.target.closest('input,select')) return; const i = 'abcd'.indexOf(e.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(e.key.toLowerCase()) : '1234'.indexOf(e.key); if (!res && !busy && i >= 0 && e.key.length === 1) pick(i); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
+export function Question({ q, data, res, pick, busy, choice, on, next, cta, chips, timed, still }) {
+  const box = useRef(null); useEffect(() => { if (res && !still) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [res]);
+  useEffect(() => { if (still) return; const k = e => { if (e.target.closest('input,select')) return; const i = 'abcd'.indexOf(e.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(e.key.toLowerCase()) : '1234'.indexOf(e.key); if (!res && !busy && i >= 0 && e.key.length === 1) pick(i); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   return <>
     <div className="row wrap"><span className="chip" style={{ background: 'var(--pri)', color: 'var(--onpri)' }}>{LEVEL[q.m]}</span><span className="chip">{data.extra.topics[q.t]}</span>{chips}</div>
     <Html className="q" lang="en" h={fmt(q.q, 1)} />{q.code && <pre className="code">{q.code}</pre>}
     <Tables t={data.extra.tables?.[q.db]} open={timed || innerWidth > 820} />
     <div className="col" style={{ gap: 10 }}>{q.o.map((o, i) => <button key={i} className={`opt ${res ? (i === res.right ? 'good' : i === choice ? 'bad' : '') : i === choice ? 'sel' : ''}`} disabled={!!res || busy} onClick={() => pick(i)}><strong>{'ABCD'[i]}</strong><Html as="span" style={{ flex: 1 }} h={fmt(o, 1)} />{res && (i === res.right || i === choice) && <span style={{ fontWeight: 600, fontSize: 14, direction: 'rtl' }}>{i === res.right ? 'صح' : 'إجابتك'}</span>}</button>)}</div>
-    {res && <div ref={box} className="card row sp wrap" aria-live="polite" style={{ scrollMarginBottom: 80 }}><div style={{ flex: '1 1 280px' }}><h3>{on}</h3>{res.why && <Html h={fmt(res.why)} />}</div><button className="btn" autoFocus onClick={next}>{cta}</button></div>}
+    {res && <div ref={box} className="card row sp wrap" aria-live={still ? undefined : 'polite'} style={{ scrollMarginBottom: 80 }}><div style={{ flex: '1 1 280px' }}><h3>{on}</h3>{res.why && <Html h={fmt(res.why)} />}</div>{next && <button className="btn" autoFocus onClick={next}>{cta}</button>}</div>}
   </>;
 }
 
@@ -104,7 +104,7 @@ export function Game({ app }) {
     if (r.end) { setEnd(r.end); if (r.end.paid) { addPts(r.end.paid); setMe(m => ({ ...m, total: m.total + r.end.paid })); } } else { setNow(Date.now()); setIt({ ...r, until: Date.now() + r.left * 1000 }); }
   }, setBusy);
   const start = () => act(async () => { const x = await rpc('start_game', { p_subject: sub }); setG(x.id); setEnd(null); setSum({ pts: 0, hits: 0 }); await next(x.id); }, setBusy);
-  const pick = i => { if (sent.current) return; sent.current = true; setChoice(i); act(async () => { const r = await rpc('answer_game', { p_game: g, p_pos: it.pos, p_choice: i }); setRes(r); setSum(s => ({ pts: s.pts + r.pts, hits: s.hits + (r.ok ? 1 : 0) })); }, setBusy).then(ok => { if (!ok) sent.current = false; }); };
+  const pick = i => { if (sent.current) return; sent.current = true; setChoice(i); act(async () => { const r = await rpc('answer_game', { p_game: g, p_pos: it.pos, p_choice: i }); setRes(r); if (!r.ok) setMe(m => ({ ...m, qs: { [it.q]: 0, ...m.qs } })); setSum(s => ({ pts: s.pts + r.pts, hits: s.hits + (r.ok ? 1 : 0) })); }, setBusy).then(ok => { if (!ok) sent.current = false; }); };
   const left = it ? Math.max(0, (it.until - now) / 1000) : 0;
   useEffect(() => { if (!playing || res) return; const i = setInterval(() => { setNow(Date.now()); if (Date.now() >= it.until) pick(-1); }, 100); return () => clearInterval(i); }, [playing, res, it]);
   if (playing) return <div style={{ maxWidth: 760, width: '100%', margin: '0 auto' }} className="col">
