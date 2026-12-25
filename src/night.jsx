@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
-import { Icon, Html, Meter, num, failText, main, explained } from './ui.jsx';
+import { EN } from './lang.js';
+import { Icon, Html, Meter, num, failText, main } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Flash, Bank } from './study.jsx';
 import { Slide } from './lessons.jsx';
@@ -84,7 +85,7 @@ function Run({ app, sheet, again }) {
   return <><section className="card col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 10, borderColor: 'var(--pri)', padding: '14px 18px' }}>
     <div className="row sp wrap" style={{ gap: '4px 14px' }}><strong style={{ fontSize: 18 }}>{title(sub, b)}</strong><span className="mut" role="status">{l > 4 ? `متأخر ${mins(l)}` : l < -4 ? `سابق بـ ${mins(-l)}` : 'ماشي على الوقت'}، وهتخلص حوالي {clock(now + Math.max(0, all - planned(r)) * MIN)}</span></div>
     <Meter p={Math.min(100, 100 * planned(r) / all)} />
-    {mine.length > 1 && <p className="mut">{mine.map((x, i) => <span key={x.k} style={x === s ? { color: 'var(--ink)', fontWeight: 700 } : undefined}>{i ? ' → ' : ''}{NAME[x.k]} {x === s ? `${Math.min(r.at + 1, x.ids.length)} من ${x.ids.length}` : r.steps.indexOf(x) < r.i ? '✓' : ''}</span>)}</p>}
+    {mine.length > 1 && <p className="mut">{mine.map((x, i) => <span key={x.k} style={x === s ? { color: 'var(--ink)', fontWeight: 700 } : undefined}>{i ? (EN ? ' → ' : ' ← ') : ''}{NAME[x.k]} {x === s ? `${Math.min(r.at + 1, x.ids.length)} من ${x.ids.length}` : r.steps.indexOf(x) < r.i ? '✓' : ''}</span>)}</p>}
     {l > 10 && after && b.k === 'stop' && <div className="row wrap sp"><span>عشان تلحق الأهم، ممكن تعدّي لـ <strong>{title(sub, after)}</strong>.</span><button className="btn gh" onClick={jump}>عدّي للي بعده</button></div>}
     <div className="row wrap" style={{ gap: '0 18px' }}><button onClick={next} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>عدّي الخطوة دي</button><button aria-expanded={list} onClick={() => setList(!list)} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>الخريطة كلها</button><button onClick={sheet} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>ورقة آخر لحظة</button><button onClick={() => go('subject')} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>اخرج</button></div>
     {list && <><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{r.blocks.map((x, i) => <li key={i} className="row line" style={{ padding: '6px 0' }}><button onClick={() => { const j = r.steps.findIndex(y => y.b === i); if (j >= 0) { setNight(o => ({ ...o, i: j, at: 0, in: Date.now() })); setList(false); } }} aria-current={i === s.b ? 'step' : undefined} style={{ flex: 1, minHeight: 44, fontWeight: i === s.b ? 700 : 400 }}>{i < s.b ? '✓ ' : ''}{title(sub, x)}</button><span className="mut">{mins(x.mins)}</span></li>)}</ol><button className="btn gh" onClick={again} style={{ alignSelf: 'flex-start' }}>غيّر عدد الساعات</button></>}
@@ -136,5 +137,5 @@ function Sheet({ app }) {
     {!tips && <div className="col"><p className="mut" aria-live="polite">{bad || 'بنجهز الورقة...'}</p>{bad && <button className="btn gh" onClick={load} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div>}
     {r.blocks.map((b, i) => { if (b.k !== 'stop') return null; const c = r.steps.find(s => s.b === i && s.k === 'cards')?.ids.map(id => data.cards.find(x => x.id === id)).filter(Boolean) || [], hard = c.filter(x => me.cards[x.id] !== 1), show = (hard.length ? hard : c).slice(0, 6), t = tips?.[i] || []; return !t.length && !show.length ? null : <section key={i}><h2>{title(sub, b)}</h2>
       {t.map((p, j) => <div key={'t' + j} className="line"><strong className="en" style={{ display: 'block', textAlign: 'left' }}>{p.t}</strong><Html style={{ overflowWrap: 'anywhere' }} h={body(p.tip)} /></div>)}
-      {show.map(x => <div key={x.id} className="line" style={{ overflowWrap: 'anywhere' }}><Html style={{ fontWeight: 600 }} h={fmt(main(x.q))} /><Html h={body(explained(x.a))} /></div>)}</section>; })}</div>;
+      {show.map(x => <div key={x.id} className="line" style={{ overflowWrap: 'anywhere' }}><Html style={{ fontWeight: 600 }} h={fmt(main(x.q))} /><Html h={body(main(x.a))} /></div>)}</section>; })}</div>;
 }
