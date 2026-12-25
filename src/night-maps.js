@@ -1,0 +1,63 @@
+// The maps of the exam night: which topics come in which order, and how the hours are shared. No course text here, only places in it.
+export const HOURS = [2, 3, 4, 6, 8, 10];
+// name, topics, share of the time, slides from most to least important (lesson:page,page). Q is minutes for one MCQ, E for one written question
+export const NIGHT = {
+  db1: { q: .75, e: 6, essays: ['db1:cf5acf54cef9', 'db1:808cf044c2cf', 'db1:e3565c9a0704', 'db1:0105b67a6150', 'db1:cac8b5060d61'], stops: [
+    ['SQL: الأوامر والاستعلامات', 'rev sql', 35, 'sql_create:1,3,4 sql_insert_select:5,6,7 sql_aggregate:4 sql_update_delete:6 sql_nested:1 sql_update_delete:1 sql_insert_select:1,3 sql_update_delete:3,5 sql_sets:1,3 sql_create:5,6 sql_basics:12,10 sql_nested:5,7 sql_practice:1,4 sql_modify:2 sql_aggregate:2 sql_nested:6,3,4 sql_basics:13 sql_practice:2,3'],
+    ['Normalization', 'nf', 32, 'nf_practice:1,3,4,7,8,12,13,15 nf_fd:5 nf_bcnf:1,3 nf_fd:6 nf_design:5,3 nf_bcnf:6,9 nf_practice:2,6,11,9,14 nf_bcnf:2,4 nf_fd:1,3,7,8 nf_bcnf:10,11 nf_higher:4'],
+    ['ER diagrams وتحويلها لجداول', 'er', 23, 'er_basics:2,4 er_cardinality:3,7 er_weak:3 er_to_tables:1,3,4 er_cardinality:9 er_to_tables:5 er_weak:5 er_basics:8 er_to_tables:2,8 er_cardinality:4,5,6 er_basics:5 er_extended:1,3 er_cardinality:1,2 er_weak:1,4 er_extended:6,7,9 er_to_tables:9'],
+    ['Relational model والمقدمة', 'rm in', 10, 'rm_model:5 rm_algebra:1,6 in_why:3 in_engine:1 rm_algebra:4,2,3 in_why:5 in_engine:6 rm_algebra:5,7,8 in_why:6 in_engine:9']],
+    // the numbers that Raouf saw: slides, cards, MCQ, true/false of each stop
+    maps: { 2: [[6, 10, 20, 15], [8, 10, 12, 9], [5, 10, 8, 6]], 3: [[8, 10, 28, 15], [10, 10, 20, 15], [8, 10, 12, 9], [4, 0, 8, 6]], 4: [[10, 20, 28, 15], [12, 20, 20, 15], [10, 10, 16, 9], [5, 10, 8, 6]], 6: [[16, 30, 40, 30], [18, 30, 40, 24], [14, 20, 20, 15], [6, 10, 12, 9]], 8: [[24, 40, 40, 30], [24, 30, 40, 30], [20, 30, 28, 15], [10, 10, 16, 9]], 10: [[30, 50, 60, 30], [30, 40, 40, 30], [28, 30, 28, 30], [15, 20, 20, 15]] } },
+  isa: { q: .75, e: 6, stops: [
+    ['المتطلبات وجمع المعلومات', 'req fact', 27, 'req_types:8,5,7 fact_techniques:10 req_quality:1 req_types:4 fact_techniques:2,3,6,7 req_quality:2,3 fact_techniques:5,8 req_types:9,1 req_quality:6,4 fact_techniques:9,4,11,1 req_types:6'],
+    ['SDLC وWaterfall وAgile', 'sdlc dev in', 26, 'sdlc_phases:1 dev_models:1,5,7 in_system:6 dev_models:3,2,6 sdlc_phases:3,4 dev_models:4 in_system:1,8 sdlc_phases:2,5,6,7,8 dev_models:8 in_system:5'],
+    ['Use Case Diagram', 'uc', 19, 'uc_basics:2,6 uc_relations:1,3 uc_basics:3,5 uc_relations:5,6 uc_solved:4 uc_basics:4,7 uc_relations:7,4 uc_solved:1,6 uc_relations:2 uc_basics:8 uc_solved:5,2,3,7,8 uc_basics:1'],
+    ['Activity وSequence Diagram', 'act seq', 14, 'act_elements:3,5,7 seq_elements:3,6 seq_fragments:4 act_elements:2 seq_elements:2 act_elements:6,8 seq_elements:7 act_solved:5 seq_fragments:9 act_solved:6 seq_elements:8,4,5 seq_fragments:1,2,3 act_solved:1 seq_fragments:6 act_solved:3,4 seq_fragments:7,8 act_elements:4,1 seq_elements:1,9'],
+    ['Class Diagram', 'cls', 14, 'cls_elements:3,4,6,8 cls_solved:7 cls_elements:5,7 cls_solved:6,8,2 cls_elements:1 cls_solved:3,4,5,1 cls_elements:2']] },
+  fin: { q: 1.5, e: 10, stops: [
+    ['Capital Budgeting وCash Flow', 'cb cf', 25, 'cb_methods:3,5,6,7,8,9 cf_solved:1,5,6,7 cb_methods:4 cf_solved:4,2,3 cb_methods:10 cf_solved:8,9,10 cb_options:6,8,7 cf_solved:11,12,13,14 cb_options:2,1,3 cb_methods:1,2'],
+    ['Time Value of Money', 'tvm', 22, 'tvm_rules:1,5,2,3 tvm_solved:1,5 tvm_rules:6,7 tvm_solved:4,11,12,13 tvm_rules:4,8 tvm_solved:2,3,6,7,10,9,8'],
+    ['Cost of Capital', 'coc', 19, 'coc_basics:2,3,4 coc_solved:1,2 coc_basics:5 coc_solved:7,8,11 coc_basics:7 coc_solved:4,5,9,10,3 coc_basics:9,8 coc_solved:6,12 coc_basics:1,6'],
+    ['Working Capital والنظرة العامة', 'wc ov div hyb', 19, 'wc_policies:1,2,4 wc_cash:1 ov_goal:4,2 wc_cash:2,3 ov_forms:4,1 wc_policies:3,5 wc_cash:6,7,10 ov_forms:3,2 ov_goal:3,7 wc_policies:6,7 div_policy:5,4 hyb_types:4,6'],
+    ['Leverage', 'lev', 15, 'lev_formulas:3,1,4,5,6 lev_total:5,6,7 lev_formulas:2,7,8,9 lev_total:1,3,4,8,9 lev_formulas:10,11 lev_total:2']] },
+  money: { q: .75, e: 6, stops: [
+    ['Electronic Money وPublic Debt وطبيعة النقود', 'em debt nat dem fin egy', 24, 'em_digital:2,1 debt_public:1 nat_functions:5,4 debt_public:2 nat_systems:4,2 nat_functions:2 em_digital:3 debt_public:3,4,5 nat_systems:3 dem_classical:2,4 dem_keynes:1,3 nat_functions:3 nat_systems:5,6 dem_keynes:4,6'],
+    ['Commercial Banks', 'comm', 21, 'comm_functions:4,5,6,3,9,10,11,8,1,7,2'],
+    ['Money Supply', 'ms', 20, 'ms_measures:3,4,5 ms_solved:1,2,3 ms_measures:1,2 ms_solved:7,8,9,4,5,6'],
+    ['Central Bank والسياسة النقدية', 'cb', 19, 'cb_functions:2,1 cb_policy:5,2,3,4,8 cb_functions:4,6 cb_policy:1,6 cb_functions:3,5 cb_policy:7 cb_functions:7'],
+    ['Money Creation', 'mc', 16, 'mc_theory:5,3,4 mc_solved:8,2,3 mc_theory:7,8,10 mc_solved:1,6,7,9 mc_theory:2,6,11,9,1 mc_solved:4,5,10']] },
+  cost: { q: 1.5, e: 10, stops: [
+    ['تدفق التكاليف وتصنيفها', 'stmt class basic', 38, 'stmt_flow:1,5 class_costs:5,6 class_behavior:4 stmt_flow:3,4,6,7 class_costs:1,4 basic_concepts:1 stmt_flow:8,9 class_behavior:6,7,2,3 class_costs:8,2,3,9 stmt_flow:2,10 basic_concepts:4,5 class_behavior:5,8 class_costs:7 basic_concepts:2,3'],
+    ['تقييم المخزون وEOQ', 'inv eoq', 18, 'inv_methods:1,2,3,4,5 eoq_model:3,4 inv_ias:5,1,2 eoq_model:2 inv_ias:6,3,4 inv_methods:6 eoq_model:5,1'],
+    ['Overhead وJob order والأجور', 'oh job wage', 16, 'wage_bonus:4,5 oh_allocation:3,4 oh_abc:1 job_costing:1,3,4 oh_abc:4 wage_bonus:3 oh_allocation:1,2 job_costing:7,8,5,6 wage_bonus:1,2 oh_abc:2,3 oh_allocation:7,8,5,6 job_costing:2,9'],
+    ['Break-even وقرارات التكاليف', 'cvp dec', 15, 'cvp_basics:4,2 cvp_solved:1,2 dec_costs:1,4,5 cvp_basics:3 cvp_solved:3,4,7,8 dec_costs:2,3,6 cvp_solved:5,6,9,10 cvp_basics:1'],
+    ['Absorption وDirect Costing', 'theory', 13, 'theory_costing:1,3,4,5,6,2 theory_statements:1,2,4,5 theory_costing:7,8 theory_statements:3,6,7,8,9,10,11']] },
+  prog: { q: 1.5, e: 10, stops: [
+    ['أساسيات C++ والحسابات', 'cpp arith comp', 31, 'full_skeleton:1 cpp_basics:3,4 arith_ops:1,2,4 full_review:3 arith_ops:6 cpp_basics:5,6 arith_ops:3,5 full_review:8,9,1 cpp_basics:2 full_review:2,4,5 comp_env:1 comp_languages:1,2,3 cpp_basics:1,7,8 comp_hardware:3,4,1,2'],
+    ['Loops', 'loop full', 23, 'loop_forms:1,2,3,6 loop_programs:1,5,2 loop_forms:5,7 loop_programs:4 loop_break:1,3 loop_programs:3 loop_sentinel:3,4 full_skeleton:2,3 full_cinema:1,2,3 loop_break:2,4 loop_sentinel:1,2,5,6 loop_forms:4 loop_programs:6'],
+    ['Arrays', 'arr', 21, 'arr_basics:3,4,6 arr_programs:1 arr_basics:7,8 arr_sort:1,3 arr_programs:2,3 arr_sort:6,7,8 arr_basics:1,2 arr_func:1,5 arr_programs:4 arr_2d:1,2,3,4 arr_sort:2,4,5 arr_func:2,4 arr_strings:3,4,5 arr_basics:5'],
+    ['Functions', 'func func2 ptr str cls', 15, 'func_basics:3,4,6 func2_ref:1,3 func_basics:5,2 func2_scope:1,2,7 func2_ref:2,4 func2_recursion:1,3 func2_overload:3 func_basics:7,1 func2_recursion:2,7 func2_scope:4,6 func2_ref:6,7'],
+    ['if وswitch', 'sel', 10, 'sel_if:1,3,6 sel_logic:1,3 sel_switch:1 full_review:7,6 sel_if:5,4 sel_logic:2 sel_switch:3,4,5 sel_if:2 sel_switch:2 comp_alg:3,2,4']] },
+};
+// what surrounds the topics: [after which topic, minutes] of the breaks, written questions, minutes for mistakes, for the timed trial, for a full exam and for the last sheet
+export const FRAME = { 2: { rest: [[2, 5]], essays: 1, fix: 8, mini: 0, exam: 0, sheet: 12 }, 3: { rest: [[1, 5], [2, 5]], essays: 2, fix: 10, mini: 10, exam: 0, sheet: 12 }, 4: { rest: [[1, 5], [2, 10]], essays: 3, fix: 12, mini: 15, exam: 0, sheet: 14 }, 6: { rest: [[1, 10], [2, 15], [9, 5]], essays: 4, fix: 15, mini: 21, exam: 0, sheet: 16 }, 8: { rest: [[1, 10], [2, 20], [3, 10], [9, 10]], essays: 4, fix: 20, mini: 0, exam: 60, sheet: 17 }, 10: { rest: [[1, 15], [2, 30], [3, 15], [9, 10], [10, 5]], essays: 5, fix: 25, mini: 0, exam: 60, sheet: 21 } };   // 9: after the written questions, 10: after the exam
+export const slides = (sub, s) => s[3].split(' ').flatMap(x => { const [l, p] = x.split(':'); return p.split(',').map(n => [`${sub}_${l}`, n - 1]); });
+
+// the blocks of a map, in order. Their minutes always add up to the hours
+export function map(sub, h) {
+  const N = NIGHT[sub], F = FRAME[h], stops = h === 2 ? N.stops.slice(0, -1) : N.stops, essay = F.essays * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.fix - F.mini - F.exam - F.sheet;
+  const all = stops.reduce((a, s) => a + s[2], 0); let left = study;
+  const topics = stops.map((s, i) => {
+    let n = N.maps?.[h][i];
+    if (!n) {
+      const m = i === stops.length - 1 ? left : Math.round(study * s[2] / all); left -= m;
+      const c = m < (N.q > 1 ? 21 : 20) ? 0 : Math.max(10, Math.round(m * .028) * 10), t = Math.max(1, Math.round(m * .1)), l0 = Math.min(slides(sub, s).length, Math.max(3, Math.round(m * .22))), l = Math.max(3, Math.min(l0, m - c - t - (N.q > 1 ? 6 : 3))), q = Math.floor((m - c - t - l) / 3);
+      n = [l, c, q * 3 / N.q, (m - c - l - q * 3) * 3];
+    }
+    return { k: 'stop', i, name: s[0], n, mins: n[0] + n[1] + n[2] * N.q + n[3] / 3 };
+  }), out = [], rest = i => { const r = F.rest.find(x => x[0] === i); if (r) out.push({ k: 'rest', mins: r[1] }); };
+  topics.forEach((t, i) => { out.push(t); rest(i + 1); }); out.push({ k: 'essay', mins: essay, n: F.essays }); rest(9);
+  if (F.mini) out.push({ k: 'fix', mins: F.fix }, { k: 'mini', mins: F.mini, n: Math.floor(F.mini / N.q / 2) * 2 }); else { if (F.exam) out.push({ k: 'exam', mins: F.exam }); rest(10); out.push({ k: 'fix', mins: F.fix }); }
+  out.push({ k: 'sheet', mins: F.sheet }); return out;
+}
