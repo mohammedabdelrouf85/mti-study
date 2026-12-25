@@ -31,7 +31,7 @@ export function translate(code, file, own = {}, seen = () => {}) {
       put(n.start, e[0].start, `__f([${key(k)}],`); e.forEach((x, i) => { walk(x, n); put(x.end, e[i + 1]?.start ?? n.end, e[i + 1] ? ',' : ')'); }); return;
     }
     if (n.type === 'ConditionalExpression' && ar(n.consequent) && ar(n.alternate)) {   // 3 to 10 has its own form in Arabic. English has one and many
-      let x; const find = t => { if (t?.type === 'BinaryExpression' && t.operator === '<' && t.right.value === 11) x = t.left; else if (t?.type === 'LogicalExpression') { find(t.left); find(t.right); } }; find(n.test);
+      let x; const find = t => { if (t?.type === 'BinaryExpression' && t.operator === '<' && t.right.value === 11) x = t.left; else if (t?.type === 'CallExpression' && t.callee.name === 'few') x = t.arguments[0]; else if (t?.type === 'LogicalExpression') { find(t.left); find(t.right); } }; find(n.test);
       if (x) { put(n.test.start, n.test.end, `__many(${code.slice(x.start, x.end)},${code.slice(n.test.start, n.test.end)})`); walk(n.consequent, n); walk(n.alternate, n); return; }
     }
     for (const k in n) if (k !== 'type' && k !== 'start' && k !== 'end') walk(n[k], n);

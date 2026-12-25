@@ -8,6 +8,7 @@ export function Avatar({ u = '', s = 40 }) {
 }
 export const Html = ({ h, as: T = 'div', ...p }) => EN && p.lang === 'ar' ? null : <T {...p} dangerouslySetInnerHTML={{ __html: h }} />;   // the Arabic half of a text is left out of the English version.
 // a title is kept as [English, Arabic]: the one for this version
+export const up = s => s[0].toUpperCase() + s.slice(1); // a sentence word at the start of a label
 export const main = t => t[EN ? 0 : 1];
 // the button that opens the site in the other language
 export const Lang = p => <button lang={EN ? 'ar' : 'en'} aria-label={EN ? '\u0639\u0631\u0628\u064a' : 'English'} onClick={() => setLang(EN ? 'ar' : 'en')} {...p}>{EN ? '\u0639\u0631\u0628\u064a' : 'English'}</button>;

@@ -4,6 +4,7 @@ import '@fontsource/el-messiri/arabic-700.css'; import '@fontsource/el-messiri/l
 import '@fontsource/playpen-sans-arabic/arabic-600.css'; import '@fontsource/playpen-sans-arabic/latin-600.css'; import '@fontsource/playpen-sans-arabic/arabic-800.css'; import '@fontsource/playpen-sans-arabic/latin-800.css';
 import '@fontsource/rakkas/arabic-400.css'; import '@fontsource/rakkas/latin-400.css';
 import { ART } from './story-art.js';
+import { EN } from './lang.js';
 
 const AL = '"Alexandria Variable"', RQ = '"Aref Ruqaa"', CV = 'Caveat', PP = '"Playpen Sans Arabic"', MS = '"El Messiri"', RK = 'Rakkas';
 export const SITE = 'mohammedabdelrouf85.github.io/mti-study';
@@ -25,7 +26,7 @@ export function facts(me, { name, rank }) {
 function pen(c) {
   const css = (size, font, w) => `${w} ${size}px ${font}, "Alexandria Variable", sans-serif`;
   const put = (txt, x, top, size, font, color, { w = 400, lh = 1.3, align = 'center', max = 460, ltr = false } = {}) => {
-    c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; c.direction = ltr ? 'ltr' : 'rtl'; c.font = css(size, font, w);
+    c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; c.direction = ltr || EN ? 'ltr' : 'rtl'; c.font = css(size, font, w);
     const wide = c.measureText(txt).width, s = wide > max ? size * max / wide : size; c.font = css(s, font, w);
     const b = c.measureText(txt), up = b.fontBoundingBoxAscent ?? s * .95, down = b.fontBoundingBoxDescent ?? s * .3; c.fillText(txt, x, top + (size * lh - up - down) / 2 + up);
   };
@@ -66,8 +67,8 @@ export const CARDS = {
     put('سهرانين للقمر', 270, 116, 44, MS, '#ffe9a8', { w: 700 }); put(d.name, 270, 238, 24, AL, '#5a3f12', { w: 600, ltr: true, max: 220 }); put(d.main.n, 270, 258, 142, MS, '#3a2a5c', { w: 700, lh: 1.22, max: 280 }); put(d.main.unit, 270, 430, 28, MS, '#3a2a5c', { w: 700 });
     for (const [x, y, r, , n] of sky(d).P) put(n, x, y + Math.max(r, 18), 14, AL, '#dfe3ff', { w: 500, lh: 1.35, ltr: true });
     if (d.main.tail) put('كل نجمة مادة، وبتكبر مع كل ساعة', 270, 538, 16, AL, '#c9cff5');
-    const l = d.list.slice(0, 3).map(x => x[3]), W = '#ffffff', Y = '#ffe9a8', wide = s => { c.font = `400 ${s}px ${AL}`; const a = l.reduce((t, x) => t + c.measureText(x[0]).width + c.measureText(x[2]).width, 0); c.font = `700 ${s}px ${AL}`; return a + l.reduce((t, x) => t + c.measureText(x[1]).width, 0) + 22 * (l.length - 1); };
-    const s = Math.min(18, 18 * 480 / Math.max(480, wide(18))); let x = 270 + wide(s) / 2; for (const [a, n, b] of l) x -= runs([[a, W, 400], [n, Y, 700], [b, W, 400]].filter(p => p[0]), x, 698, s, AL) + 22;
+    const l = d.list.slice(0, 3).map(x => EN ? x[3].toReversed() : x[3]), W = '#ffffff', Y = '#ffe9a8', wide = s => { c.font = `400 ${s}px ${AL}`; const a = l.reduce((t, x) => t + c.measureText(x[0]).width + c.measureText(x[2]).width, 0); c.font = `700 ${s}px ${AL}`; return a + l.reduce((t, x) => t + c.measureText(x[1]).width, 0) + 22 * (l.length - 1); };
+    const s = Math.min(18, 18 * 480 / Math.max(480, wide(18))); let x = 270 + wide(s) / 2; for (const [a, n, b] of EN ? l.toReversed() : l) x -= runs([[a, W, 400], [n, Y, 700], [b, W, 400]].filter(p => p[0]), x, 698, s, AL) + 22;
     put(SITE, 270, 744, 17, AL, '#ffe9a8', { w: 500, ltr: true }); } },
   bow: { name: 'الفيونكة والقطة', art: ticks, draw(d, { put }, c) {
     put(d.name, 270, 290, 40, PP, '#5b469b', { w: 800, ltr: true, max: 300 }); c.save(); c.translate(270, 453); c.rotate(-1.6 * Math.PI / 180); c.translate(-270, -453); put(d.main.big, 270, 382, 88, PP, '#9b2f5c', { w: 800, lh: 1.2, max: 330 }); put(d.main.tail ? 'مذاكرة من قلبي' : 'ولسه بنكمّل', 270, 488, 23, PP, '#9b2f5c', { w: 600, lh: 1.4 }); c.restore();
