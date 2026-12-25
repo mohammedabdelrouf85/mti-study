@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { rpc, picture } from './api.js';
+import { rpc, picture, shows } from './api.js';
 import { Icon, Html, Meter, num, LEVEL, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back } from './study.jsx';
@@ -7,14 +7,17 @@ import { seen, mark, unread } from './read.js';
 import { count, full } from './plan.jsx';
 import { scope } from './topic.jsx';
 import { Flag } from './support.jsx';
+import { Show } from './show.jsx';
 
 const slides = n => n === 1 ? 'سلايد واحد' : n === 2 ? 'سلايدين' : `${n} ${n < 11 ? 'سلايدات' : 'سلايد'}`;
+const voiced = n => n === 1 ? 'فيه شرح بالصوت والحركة' : n === 2 ? 'فيه شرحين بالصوت والحركة' : `فيه ${n} ${n < 11 ? 'شروح' : 'شرح'} بالصوت والحركة`;
 // a running study plan opens the first part that is not finished yet
 const inPlan = app => app.step?.k === 'lesson';
 export function Lessons({ app }) {
-  const { sub, name, go, me } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [one, setOne] = useState(null), done = seen(me);
+  const { sub, name, go, me } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [one, setOne] = useState(null), [voice, setVoice] = useState({}), done = seen(me);
   const load = () => { setBad(''); rpc('lesson_list', { p_subject: sub }).then(r => { setL(r); if (inPlan(app)) setOne(r.list.find(x => unread(me, x)) || null); }).catch(e => setBad(failText(e))); };
   useEffect(load, [sub]);
+  useEffect(() => { let on = true; shows(sub).then(s => { const n = {}; for (const x of Object.values(s)) n[x[2]] = (n[x[2]] || 0) + 1; if (on) setVoice(n); }); return () => { on = false; }; }, [sub]);
   // opened from a topic page (its own slides) or from the search (a whole lesson, at one slide)
   if (app.topic) { const s = app.topic.startsWith('l:') ? { lessons: [app.topic.slice(2)] } : scope(app.data, app.topic); return <Lesson key={app.topic + app.first} app={app} only={s} start={app.first} close={() => s.title ? go('part', '', app.topic) : go('lessons')} />; }
   if (one) return <Lesson key={one.id} app={app} id={one.id} next={(inPlan(app) && l.list.find(x => x.id !== one.id && unread(me, x))) || l.list[l.list.findIndex(x => x.id === one.id) + 1]} open={setOne} close={() => { setOne(null); scrollTo(0, 0); }} />;
@@ -23,7 +26,7 @@ export function Lessons({ app }) {
     {!l ? <div className="col"><p className="mut" aria-live="polite">{bad || 'ثواني...'}</p>{bad && <button className="btn gh" onClick={load} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div> : !l.list.length ? <p className="mut">لسه مفيش شرح في المادة دي.</p>
       : <section className="card" style={{ padding: '4px 20px' }}>{l.list.map((x, i) => { const p = Math.round(100 * (done[x.id]?.max || 0) / x.n); return <button key={x.id} onClick={() => { setOne(x); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}>
         <strong className="en" style={{ width: 26, color: 'var(--mut)', flex: 'none' }}>{i + 1}</strong>
-        <span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}><Html as="span" h={fmt(x.title[1])} /></strong><span className="mut" style={{ display: 'block' }}><bdi className="en">{x.title[0]}</bdi></span><span className="mut">{slides(x.n)}، {LEVEL[x.imp]}</span></span>
+        <span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}><Html as="span" h={fmt(x.title[1])} /></strong><span className="mut" style={{ display: 'block' }}><bdi className="en">{x.title[0]}</bdi></span><span className="mut">{slides(x.n)}، {LEVEL[x.imp]}</span>{voice[x.id] > 0 && <span className="chip" style={{ marginTop: 6 }}><Icon n="play" s={14} />{voiced(voice[x.id])}</span>}</span>
         <span style={{ width: 84, flex: 'none' }}><Meter p={p} /><span className="mut">{p === 100 ? 'خلصته' : p ? `${p}%` : 'لسه'}</span></span></button>; })}</section>}
   </>;
 }
@@ -59,7 +62,7 @@ function Lesson({ app, id, only, start, next, open, close }) {
 export function Slide({ p, zoom: z, setZoom: set }) {
   const own = useState(false), zoom = set ? z : own[0], setZoom = set || own[1];
   return <><div className="lesson">
-        <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption><div className="row"><Flag k="slide" id={p.pic} /></div></figure>
+        <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption><Show key={p.pic} id={p.pic} /><div className="row"><Flag k="slide" id={p.pic} /></div></figure>
         <div className="col" style={{ gap: 18 }}>
           <section><h2>الشرح</h2><Html className="says" h={body(p.ex.map(x => '- ' + x))} /></section>
           {p.tip.length > 0 && <section className="note"><strong>خد بالك في الامتحان</strong><Html h={body(p.tip)} /></section>}

@@ -1,0 +1,22 @@
+/* the animated explanations: a stage of 1280 x 720, in the colours of the look, scaled to its box */
+.app .vs{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;direction:ltr;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Alexandria Variable',Alexandria,Tahoma,sans-serif}
+.app .vs>*{position:absolute;box-sizing:border-box}.app .vs .el{opacity:0;will-change:transform}.app .vs .sv{left:0;top:0;overflow:visible;pointer-events:none}
+.app .vs .vt{left:40px;right:40px;top:14px;font-weight:700;font-size:33px;line-height:52px;text-align:center}
+.app .vs .bx,.app .vs .ce{display:flex;align-items:center;border-radius:10px;font-weight:500;line-height:1.25;background:var(--card);border:1.5px solid var(--line)}
+.app .vs .bx{justify-content:center;text-align:center;padding:0 10px;font-weight:600}.app .vs .ce{padding:0 12px;white-space:nowrap}
+.app .vs .hd{background:var(--soft);font-weight:600}.app .vs .pk{background:var(--pri);border-color:var(--pri);color:var(--onpri)}.app .vs .fk{border-color:var(--ok);color:var(--ok)}.app .vs .nul{color:var(--mut);font-style:italic}
+.app .vs .c-y{background:var(--pri);border-color:var(--pri);color:var(--onpri)}.app .vs .c-r{--k:var(--red)}.app .vs .c-g{--k:var(--ok)}.app .vs .c-b{--k:var(--mut)}
+.app .vs :is(.c-r,.c-g,.c-b){background:color-mix(in srgb,var(--k) 20%,var(--bg));border-color:var(--k)}
+.app .vs .hot:is(.bx,.ce):not(.pk,.c-y){background:color-mix(in srgb,color-mix(in srgb,var(--hc) 30%,var(--bg)) var(--h),var(--card));border-color:color-mix(in srgb,var(--hc) var(--h),var(--line))}
+.app .vs .hot:is(.pk,.c-y){outline:4px solid color-mix(in srgb,var(--hc) var(--h),transparent);outline-offset:2px}
+.app .vs .hot.cl{background:color-mix(in srgb,color-mix(in srgb,var(--hc) 30%,transparent) var(--h),transparent)}.app .vs .hot:is(.cb,.en){outline:4px solid var(--hc);outline-offset:4px}.app .vs .hot.di path{stroke:var(--hc)!important}
+.app .vs .tx{white-space:nowrap}.app .vs .cb{background:var(--bar);border:1.5px solid var(--line);border-radius:10px}.app .vs .cl{font-family:Consolas,Menlo,'DejaVu Sans Mono',monospace;white-space:pre;display:flex;align-items:center;padding:0 10px;border-radius:6px}.app .vs .cl b{color:var(--pri);font-weight:700}.app .vs .cl i{color:var(--ok);font-style:normal}
+.app .vs .en{border:3px solid var(--ink);background:var(--card);font-size:28px;border-radius:4px}.app .vs .en.dbl{box-shadow:0 0 0 5px var(--bg),0 0 0 8px var(--ink)}.app .vs .en h4{margin:0;padding:6px 14px;font-size:30px;line-height:42px;background:var(--soft);border-bottom:3px solid var(--ink);text-align:center}.app .vs .en p{margin:0;padding:0 18px;line-height:42px}.app .vs .en u{text-underline-offset:6px;text-decoration-thickness:3px}.app .vs .en u.da{text-decoration-style:dashed}
+.app .vs .di svg{position:absolute;inset:0}.app .vs .di span{position:absolute;inset:0;display:grid;place-items:center;font-size:29px;font-weight:600}
+.app .vs .cap{left:0;top:590px;width:1280px;height:110px;display:grid;place-items:center;padding:0 80px}.app .vs .cap span{font-size:28px;line-height:1.55;font-weight:500;text-align:center;text-wrap:balance;display:block}.app .vs .cap .e{color:var(--pri);font-weight:600}
+.app .vs .pap{left:120px;top:150px;width:1040px;min-height:264px;background:var(--sheet) repeating-linear-gradient(transparent 0 65px,var(--rule) 65px 67px);color:#1b2a5e;font:500 56px/67px Caveat,cursive;padding:66px 60px 0;text-wrap:balance;border-radius:6px;border:1.5px solid var(--line);opacity:0}
+.app .show{display:grid;gap:10px;margin-top:12px}.app .show .box{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--bg);width:100%;aspect-ratio:16/9;display:block;cursor:pointer}
+.app .show:not(.small) .say{display:none}.app .show .say{min-height:3.3em;text-align:center;text-wrap:balance;font-weight:500}.app .show .say .e{color:var(--pri);font-weight:600}.app .show.small .box{aspect-ratio:1280/572}.app .show.small .cap{display:none}
+.app .show input{flex:1;height:44px;accent-color:var(--pri);direction:ltr;min-width:60px}.app .show .btn{padding:8px 16px}
+.app .show.full{position:fixed;z-index:12;margin:0;left:50%;top:50%;width:var(--w);height:var(--hh);transform:translate(-50%,-50%) rotate(var(--turn));background:var(--bg);padding:8px max(16px,env(safe-area-inset-top)) 8px;align-content:center;justify-items:center}
+.app .show.full .box{width:min(100%,calc((var(--hh) - 74px)*16/9))}.app .show.full .row{width:100%}.app .lesson figure:has(.show.full){position:static}
