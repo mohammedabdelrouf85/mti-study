@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { rpc } from './api.js';
+import { rpc, subjectState } from './api.js';
 import { Icon, Html, pts, num, dur, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Question, Tables } from './study.jsx';
@@ -21,7 +21,7 @@ export function Exams({ app }) {
   const full = l?.list.filter(e => e.kind === 'full') || [], top = l?.list.filter(e => e.kind === 'top') || [], here = l?.open?.subject === sub;
   const Tile = ({ e, lock }) => { const on = l.open?.exam === e.id; return <div className="card col" style={{ gap: 10, opacity: lock ? .72 : 1, borderColor: on ? 'var(--pri)' : undefined }}>
     <div className="row sp"><h3>{e.kind === 'full' ? 'امتحان' : 'الأوائل'} {e.n}</h3>{e.best !== null ? <strong className="en" style={{ fontSize: 24, lineHeight: 1.2, color: e.best >= l.need ? 'var(--ok)' : 'var(--ink)' }}>{e.best}%</strong> : lock ? <Icon n="lock" s={20} /> : <span className="chip">{e.tries ? 'اتحل' : 'جديد'}</span>}</div>
-    <p className="mut" style={{ flex: 1 }}>{e.kind === 'full' ? `${e.qs} سؤال اختيار من متعدد و${e.written} مقالي في ${mins(e.secs)}` : `${e.qs} أسئلة صعبة في ${mins(e.secs)}، وكل سؤال ليه وقته`}</p>
+    <p className="mut" style={{ flex: 1 }}>{e.kind === 'full' ? `${e.qs - (e.tf || 0)} اختيار من متعدد${e.tf ? ` و${e.tf} صح وغلط` : ''} و${e.written} مقالي في ${mins(e.secs)}` : `${e.qs} أسئلة صعبة في ${mins(e.secs)}، وكل سؤال ليه وقته`}</p>
     <div className="row wrap" style={{ gap: 8 }}><button className={`btn ${e.tries && !on ? 'gh' : ''}`} disabled={lock || busy || (l.open && !on)} onClick={() => on ? start(e) : setAsk(e)}>{on ? 'كمّل الامتحان' : e.tries ? 'امتحن تاني' : 'ابدأ'}</button>{e.last && <button disabled={busy} onClick={() => review(e.last)} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>راجع آخر ورقة</button>}</div></div>; };
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(230px,100%),1fr))', gap: 14 };
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>الامتحانات</h1></div>
@@ -54,7 +54,7 @@ function Full({ app, x, setX }) {
   const pick = c => { setItems(l => l.map((i, k) => k === at ? { ...i, choice: c } : i)); waiting.current[it.pos] = c; setUnsaved({ ...waiting.current }); flush(); };
   const finish = () => act(async () => {
     while (sending.current) await new Promise(r => setTimeout(r, 60)); await flush(); if (Object.keys(waiting.current).length) throw new Error('net');
-    const r = await rpc('finish_exam', { p_try: x.id }); ended.current = true; const s = await rpc('subject_state', { p_subject: app.sub }).catch(() => ({})); setMe(m => ({ ...m, ...s, total: r.total })); app.addPts(r.paid); app.did('exam'); setX(r); scrollTo(0, 0);
+    const r = await rpc('finish_exam', { p_try: x.id }); ended.current = true; const s = await subjectState(app.sub).catch(() => ({})); setMe(m => ({ ...m, ...s, total: r.total })); app.addPts(r.paid); app.did('exam'); setX(r); scrollTo(0, 0);
   }, setBusy);
   useEffect(() => { if (left <= 0 && !busy && !ended.current) finish(); }, [left <= 0, Math.floor(-(until - Date.now()) / 5000)]);
   const show = i => { setAt(i); setSure(false); scrollTo(0, 0); }, last = items.length;
