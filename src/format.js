@@ -1,11 +1,11 @@
-import { EN } from './lang.js';
+const AR = /[\u0600-\u06ff]/;
 // Text marks of the study kit: ^bold^, `code`, [[block]], and English runs inside Arabic.
 // In code, [name] at the start or after ( or a comma is an underlined key; a[4] and 2 × [3 + 1] keep their brackets.
 // Everything is escaped before any tag is added.
 export const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LAT = /[A-Za-z0-9σΠπ⋈∪∩ρα-ω(){}\[\]<>=≤≥≠%_'"“”+*\/.,:;→←⇒∧∨¬×@#$&|!^’–\- ]+/g;
 const lone = s => { let d = 0, m = 0; for (const c of s) { if ("({[".includes(c)) d++; else if (")}]".includes(c)) { d--; m = Math.min(m, d); } } return [m < 0, d - m > 0]; };
-export const iso = (t, en) => en || EN ? esc(t) : t.replace(LAT, run => {   // keep English runs left-to-right inside Arabic
+export const iso = (t, en) => en || !AR.test(t) ? esc(t) : t.replace(LAT, run => {   // keep English runs left-to-right inside Arabic
   let a = /^\s*\d+\s*[:;,.]\s+(?=[A-Za-z(])/.exec(run)?.[0].length || 0, b = run.length;   // “شابتر 4: ID” is two pieces
   for (;;) {
     while (a < b && " .,:;-–".includes(run[a])) a++;
