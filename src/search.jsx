@@ -1,0 +1,30 @@
+import { useEffect, useRef, useState } from 'react';
+import { rpc } from './api.js';
+import { Icon, Html, Seg, num, failText } from './ui.jsx';
+import { fmt } from './format.js';
+import { SUBJECTS } from './pages.jsx';
+import { has } from './topic.jsx';
+
+export const SearchBar = ({ app }) => <button className="findbar" onClick={app.search}><Icon n="search" s={22} />دوّر على أي حاجة: JOIN، نقطة التعادل، WACC</button>;
+const TRY = ['JOIN', 'Normalization', 'Use case', 'NPV', 'نقطة التعادل', 'Money multiplier', 'Recursion'];
+
+// The server finds, and it looks at what is shown before answering only. Results open in the same pages, so points work as always.
+export function Search({ app, close }) {
+  const { sub, data, go, open } = app, [q, setQ] = useState(''), [all, setAll] = useState(!sub), [r, setR] = useState(null), [bad, setBad] = useState(''), box = useRef(null), input = useRef(null), word = q.trim();
+  useEffect(() => { const o = document.activeElement; input.current?.focus(); document.body.style.overflow = 'hidden'; const k = e => { if (e.key === 'Escape') close(); if (e.key === 'Tab') { const f = [...box.current.querySelectorAll('button,input')], a = f[0], z = f.at(-1); if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } }; addEventListener('keydown', k); return () => { removeEventListener('keydown', k); document.body.style.overflow = ''; o?.focus?.({ preventScroll: true }); }; }, []);
+  useEffect(() => { setBad(''); if (word.length < 2) { setR(null); return; } let on = true; const t = setTimeout(() => rpc('search', { p_q: word, p_subject: all ? null : sub }).then(x => on && setR(x)).catch(e => on && setBad(failText(e))), 250); return () => { on = false; clearTimeout(t); }; }, [word, all]);
+  const to = (s, page, about, one = '') => { close(); if (s === sub && data) go(page, '', about, one); else open(s, page, about, one); };
+  const from = x => (all || !sub) && <span className="chip en from">{SUBJECTS.find(s => s[4] === x.s)?.[0]}</span>, none = r && !r.short && !r.parts.length && !r.pages.n && !r.cards.n && !r.qs.n;
+  const Group = ({ title, g, children }) => g.n > 0 && <section><h3 style={{ paddingTop: 14 }}>{title} <span className="mut">{g.n > g.list.length ? `أول ${g.list.length} من ${num(g.n)}` : num(g.n)}</span></h3>{children}</section>;
+  return <div className="sheetbox" role="dialog" aria-modal="true" aria-label="بحث" onClick={e => e.target === e.currentTarget && close()}><div ref={box}>
+    <form className="col" style={{ padding: 16, gap: 10, borderBottom: '1px solid var(--line)' }} onSubmit={e => { e.preventDefault(); const p = r?.parts?.[0]; if (p) to(p.s, 'part', 'p:' + p.id); }}><div className="row"><input ref={input} type="search" value={q} maxLength={80} onChange={e => setQ(e.target.value)} placeholder="اكتب اسم الموضوع بالعربي أو الإنجليزي" aria-label="بتدوّر على إيه؟" /><button type="button" onClick={close} aria-label="اقفل البحث" style={{ width: 48, height: 48, display: 'grid', placeItems: 'center', flex: 'none' }}><Icon n="x" s={24} /></button></div>
+      {sub && <Seg v={all ? 'all' : 'one'} set={v => setAll(v === 'all')} items={[['one', 'المادة دي'], ['all', 'كل المواد']]} />}</form>
+    <div style={{ overflowY: 'auto', padding: '4px 20px 24px' }} aria-live="polite">
+      {bad ? <p style={{ paddingTop: 16 }}>{bad}</p> : word.length < 2 ? <div className="col" style={{ paddingTop: 16 }}><p className="mut">هتلاقي شرح الموضوع وكروته وأسئلته في مكان واحد. جرّب:</p><div className="row wrap">{(sub && !all ? data?.parts?.slice(0, 8).map(p => p.title[0]) || [] : TRY).map(x => <button key={x} className="btn gh en" style={{ minHeight: 44, padding: '4px 16px' }} onClick={() => { setQ(x); input.current?.focus(); }}>{x}</button>)}</div></div>
+        : !r ? <p className="mut" style={{ paddingTop: 16 }}>ثواني...</p> : r.short ? <p style={{ paddingTop: 16 }}>اكتب كلمة أوضح شوية.</p> : none ? <p style={{ paddingTop: 16 }}>مالقيناش حاجة بالكلمة دي. جرّب كلمة واحدة، أو اكتبها بالإنجليزي.{sub && !all && ' أو دوّر في كل المواد.'}</p> : <>
+          {r.parts.length > 0 && <section><h3 style={{ paddingTop: 14 }}>مواضيع</h3>{r.parts.map(p => <button key={p.id} className="hit" onClick={() => to(p.s, 'part', 'p:' + p.id)}><span style={{ flex: 1 }}><strong className="en" style={{ display: 'block', textAlign: 'right' }}>{p.title[0]}</strong><span className="mut">{p.title[1]}. {has(p.pages, p.cards, p.qs)}</span></span>{from(p)}</button>)}</section>}
+          <Group title="من الشرح" g={r.pages}>{r.pages.list.map(x => <button key={x.l + x.p} className="hit" onClick={() => to(x.s, 'lessons', 'l:' + x.l, x.p)}><Icon n="book" s={18} /><span style={{ flex: 1 }}><strong className="en two" style={{ fontWeight: 500, textAlign: 'right' }}>{x.t}</strong><Html as="span" className="mut" h={fmt(x.title[1])} /></span>{from(x)}</button>)}</Group>
+          <Group title="كروت" g={r.cards}>{r.cards.list.map(x => <button key={x.id} className="hit" onClick={() => to(x.s, 'flash', x.t, x.id)}><Icon n="cards" s={18} /><span style={{ flex: 1 }}><Html as="strong" className="two" lang="en" style={{ fontWeight: 500, direction: 'ltr', textAlign: 'left' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut two" h={fmt(x.q[1])} /></span>{from(x)}</button>)}</Group>
+          <Group title="أسئلة" g={r.qs}>{r.qs.list.map(x => <button key={x.id} className="hit" onClick={() => to(x.s, x.tf ? 'tf' : 'mcq', x.t, x.id)}><Icon n={x.tf ? 'check' : 'list'} s={18} /><span style={{ flex: 1, direction: 'ltr', textAlign: 'left' }}><Html as="strong" className="two" lang="en" style={{ fontWeight: 500 }} h={fmt(x.q, 1)} />{x.code && <code className="mut two">{x.code}</code>}</span>{from(x)}</button>)}</Group></>}
+    </div></div></div>;
+}
