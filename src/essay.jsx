@@ -29,7 +29,7 @@ function Essay({ app, e, close }) {
     // the answer can get lost on the way back although the paper was marked, so the server is asked again
     let r; try { r = await load(); } catch { /* still offline */ }
     if (!r || r.tries.length === was) { setErr(failText(fail)); return; }
-    setShot(null); const t = r.tries[0]; if (t.paid) { setMe(m => ({ ...m, total: m.total + t.paid })); app.addPts(t.paid); }
+    setShot(null); app.did('essay'); const t = r.tries[0]; if (t.paid) { setMe(m => ({ ...m, total: m.total + t.paid })); app.addPts(t.paid); }
     setTimeout(() => res.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
   }, setBusy);
   const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'pointer' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;

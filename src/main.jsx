@@ -7,6 +7,7 @@ import Auth, { Finish } from './auth.jsx';
 import { Flash, Quiz, Mcq, Game } from './study.jsx';
 import { Exams } from './exams.jsx';
 import { Essays } from './essay.jsx';
+import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { SUBJECTS, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
@@ -52,6 +53,13 @@ function App() {
   }, [id, touch, lap]);
 
   const go = p => { setPage(p); scrollTo(0, 0); };
+  // the running study plan of the open subject, kept on this device
+  const key = id && sub ? `plan:${id}:${sub}` : '', [plan, putPlan] = useState(null);
+  useEffect(() => { let p = null; try { p = key && JSON.parse(read(key, 'null')); } catch { /* start again */ } putPlan(p?.steps?.[p.i] && p.steps.every(s => STEP[s.k]) ? p : null); }, [key]);
+  const setPlan = f => putPlan(o => { const n = typeof f === 'function' ? f(o) : f; write(key, JSON.stringify(n)); return n; });
+  const did = k => setPlan(p => p && !p.end && p.steps[p.i].k === k ? { ...p, steps: p.steps.map((s, i) => i === p.i ? { ...s, done: s.done + 1 } : s) } : p);
+  const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
+  const advance = () => { const i = nextStep(plan, { me, data }); if (i < 0) { setPlan({ ...plan, end: true }); go('subject'); } else runPlan(plan, i); };
   useEffect(() => { if (id && ['account', 'home', 'subject'].includes(page)) (spent.current.n ? touch(false) : Promise.resolve()).then(() => rpc('home_state')).then(m => setMe(x => x && x.id === m.id ? { ...x, ...m } : x)).catch(() => {}); }, [page]);
   // runs one request at a time, and says so when it fails. The answer was not counted in that case.
   const act = async (f, busy = () => {}) => { busy(true); try { await f(); return true; } catch (e) { if (e.message === 'exam_open') { setToast('عندك امتحان مفتوح. كمّله أو سلّمه الأول.'); go('exams'); return false; } if (e.message === 'exam_over') { setToast('الامتحان ده خلص أو اتسلّم من جهاز تاني.'); go('subject'); return false; } setToast(['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message) ? 'في كويز مفتوح أو اتحل من جهاز تاني. حدّثنا الصفحة.' : failText(e)); if (['quiz_due', 'answered', 'in_quiz', 'game_over'].includes(e.message)) { await load(); go('flash'); } return false; } finally { busy(false); } };
@@ -63,7 +71,7 @@ function App() {
   if (need) return <div className={cls}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={b => { pic.current = b; fresh.current = true; load(); }} /></div>;
   if (!me) return <div className={cls} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
 
-  const app = { me, setMe, data, sub, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, go, open, act, out, setModal, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
+  const app = { me, setMe, data, sub, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, go, open, act, out, setModal, plan, setPlan, runPlan, advance, did, step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
   const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'game', 'exams', 'essay']], ['board', 'الترتيب', 'cup', ['board']], ['account', 'حسابي', 'chart', ['account']], ...(me.admin ? [['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
@@ -72,7 +80,7 @@ function App() {
       <div className="row" style={{ gap: 8 }}><span className="chip" style={{ fontSize: 14, padding: '6px 14px' }}><span className="en">{num(me.total)}</span> نقطة</span><button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} aria-label="تبديل الدارك واللايت مود" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="sun" s={22} /></button><button onClick={() => go('account')} aria-label="حسابي" style={{ borderRadius: '50%' }}><Avatar u={me.username} a={me.avatar} /></button></div>
     </div></header>
     <div style={{ borderBottom: '1px solid var(--line)' }}><div className="row" style={{ maxWidth: 1160, margin: '0 auto', padding: '8px 24px', gap: 16, overflowX: 'auto', scrollbarWidth: 'none' }}><strong style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', flex: 'none' }}>{people.online} أونلاين</strong>{people.list.map(p => <button key={p.u} onClick={() => go('board')} className="row" style={{ gap: 8, flex: 'none', minHeight: 44 }}><span style={{ position: 'relative' }}><Avatar u={p.u} a={p.a} s={32} /><span style={{ position: 'absolute', bottom: -2, left: -2, border: '2px solid var(--bg)', borderRadius: '50%', display: 'flex' }}><Dot on={p.ago < 120} /></span></span><span style={{ fontSize: 13, lineHeight: 1.35, whiteSpace: 'nowrap' }}><span className="en">{p.u}</span><br /><span style={{ color: 'var(--mut)' }}>{ago(p.ago)}</span></span></button>)}</div></div>
-    <main className="page">{STUDY.includes(page) && !(data && me.cards) ? <p className="mut" aria-live="polite">بنجهز الكروت والأسئلة...</p> : <Page key={page} app={app} />}</main>
+    <main className="page">{STUDY.includes(page) && !(data && me.cards) ? <p className="mut" aria-live="polite">بنجهز الكروت والأسئلة...</p> : <>{STUDY.includes(page) && page !== 'subject' && <PlanBar app={app} page={page} />}<Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '')} app={app} /></>}</main>
     <div className="tabs" role="navigation" aria-label="الصفحات">{tabs.map(([k, n, i, on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><Icon n={i} s={22} />{n}</button>)}</div>
   </div>{modal && <Modal app={app} kind={modal} />}{toast && <div className="toast" role="alert">{toast}</div>}</div>;
 }
