@@ -16,3 +16,13 @@ begin
 end $$;
 revoke all on function public.english(text[]) from public, anon, authenticated;
 grant execute on function public.english(text[]) to authenticated;
+
+-- [{"h": md5 of the Arabic line, "en": its English}, ...]: adds new lines and corrects old ones, never removes
+create function public.admin_english(p jsonb) returns int language plpgsql security definer set search_path = '' as $$
+begin
+  perform app.need_admin();
+  insert into app.english (h, en) select x.h, x.en from jsonb_to_recordset(p) x(h uuid, en text) on conflict (h) do update set en = excluded.en;
+  return (select count(*) from app.english);
+end $$;
+revoke all on function public.admin_english(jsonb) from public, anon, authenticated;
+grant execute on function public.admin_english(jsonb) to authenticated;

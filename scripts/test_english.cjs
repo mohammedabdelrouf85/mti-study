@@ -11,5 +11,7 @@ const { Client } = require('pg'), assert = require('assert');
   assert.deepStrictEqual(await ask(uid, f, [[one, one, null, 'جملة تانية', 'جملة تجربة']]), { [one]: 'A test line.' }); assert.deepStrictEqual(await ask(uid, f, [[]]), {}); console.log('a whole line gets its English, nothing else does');
   await no('more than 400', ask(uid, f, [Array(401).fill(one)]), /too_many/); await no('anon', ask(null, f, [[one]], 'anon'), /permission denied/); await no('no profile', ask('00000000-0000-0000-0000-000000000009', f, [[one]]), /./);
   await no('reading the table', ask(uid, 'select en v from app.english'), /permission denied/);
-  await a.query('delete from app.english where h=md5($1)::uuid', [one]); await a.query('delete from auth.users'); await a.end(); console.log('ALL OK');
+  const add = 'select public.admin_english($1) v', row = JSON.stringify([{ h: '00000000-0000-0000-0000-000000000001', en: 'x' }]);
+  await no('student adds lines', ask(uid, add, [row]), /not_admin/); await no('anon adds lines', ask(null, add, [row], 'anon'), /permission denied/); await a.query("update app.profiles set role='admin' where id=$1", [uid]); assert(await ask(uid, add, [row]) >= 2); console.log('an admin adds them');
+  await a.query("delete from app.english where h='00000000-0000-0000-0000-000000000001'"); await a.query('delete from app.english where h=md5($1)::uuid', [one]); await a.query('delete from auth.users'); await a.end(); console.log('ALL OK');
 })().catch(e => { console.error(e); process.exit(1); });
