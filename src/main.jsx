@@ -14,7 +14,7 @@ import { Lessons } from './lessons.jsx';
 import { Bell } from './notify.jsx';
 import { Me, Online } from './bar.jsx';
 import { Part } from './topic.jsx';
-import { Search } from './search.jsx';
+import { Search, TopSearch, useHot } from './search.jsx';
 import { Look, LookCard, useLook } from './looks.jsx';
 import { Duels, Duel } from './duel.jsx';
 import { Support, Reports, ReportBox } from './support.jsx';
@@ -67,7 +67,7 @@ function App() {
     spent.current.n++;
   }, [touch]);
   const flush = useCallback(() => spent.current.n ? touch(false) : Promise.resolve(), [touch]);   // sends the seconds that were not sent yet
-  const id = me?.id;
+  const id = me?.id, hot = useHot(id);
   useEffect(() => {
     if (!id) return; touch(true); last.current = Date.now();
     const hit = () => { const idle = Date.now() - last.current > 120000; last.current = Date.now(); if (idle) touch(false); };
@@ -109,13 +109,14 @@ function App() {
 
   if (me.name === 'no') return <div className={cls}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
-  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook, theme, setTheme, noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
+  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook, theme, setTheme, noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
   const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'lessons', 'night', 'duels', 'duel']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story']], ['account', 'حسابي', 'user', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <Reports.Provider value={reports}><Look.Provider value={look}><div className={skin}><div className="cq">
     <header className="top"><div className="barin">
       <button onClick={() => go('home')} className="en logo">MTI-Study</button>
       <nav aria-label="الصفحات">{tabs.map(([k, n, , on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}>{n}</button>)}</nav>
-      <div className="tools">{calm && <button onClick={() => setFind(true)} className="find" aria-label="بحث"><Icon n="search" /><span>بحث</span></button>}<span className="chip"><span className="en">{num(me.total)}</span> نقطة</span>{me.bell && <Bell key={me.id} me={me} setMe={setMe} load={refresh} go={p => p === 'profile' ? see('') : p === 'duels' ? dare() : p === 'inbox' ? go('admin', 'inbox') : p === 'support' ? go('support', 'mine') : go(p)} />}<Me app={app} /></div>
+      {calm && <TopSearch app={app} />}
+      <div className="tools"><span className="chip"><span className="en">{num(me.total)}</span> نقطة</span>{me.bell && <Bell key={me.id} me={me} setMe={setMe} load={refresh} go={p => p === 'profile' ? see('') : p === 'duels' ? dare() : p === 'inbox' ? go('admin', 'inbox') : p === 'support' ? go('support', 'mine') : go(p)} />}<Me app={app} /></div>
     </div></header>
     <main className="page">{me.name === 'wait' && <p className="card" role="status">اسمك لسه بيتراجع. زمايلك هيشوفوه أول ما يتوافق عليه، ونقطك بتتحسب عادي.</p>}{noCode && ['home', 'account'].includes(page) && <button className="card row sp" onClick={() => setModal('code')} style={{ textAlign: 'right' }}><span style={{ flex: 1, minWidth: 0 }}>حسابك مالوش كود رجوع. اعمله عشان لو نسيت الباسورد ترجع لنقطك.</span><strong style={{ flex: 'none' }}>اعمله</strong></button>}{me.names > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin')} style={{ textAlign: 'right' }}><span>{me.names === 1 ? 'في اسم مستني مراجعتك' : me.names === 2 ? 'في اسمين مستنيين مراجعتك' : `في ${me.names} ${me.names < 11 ? 'أسماء مستنية' : 'اسم مستني'} مراجعتك`}</span><strong>راجعهم</strong></button>}{me.support?.wait > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin', 'inbox')} style={{ textAlign: 'right' }}><span>{me.support.wait === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `البلاغات والرسايل اللي مستنية ردك: ${me.support.wait}`}</span><strong>رد عليهم</strong></button>}{page === 'home' && !me.gender && <AskGender app={app} />}{page === 'home' && <LookCard app={app} />}{STUDY.includes(page) && !(data && me.cards) ? <p className="mut" aria-live="polite">بنجهز الكروت والأسئلة...</p> : <>{STUDY.includes(page) && page !== 'subject' && page !== 'night' && page !== 'duel' && (running(night) && !night.off ? <NightBar app={app} page={page} /> : <PlanBar app={app} page={page} />)}<Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '') + (BY.includes(page) ? ':' + turn : '')} app={app} /></>}{['home', 'subject', 'board', 'profile'].includes(page) && <button onClick={() => go('support')} className="row wrap" style={{ minHeight: 44, gap: 6, alignSelf: 'center', justifyContent: 'center' }}><span className="mut">عندك مشكلة أو اقتراح؟</span><strong style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>كلّم الأدمن أو قيّم الموقع</strong></button>}</main>
     {calm && <Online app={app} />}
