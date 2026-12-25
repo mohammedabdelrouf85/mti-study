@@ -4,7 +4,7 @@ import '@fontsource-variable/alexandria'; import '@fontsource/aref-ruqaa/arabic-
 import { sb, rpc, content, subjectState, savePicked, setGender } from './api.js';
 import { Icon, Avatar, Gender, num, ago, failText } from './ui.jsx';
 import Auth, { Finish, Rename } from './auth.jsx';
-import { Flash, Quiz, Mcq, TrueFalse, Again, Game } from './study.jsx';
+import { Flash, Quiz, Mcq, TrueFalse, Again, Weak, Game } from './study.jsx';
 import { Exams } from './exams.jsx';
 import { Essays } from './essay.jsx';
 import { Stats } from './stats.jsx';
@@ -19,7 +19,7 @@ import { Night, NightBar, useNight, running } from './night.jsx';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Account, Admin, Modal, Dot } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'night', 'duel'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, game: Game, exams: Exams, essay: Essays, lessons: Lessons, night: Night, duels: Duels, duel: Duel, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress };
+const STUDY = ['subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'lessons', 'night', 'duel'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', weak: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, weak: Weak, game: Game, exams: Exams, essay: Essays, lessons: Lessons, night: Night, duels: Duels, duel: Duel, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress };
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
 // a challenge link: the code is kept until the student is signed in
@@ -103,7 +103,7 @@ function App() {
   if (me.name === 'no') return <div className={cls}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
   const app = { me, setMe, data, sub, want: want.current, topic: topic.current, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home;
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'game', 'exams', 'essay', 'lessons', 'night', 'duels', 'duel']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress']], ['account', 'حسابي', 'user', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'lessons', 'night', 'duels', 'duel']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress']], ['account', 'حسابي', 'user', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <Reports.Provider value={reports}><div className={cls}><div className="cq">
     <header className="top" style={{ background: 'var(--bar)', borderBottom: '1px solid var(--line)' }}><div className="row sp" style={{ maxWidth: 1160, margin: '0 auto', padding: '10px 24px', gap: 16 }}>
       <button onClick={() => go('home')} className="en" style={{ fontSize: 21, fontWeight: 700, minHeight: 44, whiteSpace: 'nowrap' }}>MTI-Study</button>
