@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rpc } from './api.js';
-import { Html, pts, failText } from './ui.jsx';
+import { Html, main, pts, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Pic, Zoom } from './lessons.jsx';
 import { Question, answered, worthOf } from './study.jsx';
@@ -21,7 +21,7 @@ function WhyWrong({ app, q, ask, like }) {
   if (!w) return <div className="row sp wrap"><p className="mut" aria-live="polite">{bad || 'بنجيب الشرح...'}</p>{bad && <button className="btn gh" onClick={load}>جرّب تاني</button>}</div>;
   const p = w.page;
   return <>
-    {p && <section className="card col" aria-label="شرح النقطة دي"><div><h2>{w.sure ? 'السلايد اللي بيشرح النقطة دي' : 'أقرب سلايد للنقطة دي'}</h2><p className="mut"><Html as="span" h={fmt(w.lesson.title[1])} /></p><p className="mut" dir="ltr" style={{ textAlign: 'right' }}>{p.t}</p></div>
+    {p && <section className="card col" aria-label="شرح النقطة دي"><div><h2>{w.sure ? 'السلايد اللي بيشرح النقطة دي' : 'أقرب سلايد للنقطة دي'}</h2><p className="mut"><Html as="span" h={fmt(main(w.lesson.title))} /></p><p className="mut" dir="ltr" style={{ textAlign: 'right' }}>{p.t}</p></div>
       <div className="lesson" style={{ gap: 16 }}><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button>
         <div className="col"><Html className="says" h={body(p.ex.map(x => '- ' + x))} />{p.tip.length > 0 && <div className="note"><strong>خد بالك في الامتحان</strong><Html h={body(p.tip)} /></div>}<details><summary>ترجمة السلايد</summary><Html className="tran" style={{ paddingTop: 10 }} h={body(p.tr)} /></details></div></div>
       {zoom && <Zoom p={p} close={() => setZoom(false)} />}</section>}
