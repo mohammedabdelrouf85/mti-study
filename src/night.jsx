@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
-import { Icon, Html, Meter, num, failText } from './ui.jsx';
+import { Icon, Html, Meter, num, failText, main, explained } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Flash, Bank } from './study.jsx';
 import { Slide } from './lessons.jsx';
@@ -136,5 +136,5 @@ function Sheet({ app }) {
     {!tips && <div className="col"><p className="mut" aria-live="polite">{bad || 'بنجهز الورقة...'}</p>{bad && <button className="btn gh" onClick={load} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div>}
     {r.blocks.map((b, i) => { if (b.k !== 'stop') return null; const c = r.steps.find(s => s.b === i && s.k === 'cards')?.ids.map(id => data.cards.find(x => x.id === id)).filter(Boolean) || [], hard = c.filter(x => me.cards[x.id] !== 1), show = (hard.length ? hard : c).slice(0, 6), t = tips?.[i] || []; return !t.length && !show.length ? null : <section key={i}><h2>{title(sub, b)}</h2>
       {t.map((p, j) => <div key={'t' + j} className="line"><strong className="en" style={{ display: 'block', textAlign: 'left' }}>{p.t}</strong><Html style={{ overflowWrap: 'anywhere' }} h={body(p.tip)} /></div>)}
-      {show.map(x => <div key={x.id} className="line" style={{ overflowWrap: 'anywhere' }}><Html style={{ fontWeight: 600 }} h={fmt(x.q[1])} /><Html h={body(x.a[1])} /></div>)}</section>; })}</div>;
+      {show.map(x => <div key={x.id} className="line" style={{ overflowWrap: 'anywhere' }}><Html style={{ fontWeight: 600 }} h={fmt(main(x.q))} /><Html h={body(explained(x.a))} /></div>)}</section>; })}</div>;
 }

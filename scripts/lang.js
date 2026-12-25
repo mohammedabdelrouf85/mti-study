@@ -1,5 +1,5 @@
-// The English version. The source stays in Arabic: at build time every Arabic text in src/ becomes a call that shows it as it is,
-// or its English from src/en.js when the page runs in English. New Arabic text therefore needs only a new line in src/en.js.
+// The pages show English, and the source stays in Arabic: at build time every Arabic text in src/ becomes a call that shows its English
+// from src/en.js. New Arabic text therefore needs only a new line in src/en.js.
 // "npm run english" lists what has no English yet. What the calls do is in src/lang.js.
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
