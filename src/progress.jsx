@@ -40,7 +40,7 @@ function Window({ v, k }) {
     <Chart w={w} now={v.now} />
     <div className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(320px,100%),1fr))' }}>
       <section className="card"><h2>كل مادة لوحدها</h2>{subs.map(([en, x, id]) => <div key={id} className="line"><div className="row sp wrap" style={{ gap: '2px 12px', paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><span>{dur(x.secs)}</span></div><Meter p={pct(x.secs, most)} /><p className="mut" style={{ paddingTop: 6 }}>{[pts(x.pts), x.answers && `${questions(x.answers)} (${pct(x.answers - x.wrong, x.answers)}% صح)`, x.cards && cards(x.cards)].filter(Boolean).join('، ')}</p></div>)}{!subs.length && <p className="mut" style={{ paddingTop: 10 }}>ماذاكرتش أي مادة في المدة دي.</p>}</section>
-      <section className="card"><h2>النقط جت منين</h2>{w.kinds.map(x => <div key={x.k} className="row line sp"><span>{FROM[x.k] || x.k}{!['time', 'streak', 'rank'].includes(x.k) && x.n > 1 && <span className="mut"> ({num(x.n)} مرات)</span>}</span><strong className="en">{num(x.pts)}</strong></div>)}{!w.kinds.length && <p className="mut" style={{ paddingTop: 10 }}>مفيش نقط في المدة دي.</p>}</section></div></>;
+      <section className="card"><h2>النقط جت منين</h2>{w.kinds.map(x => <div key={x.k} className="row line sp"><span>{FROM[x.k] || x.k}{!['time', 'streak', 'rank'].includes(x.k) && x.n > 1 && <span className="mut"> ({some(x.n, 'مرة', 'مرتين', 'مرات', 'مرة')})</span>}</span><strong className="en">{num(x.pts)}</strong></div>)}{!w.kinds.length && <p className="mut" style={{ paddingTop: 10 }}>مفيش نقط في المدة دي.</p>}</section></div></>;
 }
 
 const SHOW = [['0', 'نقط', pts], ['1', 'وقت مذاكرة', dur], ['2', 'أسئلة', questions]];
