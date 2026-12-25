@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Icon, Meter, Seg, num, pts, dur, failText } from './ui.jsx';
 import { SUBJECTS, FROM } from './pages.jsx';
+import { StoryCard } from './story.jsx';
 
 // The student's own progress: the last hour, 3 hours and 6 hours, and today against yesterday. The server answers about the one who asks only.
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t));
@@ -21,6 +22,7 @@ export function Progress({ app }) {
   if (!v) return <>{head}<p className="mut" aria-live="polite">{bad || 'ثواني...'}</p></>;
   return <>{head}{bad && <p className="err" role="alert">{bad} الأرقام دي من الساعة {clock(v.now)}.</p>}
     <div className="spans">{SPANS.map(([id, name]) => <button key={id} className="card span" aria-pressed={k === id} onClick={() => setK(id)}><span className="mut">{name}</span><strong>{num(v[id].pts)}</strong><span>{v[id].pts > 2 && v[id].pts < 11 ? 'نقط' : 'نقطة'}</span><span className="mut">{dur(v[id].study)} مذاكرة</span></button>)}</div>
+    <StoryCard app={app} />
     <Window key={k} v={v} k={k} /></>;
 }
 
