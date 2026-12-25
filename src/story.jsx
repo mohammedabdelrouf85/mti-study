@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { Icon } from './ui.jsx';
 
 // The achievement card for stories. It is drawn on this device from the student's own numbers and goes nowhere unless the student shares it.
-export const storyOpen = me => me.admin;   // only the admin until it is tried on a real phone
 const FIRST = { ward: 'ward', bow: 'bow', moon: 'moon' };
 export function StoryCard({ app }) {
-  return storyOpen(app.me) && <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>كارت إنجازك للاستوري</h2><p className="mut">صورة بأرقامك الحقيقية، بخمس أشكال، جاهزة للمشاركة.</p></div><button className="btn" onClick={() => app.go('story')}><Icon n="share" />اعمل الكارت</button></section>;
+  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>كارت إنجازك للاستوري</h2><p className="mut">صورة بأرقامك الحقيقية، بخمس أشكال، جاهزة للمشاركة.</p></div><button className="btn" onClick={() => app.go('story')}><Icon n="share" />اعمل الكارت</button></section>;
 }
 
 export function Story({ app }) {
