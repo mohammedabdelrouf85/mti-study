@@ -3,6 +3,7 @@ import { rpc, subjectState } from './api.js';
 import { Icon, Html, pts, num, dur, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Question, Tables } from './study.jsx';
+import { Flag } from './support.jsx';
 
 const NAME = { full: 'امتحان شامل', top: 'امتحان الأوائل' };
 const clock = s => { const t = Math.max(0, Math.ceil(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -36,7 +37,7 @@ export function Exams({ app }) {
   </>;
 }
 
-const Written = ({ w, i, data }) => <div className="card col" style={{ gap: 12 }}><div className="row sp"><strong>مقالي {i + 1}</strong>{w.secs && <span className="chip"><Icon n="clock" s={15} />وقته {long(w.secs)}</span>}</div><Html className="q" lang="en" h={fmt(w.q[0], 1)} /><Html lang="ar" h={fmt(w.q[1])} />{w.db && <Tables t={data.extra.tables?.[w.db]} />}
+const Written = ({ w, i, data, exam }) => <div className="card col" style={{ gap: 12 }}><div className="row sp"><strong>مقالي {i + 1}</strong>{w.secs && <span className="chip"><Icon n="clock" s={15} />وقته {long(w.secs)}</span>}<Flag k="written" id={`${exam}:${i}`} /></div><Html className="q" lang="en" h={fmt(w.q[0], 1)} /><Html lang="ar" h={fmt(w.q[1])} />{w.db && <Tables t={data.extra.tables?.[w.db]} />}
   {(w.s || w.a) && <details><summary>الإجابة النموذجية</summary>{w.s ? <pre className="code" style={{ marginTop: 10 }}>{w.s}</pre> : <div className="col" style={{ paddingTop: 10 }}><Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(w.a[0], 1)} /><Html lang="ar" h={body(w.a[1])} /></div>}</details>}</div>;
 
 const useClock = until => { const [now, setNow] = useState(Date.now()); useEffect(() => { const i = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(i); }, []); return Math.max(0, (until - now) / 1000); };
@@ -62,7 +63,7 @@ function Full({ app, x, setX }) {
     <div className="card row sp wrap" style={{ position: 'sticky', top: 8, zIndex: 5, padding: '10px 18px' }}><strong>{NAME.full} {x.n}</strong><span className="mut">{Object.keys(unsaved).length ? 'بنحفظ إجابتك...' : `جاوبت ${n} من ${last}`}</span><strong role="timer" className="en" style={{ fontSize: 24, lineHeight: 1.2, color: left < 300 ? 'var(--red)' : 'var(--pri)' }}>{clock(left)}</strong></div>
     <details open={innerWidth > 820}><summary>كل الأسئلة ({n} من {last} اتجاوبوا)</summary><div style={{ paddingTop: 8, display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(44px,1fr))', gap: 6 }} role="group" aria-label="أرقام الأسئلة">{items.map((i, k) => <button key={i.pos} aria-label={`سؤال ${k + 1}${i.choice !== null ? '، اتجاوب' : ''}`} aria-current={k === at ? 'true' : undefined} onClick={() => show(k)} className="en" style={{ minHeight: 44, textAlign: 'center', borderRadius: 9, fontWeight: 600, border: `2px solid ${k === at ? 'var(--pri)' : 'var(--line)'}`, background: i.choice !== null ? 'var(--soft)' : 'transparent' }}>{k + 1}</button>)}<button onClick={() => show(last)} aria-current={at === last ? 'true' : undefined} style={{ gridColumn: 'span 2', minHeight: 44, textAlign: 'center', borderRadius: 9, fontWeight: 600, border: `2px solid ${at === last ? 'var(--pri)' : 'var(--line)'}` }}>مقالي</button></div></details>
     {it ? <Question key={it.pos} q={q(it)} data={data} busy={busy} choice={it.choice ?? -1} pick={pick} chips={<><span className="chip">سؤال {at + 1} من {last}</span><span className="chip"><Icon n="clock" s={15} />وقته {long(it.secs)}</span></>} />
-      : <><p>حل الأسئلة دي على الورق. بعد التسليم هتظهرلك الإجابة النموذجية تقارن بيها، ومش داخلة في النسبة.</p>{x.written.map((w, i) => <Written key={i} w={w} i={i} data={data} />)}</>}
+      : <><p>حل الأسئلة دي على الورق. بعد التسليم هتظهرلك الإجابة النموذجية تقارن بيها، ومش داخلة في النسبة.</p>{x.written.map((w, i) => <Written key={i} w={w} i={i} data={data} exam={x.exam} />)}</>}
     <div className="row sp wrap"><button className="btn gh" disabled={!at} onClick={() => show(at - 1)}>السابق</button>{at < last ? <button className="btn" onClick={() => show(at + 1)}>{at + 1 < last ? 'التالي' : 'الجزء المقالي'}</button> : null}</div>
     {sure ? <div className="card row sp wrap" style={{ borderColor: 'var(--pri)' }}><strong style={{ flex: '1 1 240px' }}>{n < last ? `فاضل ${last - n} من غير إجابة، وهيتحسبوا غلط. تسلّم؟` : 'جاوبت كله. تسلّم؟'}</strong><div className="row wrap"><button className="btn" disabled={busy} onClick={finish}>سلّم الورقة</button><button className="btn gh" onClick={() => setSure(false)}>كمّل حل</button></div></div>
       : <button disabled={busy} onClick={() => setSure(true)} style={{ minHeight: 44, alignSelf: 'center', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>خلصت، عايز أسلّم</button>}
@@ -92,7 +93,7 @@ function Paper({ app, x, close }) {
   return <div style={{ maxWidth: 820, width: '100%', margin: '0 auto' }} className="col">
     <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل الامتحانات</button>
     <Center><span className="mut">{NAME[x.kind]} {x.n}</span><div className="ruq en" style={{ fontSize: 72, fontWeight: 700, color: x.pct >= 50 ? 'var(--ok)' : 'var(--red)', lineHeight: 1.2 }}>{x.pct}%</div><h1>{x.hits} صح من {x.count}</h1><p>خلصت في {dur(x.took)}. {x.paid ? `كسبت ${pts(x.paid)}.` : x.first ? 'النقط بتيجي من 50%.' : 'الإعادة من غير نقط.'}</p>{!x.first && !x.counts && <p className="mut">النسبة دي مش محسوبة، لأنك شفت الإجابات من أقل من 12 ساعة.</p>}</Center>
-    {x.written.length > 0 && <section className="col"><h2>الجزء المقالي</h2><p className="mut">افتح الإجابة النموذجية وقارنها بورقتك.</p>{x.written.map((w, i) => <Written key={i} w={w} i={i} data={data} />)}</section>}
+    {x.written.length > 0 && <section className="col"><h2>الجزء المقالي</h2><p className="mut">افتح الإجابة النموذجية وقارنها بورقتك.</p>{x.written.map((w, i) => <Written key={i} w={w} i={i} data={data} exam={x.exam} />)}</section>}
     <div className="row sp wrap"><h2>{only ? `راجع اللي غلطت فيه (${num(x.count - x.hits)})` : 'كل الأسئلة'}</h2><button onClick={() => setOnly(!only)} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>{only ? 'اعرض الكل' : 'الغلط بس'}</button></div>
     {list.length ? list.map(i => <section key={i.pos} className="card col"><Question q={q(i)} data={data} still res={i} choice={i.choice ?? -1} pick={() => {}} on={i.ok ? 'صح' : i.choice === null ? 'ماجاوبتش عليه' : i.choice < 0 ? 'الوقت خلص' : 'غلط'} /></section>) : <p className="card">مفيش ولا غلطة.</p>}
     <button className="btn" onClick={close} style={{ alignSelf: 'center' }}>ارجع للامتحانات</button>
