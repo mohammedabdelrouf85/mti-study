@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { rpc } from './api.js';
-import { Icon, Avatar, Meter, num, dur, failText } from './ui.jsx';
+import { rpc, rename } from './api.js';
+import { Icon, Avatar, Meter, num, dur, FAIL, failText } from './ui.jsx';
 import { SUBJECTS, FROM, Streak } from './pages.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
@@ -14,15 +14,29 @@ export function Profile({ app }) {
   useEffect(() => { let on = true; setV(null); setBad(''); rpc('profile', { p_name: who || null }).then(x => on && setV(x)).catch(e => on && setBad(e.message === 'no_student' ? 'البروفايل ده مش موجود. ممكن يكون اسمه اتغير أو مسح حسابه.' : failText(e))); return () => { on = false; }; }, [who]);
   const back = <button onClick={() => go('board')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />الترتيب</button>;
   if (!v) return <>{back}<p className="mut" aria-live="polite">{bad || 'ثواني...'}</p></>;
-  const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
+  const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), u = v.me ? app.me.username : v.u, most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
   return <>{back}
-    <div className="row" style={{ gap: 16 }}><Avatar u={v.u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{v.u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
+    <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
+    {v.me && <EditName app={app} />}
     <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${SUBJECTS.length} مواد`]]} />
     <section className="card"><h2>{v.me ? 'نقطك في كل مادة' : 'النقط في كل مادة'}</h2>{v.me && <p className="mut">الجزء ده زمايلك بيشوفوه لما يدوسوا على اسمك.</p>}
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
       {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>
     {v.mine && <Mine v={v} me={app.me} />}</>;
+}
+
+// a name that the review accepts changes at once. Any other one waits for the admin, and the old name stays
+function EditName({ app }) {
+  const { me, refresh } = app, [on, setOn] = useState(false), [u, setU] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState('');
+  const run = async f => { if (busy) return; setBusy(true); setErr(''); setDone(''); try { await f(); await refresh(); } catch (x) { setErr(failText(x)); } setBusy(false); };
+  const save = e => { e.preventDefault(); const n = u.trim().toLowerCase(); if (!/^[a-z0-9_.]{3,20}$/.test(n)) return setErr(FAIL.username);
+    run(async () => { const r = await rename(n); setOn(false); setU(''); if (!r.wait) setDone(me.google ? 'اسمك اتغير.' : 'اسمك اتغير. ادخل الموقع بعد كده بالاسم الجديد وبنفس الباسورد.'); }); };
+  return <section className="card col"><div className="row sp wrap"><div><h2>اسمك على الموقع</h2><strong className="en">{me.username}</strong></div>{!on && <button className="btn gh" onClick={() => { setOn(true); setDone(''); setErr(''); }}>{me.ask ? 'غيّر الطلب' : 'عدّل الاسم'}</button>}</div>
+    {me.ask && <div className="row sp wrap" role="status"><p style={{ flex: '1 1 260px' }}>الاسم <span className="en">{me.ask}</span> مستني موافقة الأدمن، وهيوصلك إشعار بالرد. لحد وقتها اسمك زي ما هو{!me.google && '، وادخل بيه عادي'}.</p><button disabled={busy} onClick={() => run(() => rpc('name_cancel'))} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>الغي الطلب</button></div>}
+    {on && <form className="col" onSubmit={save} noValidate><label className="col" style={{ gap: 6 }}><span>الاسم الجديد</span><input type="text" className="en" name="newname" autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={20} placeholder="menna_ali" value={u} onChange={e => { setU(e.target.value); setErr(''); }} /><span className="mut">اسمك الحقيقي بالإنجليزي. لو مناسب هيتغير على طول، ولو لأ الأدمن هيراجعه الأول.{!me.google && ' وأول ما يتغير هتدخل الموقع بيه، وبنفس الباسورد.'}</span></label>
+      <div className="row wrap"><button className="btn" disabled={busy || !u.trim()}>{busy ? 'ثواني...' : 'احفظ الاسم'}</button><button type="button" className="btn gh" disabled={busy} onClick={() => { setOn(false); setErr(''); }}>إلغاء</button></div></form>}
+    {err && <p className="err" role="alert">{err}</p>}{done && <p role="status" style={{ color: 'var(--ok)' }}>{done}</p>}</section>;
 }
 
 function Mine({ v, me }) {

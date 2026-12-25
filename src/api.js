@@ -14,11 +14,12 @@ export async function login(username, password) {
   const { error } = await sb.auth.signInWithPassword({ email: email(username), password });
   if (error) throw new Error(error.status === 400 ? 'wrong' : error.status === 429 ? 'slow' : 'net');
 }
-// makes the account (new), finishes a Google one (finish) or changes a refused name (rename). The name is reviewed there
+// makes the account (new), finishes a Google one (finish) or changes the name (rename). The name is reviewed there
 async function signup(body) {
   const { data } = await sb.auth.getSession(); let r;
   try { r = await (await fetch(`${URL_}/functions/v1/signup`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(data.session && { authorization: `Bearer ${data.session.access_token}` }) }, body: JSON.stringify(body) })).json(); } catch { throw new Error('net'); }
   if (r.error) throw new Error(r.error);
+  return r;
 }
 export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); await login(f.username, f.password); }
 // Google shows only when it is switched on in Supabase and the page has a real address to come back to

@@ -1,7 +1,7 @@
-// Makes an account from a username, finishes one that came from Google ("finish"), and changes a refused name ("rename").
+// Makes an account from a username, finishes one that came from Google ("finish"), and changes the name of an account ("rename").
 // It is public by design (nobody is signed in yet), so it checks every field itself and the database limits how many tries
 // one address gets. A name is reviewed before anyone sees it: a bad one is refused, and one that could not be reviewed
-// waits, hidden from other students, for an admin.
+// waits, hidden from other students, for an admin. Someone who already has a name keeps it until the new one is accepted.
 import { createClient } from "npm:@supabase/supabase-js@2";
 const URL_ = Deno.env.get("SUPABASE_URL")!, db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   if (g.error) return say("server", 500);
   if (g.data !== "ok" && !(action === "rename" && g.data === "taken")) return say(g.data);
   const ok = await review(username);
-  if (ok === false) { await keep(null, username, false); return say("name"); }
+  if (ok === false) { await keep(null, username, false); if (action !== "rename") return say("name"); }
 
   if (action === "finish") {
     const mine = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
@@ -58,14 +58,11 @@ Deno.serve(async (req) => {
     if (r.error) return say("server"); if (r.data !== "ok") return say(r.data);
     await keep(me!.id, username, ok); return say(null);
   }
-  if (action === "rename") {
-    const r = await db.rpc("name_change", { p_user: me!.id, p_name: username, p_ok: ok === true });
-    if (r.error) return say("server"); if (r.data === null) return say("bad"); if (r.data === "") return say("taken");
-    if (me!.email?.endsWith("@users.invalid")) {   // the name is also what this student signs in with
-      const u = await db.auth.admin.updateUserById(me!.id, { email: `${username}@users.invalid`, email_confirm: true });
-      if (u.error) { await db.rpc("name_undo", { p_user: me!.id, p_name: r.data }); return say(/registered|exists/i.test(u.error.message) ? "taken" : "server"); }
-    }
-    await keep(null, username, ok); return say(null);
+  if (action === "rename") {   // whose name it is comes from the session, never from the request
+    const r = await db.rpc("name_ask", { p_user: me!.id, p_name: username, p_ok: ok });
+    if (r.error) return say("server"); if (r.data !== "ok" && r.data !== "wait") return say(r.data);
+    if (ok) await keep(null, username, true);
+    return new Response(JSON.stringify({ error: null, wait: r.data === "wait" }), { headers: cors });
   }
   const r = await db.auth.admin.createUser({ email: `${username}@users.invalid`, password, email_confirm: true, user_metadata: { username, phone } });
   if (r.error) return say(/registered|exists|Database/i.test(r.error.message) ? "taken" : /password/i.test(r.error.message) ? "password" : "server");

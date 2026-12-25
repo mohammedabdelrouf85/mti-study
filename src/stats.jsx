@@ -19,9 +19,9 @@ function useAsk(f, args) {
 export function Stats() {
   const [tab, setTab] = useState('days'), [admins, setAdmins] = useState(false);
   return <><div className="row sp wrap"><h1>تحليل الموقع</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg v={tab} set={setTab} items={[['days', 'كل يوم'], ['wrong', 'بيقعوا في إيه']]} /></div>
+    <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg v={tab} set={setTab} items={[['days', 'كل يوم'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه']]} /></div>
       <label className="row" style={{ gap: 8, minHeight: 44, cursor: 'pointer' }}><input type="checkbox" checked={admins} onChange={e => setAdmins(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--pri)' }} />احسب الأدمن معاهم</label></div>
-    {tab === 'days' ? <Days admins={admins} /> : <Wrong admins={admins} />}</>;
+    {tab === 'days' ? <Days admins={admins} /> : tab === 'times' ? <Times admins={admins} /> : <Wrong admins={admins} />}</>;
 }
 
 const KIND = [['users', 'اليوزرز', 'يوزر'], ['peak', 'أونلاين مع بعض'], ['secs', 'دقايق على الموقع'], ['study', 'دقايق مذاكرة'], ['answers', 'أسئلة اتحلت'], ['wrong', 'إجابات غلط'], ['new', 'حسابات جديدة']], mins = s => Math.round(s / 60);
@@ -43,6 +43,19 @@ function Days({ admins }) {
     <div className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(340px,100%),1fr))' }}>
       <section className="card col"><h2>بيذاكروا الساعة كام</h2><p className="mut">كل ساعة وعدد اللي جمعوا نقط فيها، في المدة كلها.</p><div style={{ direction: 'ltr' }}><Bars h={110} top={hours} list={v.hours.map((x, h) => [h, x, `${h}:00: ${x}`, true])} /><div style={{ display: 'flex', borderTop: '1px solid var(--line)', paddingTop: 6 }} aria-hidden="true">{['12 ص', '6 ص', '12 م', '6 م'].map(x => <span key={x} className="mut" style={{ flex: 1, direction: 'rtl', textAlign: 'left', fontSize: 12 }}>{x}</span>)}</div></div></section>
       <section className="card col"><h2>وقت كل مادة</h2>{subs.length ? <div>{subs.map(s => { const x = v.subjects[s[4]]; return <div key={s[4]} className="line"><div className="row sp wrap" style={{ gap: '2px 12px', paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{s[0]}</strong><span className="mut">{dur(x.secs)}، {people(x.users)}</span></div><Meter p={pct(x.secs, most)} /></div>; })}</div> : <p className="mut">لسه محدش ذاكر في المدة دي.</p>}</section></div></>;
+}
+
+// everyone in order: first by study time, then by all the time on the site
+const SPAN = [['1', 'النهارده'], ['7', 'آخر 7 أيام'], ['all', 'من الأول']];
+function Times({ admins }) {
+  const [n, setN] = useState('all'), [v, wait] = useAsk('admin_times', { p_days: n === 'all' ? null : +n, p_admins: admins });
+  return <><Seg v={n} set={setN} items={SPAN} />{!v ? wait : <><Top key={'a' + n + admins} list={v} k="study" title="الأكتر مذاكرة" note="وقت المذاكرة جوه المواد بس، من الأكتر للأقل." none="لسه محدش ذاكر في المدة دي." /><Top key={'b' + n + admins} list={v} k="site" title="الأكتر وقت على الموقع" note="كل الوقت على الموقع بالمذاكرة، من الأكتر للأقل. بدأ يتحسب يوم 25 ديسمبر." none="لسه محدش دخل في المدة دي." /></>}</>;
+}
+function Top({ list, k, title, note, none }) {
+  const [more, setMore] = useState(20), l = list.filter(x => x[k] > 0).sort((a, b) => b[k] - a[k]), rest = list.length - l.length;
+  return <section className="card"><h2>{title}</h2><p className="mut">{note}</p>
+    {l.length ? <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{l.slice(0, more).map((x, i) => <li key={x.u} className="line"><div className="row sp" style={{ gap: 12, paddingBottom: 6 }}><span className="row" style={{ gap: 12, minWidth: 0 }}><strong className="mut" style={{ width: 24, flex: 'none', textAlign: 'center' }}>{i + 1}</strong><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong>{x.admin && <span className="chip">أدمن</span>}</span><span style={{ whiteSpace: 'nowrap' }}>{dur(x[k])}</span></div><Meter p={pct(x[k], l[0][k])} /></li>)}</ol> : <p style={{ paddingTop: 10 }}>{none}</p>}
+    {l.length > more && <button className="btn gh" onClick={() => setMore(more + 20)}>اعرض كمان</button>}{l.length > 0 && rest > 0 && <p className="mut" style={{ paddingTop: 10 }}>{people(rest)} من غير أي وقت في المدة دي.</p>}</section>;
 }
 
 const LISTS = [['mcq', 'MCQ وصح وغلط', 'كل إجابة على السؤال: من الأسئلة أو الكويز أو الامتحان الشامل.'], ['cards', 'فلاش كاردز', 'غلط يعني الطالب قال "لسه بتعلمها" أو وقع في سؤال الكويز بتاعها.'], ['papers', 'الامتحانات', 'من أقل متوسط لأعلى متوسط.'], ['full', 'أسئلة الامتحانات', 'أسئلة الامتحانات الشاملة. اللي اتساب من غير إجابة محسوب غلط.'], ['top', 'أسئلة الأوائل', 'أسئلة امتحانات الأوائل. اللي وقته خلص محسوب غلط.'], ['game', 'لعبة الأسرع', 'اللي وقته خلص محسوب غلط.'], ['essays', 'المقالي', 'من أقل درجة لأعلى درجة.']];

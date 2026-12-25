@@ -9,6 +9,8 @@ const say = x => {
   if (x.kind === 'day') return { t: `قفلت اليوم وانت ${PLACE[x.n - 1]}`, d: `كسبت ${pts(x.pts)} زيادة.`, m: ['🥇', '🥈', '🥉'][x.n - 1], i: 'cup', to: 'board' };
   if (x.kind === 'score') return { t: `وصلت ${num(x.n)} نقطة`, d: 'مجهود يستاهل. كمّل على الرقم الجاي.', i: 'chart', to: 'account' };
   if (x.kind === 'msg') return { t: x.title || 'رسالة من الأدمن', d: x.body, i: 'mail', from: x.title ? 'رسالة من الأدمن' : '' };
+  if (x.kind === 'ask') return { t: 'طلب تغيير اسم', d: `\u2068${x.title}\u2069 عايز يبقى \u2068${x.body}\u2069. وافق أو ارفض من صفحة الأدمن.`, i: 'shield', to: 'admin' };
+  if (x.kind === 'name') return x.n ? { t: 'اتوافق على اسمك الجديد', d: `بقيت \u2068${x.body}\u2069. لو بتدخل باسم وباسورد، ادخل بالاسم ده من دلوقتي.`, i: 'shield', to: 'profile' } : { t: 'اسمك الجديد اترفض', d: `الاسم \u2068${x.body}\u2069 ماتقبلش، واسمك فضل زي ما هو. تقدر تختار اسم تاني.`, i: 'x', to: 'profile' };
   return { t: x.title || 'جديد في الموقع', d: x.body, i: 'bell', from: x.title ? 'جديد في الموقع' : '' };
 };
 const when = at => { const s = (Date.now() - new Date(at)) / 1000; return s < 60 ? 'دلوقتي' : s < 120 ? 'من دقيقة' : ago(s); };
@@ -18,7 +20,7 @@ const Item = ({ x, fresh, go }) => {
     <span style={{ flex: 1 }}><strong style={{ display: 'block', fontWeight: 600 }}>{s.t}</strong>{s.d && <span className="say">{s.d}</span>}<span className="mut" style={{ display: 'block', fontSize: 13 }}>{fresh && <strong style={{ color: 'var(--pri)' }}>جديد · </strong>}{s.from && `${s.from} · `}{when(x.at)}</span></span></T>;
 };
 
-export function Bell({ me, setMe, go }) {
+export function Bell({ me, setMe, go, load: again }) {
   const [on, setOn] = useState(false), [v, setV] = useState(null), [bad, setBad] = useState(false), [pop, setPop] = useState(null), box = useRef(null), btn = useRef(null), told = useRef(me.bell.last?.id || 0), asked = useRef(0), n = me.bell.n, last = me.bell.last;
   const load = () => rpc('notices').then(x => {
     setBad(false); setV(o => ({ ...x, seen: o ? Math.min(o.seen, x.seen) : x.seen })); const id = x.list[0]?.id; told.current = Math.max(told.current, id || 0);
@@ -29,6 +31,7 @@ export function Bell({ me, setMe, go }) {
   const first = useRef(me.total);
   useEffect(() => { if (me.total === first.current) return; const t = setTimeout(() => { asked.current = Date.now(); first.current = me.total; rpc('bell').then(b => setMe(m => m && { ...m, bell: b })).catch(() => {}); }, Math.max(2000, asked.current + 15000 - Date.now())); return () => clearTimeout(t); }, [me.total, setMe]);
   useEffect(() => { if (!last || last.id <= told.current) return; told.current = last.id; if (on) load(); else setPop(last); }, [last?.id]);
+  useEffect(() => { if (last && (last.kind === 'name' || last.kind === 'ask')) again(); }, [last?.id]);   // the name, or the count of waiting names, is not the one on the page any more
   useEffect(() => { if (pop) { const t = setTimeout(() => setPop(null), 7000); return () => clearTimeout(t); } }, [pop]);
   useEffect(() => {
     if (!on) return; box.current?.focus({ preventScroll: true });
