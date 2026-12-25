@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { rpc, removeAccount } from './api.js';
 import { Plan } from './plan.jsx';
 import { Send } from './notify.jsx';
+import { NightCard } from './night.jsx';
 import { Icon, Avatar, Meter, Seg, num, pts, ago, dur, FAIL } from './ui.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -12,7 +13,7 @@ export const SUBJECTS = [
   ['Money and Banking', '2027-01-04', '#80531b', 'M14 30L60 8l46 22z M24 36v26 M44 36v26 M76 36v26 M96 36v26 M12 70h96', 'money'],
   ['Cost Accounting', '2027-01-10', '#743a6c', 'M36 6h48v68H36z M43 14h34v12H43z M45 38h4 M58 38h4 M71 38h4 M45 50h4 M58 50h4 M71 50h4 M45 62h4 M58 62h4 M71 62h4', 'cost'],
   ['Introduction to Computer Programming', '2027-01-12', '#34495e', 'M40 14c-14 0-6 22-18 26 12 4 4 26 18 26 M80 14c14 0 6 22 18 26-12 4-4 26-18 26 M54 58l12-36', 'prog']];
-const at = d => new Date(d + 'T10:00:00+02:00'), when = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(at(d));
+export const at = d => new Date(d + 'T10:00:00+02:00'), when = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(at(d));
 const days = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} ${n < 11 ? 'أيام' : 'يوم'}`;
 // days in a row, and what is missing for today
 export const Streak = ({ s }) => { const ok = s.secs >= s.need, left = Math.ceil((s.need - s.secs) / 60); return <>{s.n ? <>بقالك <strong>{days(s.n)}</strong> ورا بعض. </> : ''}{ok ? `تعالى بكرة تاخد ${pts(s.next)}.` : s.next ? `ذاكر ${left} ${left > 2 && left < 11 ? 'دقايق' : 'دقيقة'} كمان النهارده تاخد ${pts(s.next)}.` : `ذاكر ${left} ${left > 2 && left < 11 ? 'دقايق' : 'دقيقة'} النهارده يتحسبلك أول يوم، ومن بكرة فيه نقط زيادة.`}</>; };
@@ -50,6 +51,7 @@ export function Subject({ app }) {
   const { data, me, go } = app, s = me.subs[app.sub], T = data.extra.topics, seen = Object.keys(me.cards).length, known = Object.values(me.cards).filter(v => v).length, ok = data.qs.filter(q => me.qs[q.id]).length, tf = data.tf.filter(q => me.qs[q.id]).length;
   const kinds = [['cards', 'فلاش كاردز', data.cards.length, 'كويز بعد كل 10 كروت', pct(known, data.cards.length), `حفظت ${num(known)}، شفت ${num(seen)}`, 'flash'], ['list', 'أسئلة MCQ', data.qs.length, 'من الأهم للأقل، والشرح بعد كل سؤال', pct(ok, data.qs.length), `جاوبت ${num(ok)} صح`, 'mcq'], ...(data.tf.length ? [['check', 'صح وغلط', data.tf.length, 'من الأهم للأقل، ومع كل جملة غلط تصحيحها', pct(tf, data.tf.length), `جاوبت ${num(tf)} صح`, 'tf']] : []), ['bolt', 'لعبة الأسرع', '10', '10 أسئلة بالوقت. كل ما تجاوب أسرع نقطك تزيد', null, 'الجوائز قريبًا', 'game'], ['paper', 'امتحانات شاملة', 'x10', 'بتغطي المادة كلها بوقت محدد، ومعاهم 5 للأوائل', null, 'من الأكتر توقعًا للأقل', 'exams'], ['pen', 'مقالي بالكاميرا', 'x40', 'حل في ورقة وصوّرها، وتتصحح من 10', null, 'تصحيح بالذكاء الاصطناعي', 'essay']];
   return <><div className="col" style={{ gap: 8 }}><button onClick={() => go('home')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل المواد</button><div className="row sp wrap"><h1 className="en">{app.name}</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="clock" s={16} />الامتحان {when(SUBJECTS.find(x => x[4] === app.sub)[1])}</span></div><p>وقت مذاكرتك هنا: <strong>{dur(s.secs)}</strong>، منهم النهارده <strong>{dur(s.secs_today)}</strong>. <span className="mut">بيتحسب وانت بتستخدم المادة بس، ويقف لو سبتها دقيقة.</span></p>{s.due > 0 && <p>رجعلك <strong>{num(s.due)}</strong> سؤال النهارده. <button onClick={() => { go('again', 'due'); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>حلهم</button></p>}</div>
+    <NightCard app={app} exam={app.exam} />
     <Plan key={app.plan ? 'on' : 'off'} app={app} days={Math.max(1, Math.floor((at(SUBJECTS.find(x => x[4] === app.sub)[1]) - Date.now()) / 864e5))} />
     {(me.admin || data.lessons?.open) && <button className="card row cover" onClick={() => go('lessons')} style={{ gap: 16, width: '100%' }}><span style={{ color: 'var(--pri)' }}><Icon n="book" s={30} /></span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>شرح المادة</strong><span className="mut">السلايد نفسه، وترجمته، والشرح في نقط</span></span>{!data.lessons?.open && <span className="chip"><Icon n="lock" s={16} />للأدمن بس</span>}</button>}
     <h2>أو ادخل على حاجة معينة</h2>
