@@ -48,7 +48,7 @@ body{margin:0;background:#0f201d}html.light body{background:#fff}
 .app pre.code{margin:0;padding:16px 18px;border-radius:12px;background:#0b1916;color:#f4f2e8;border:1px solid var(--line);font:500 15px/1.7 ui-monospace,Consolas,monospace;overflow-x:auto;text-align:left;direction:ltr}
 .app .q pre{margin:10px 0 0;padding:14px 16px;border-radius:10px;background:#0b1916;color:#f4f2e8;font:500 15px/1.7 ui-monospace,Consolas,monospace;overflow-x:auto}
 .app .q{direction:ltr;text-align:left;font-weight:600;font-size:21px;line-height:1.55;overflow-wrap:anywhere}
-.app .tf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.app .fix{direction:ltr;text-align:left;font-weight:600;overflow-wrap:anywhere;padding-bottom:6px}
+.app .tf{direction:ltr;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.app .fix{direction:ltr;text-align:left;font-weight:600;overflow-wrap:anywhere;padding-bottom:6px}
 .app .opt span,.app .opt bdi{overflow-wrap:anywhere}
 .app select{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;min-height:46px;padding:6px 12px;max-width:100%}
 .app .err{color:var(--red);font-weight:500}
