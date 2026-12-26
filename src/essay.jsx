@@ -33,7 +33,7 @@ export function Essay({ app, e, close, back = 'كل الأسئلة' }) {
     setShot(null); app.did('essay'); const t = r.tries[0]; if (t.paid) { setMe(m => ({ ...m, total: m.total + t.paid })); app.addPts(t.paid); }
     setTimeout(() => res.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
   }, setBusy);
-  const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'pointer' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
+  const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'var(--cur-on, pointer)' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
   return <div className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 18 }}>
     <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{back}</button>
     <div className="col"><div className="row sp"><strong>سؤال {e.i + 1}</strong><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" h={fmt(e.q[0], 1)} /><Html lang="ar" h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820} /></div>

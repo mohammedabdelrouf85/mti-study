@@ -42,7 +42,7 @@ function AskGender({ app }) {
 function App() {
   const [user, setUser] = useState(undefined), [me, setMe] = useState(null), [data, setData] = useState(null), [sub, setSub] = useState(''), [need, setNeed] = useState(false), [page, setPage] = useState('home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(false), [noCode, setNoCode] = useState(false);
   const want = useRef(''), topic = useRef(''), first = useRef(''), [find, setFind] = useState(false), fresh = useRef(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
-  const [look, setLook] = useLook(user, !!me && me.name !== 'no');
+  const [look, setLook] = useLook(user, !!me && me.name !== 'no', theme);
   useEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); write('theme', theme); }, [theme]);
   useEffect(() => { const { data: { subscription } } = sb.auth.onAuthStateChange((_e, s) => setUser(s?.user?.id || null)); return () => subscription.unsubscribe(); }, []);
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 5000); return () => clearTimeout(t); } }, [toast]);
