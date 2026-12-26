@@ -4,7 +4,7 @@ import { unread } from './read.js';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
 export const STEP = {
-  lesson: { page: 'lessons', name: 'الشرح', how: 'ابدأ بالفهم: السلايد وترجمته وشرحه في نقط. هتكمّل من آخر سلايد وقفت عنده.', unit: 'سلايد', opts: [10, 20, 40] },
+  lesson: { page: 'lessons', name: 'الشرح', how: 'ابدأ بالفهم: السلايد وترجمته وشرحه في نقط. هتكمّل من آخر سلايد وقفت عنده.', unit: 'سلايد' },
   due: { page: 'again', name: 'أسئلة رجعت في معادها', how: 'حليتها قبل كده ورجعتلك عشان تثبت، ونقطها بتزيد كل مرة.', unit: 'سؤال', opts: [10, 20, 40, 100] },
   learn: { page: 'flash', name: 'راجع كروت لسه بتتعلمها', how: 'ابدأ باللي كان صعب عليك المرة اللي فاتت.', unit: 'كارت', opts: [10, 20, 40] },
   cards: { page: 'flash', name: 'فلاش كاردز جديدة', how: 'جاوب في دماغك الأول وبعدين اقلب الكارت. بعد كل 10 كروت كويز يثبّتهم.', unit: 'كارت', opts: [10, 20, 40, 60, 100] },
@@ -24,7 +24,8 @@ const Num = ({ children, on }) => <span className="en" aria-hidden="true" style=
 
 export function Plan({ app, days }) {
   const { plan, setPlan, runPlan } = app, kinds = Object.keys(STEP).filter(k => k !== 'lesson' && k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0);
-  const opts = k => { const c = k === 'wrong' ? 99 : count(k, app), o = STEP[k].opts.filter(x => x <= c); return [0, ...o, ...(c < STEP[k].opts.at(-1) && !o.includes(c) ? [c] : [])]; };
+  // the explanation goes up by 10 to the last slide of the subject, the other steps have their own short lists
+  const opts = k => { const c = k === 'wrong' ? 99 : count(k, app), all = k === 'lesson' ? Array.from({ length: Math.ceil(c / 10) }, (_, i) => 10 * (i + 1)) : STEP[k].opts, o = all.filter(x => x <= c); return [0, ...o, ...(c < all.at(-1) && !o.includes(c) ? [c] : [])]; };
   const [n, setN] = useState(() => Object.fromEntries(kinds.map(k => [k, opts(k).filter(x => x <= START[k]).at(-1)]))), any = kinds.some(k => n[k]), first = kinds.find(k => n[k]);
   const left = count('cards', app), qs = count('mcq', app) + count('tf', app), day = x => Math.ceil(x / days);
   if (plan) { const now = plan.end ? -1 : plan.i; return <section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>{plan.end ? 'خلصت خطتك. عاش!' : 'خطتك شغالة'}</h2></div>
