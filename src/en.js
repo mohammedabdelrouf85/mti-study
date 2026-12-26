@@ -223,4 +223,6 @@ export default {
   'افتح الكارت': 'Open the card',
   'اتحدث الساعة {0}، وبيتحدث لوحده كل 5 دقايق.': 'Updated at {0}. It updates by itself every 5 minutes.',
   'شاركه': 'Share it',
+  // the exam night of Fundamentals of Audit
+  'أدلة المراجعة': 'Audit evidence', 'الغش والخطأ وتصحيح القيود': 'Fraud, error and correcting entries', 'معايير المراجعة EAS وISA وGAAS': 'Auditing standards: EAS, ISA and GAAS', 'Assertions والأهداف والرأي والتقرير': 'Assertions, objectives, opinion and report',
 };

@@ -39,6 +39,11 @@ export const NIGHT = {
     ['Arrays', 'arr', 21, 'arr_basics:3,4,6 arr_programs:1 arr_basics:7,8 arr_sort:1,3 arr_programs:2,3 arr_sort:6,7,8 arr_basics:1,2 arr_func:1,5 arr_programs:4 arr_2d:1,2,3,4 arr_sort:2,4,5 arr_func:2,4 arr_strings:3,4,5 arr_basics:5'],
     ['Functions', 'func func2 ptr str cls', 15, 'func_basics:3,4,6 func2_ref:1,3 func_basics:5,2 func2_scope:1,2,7 func2_ref:2,4 func2_recursion:1,3 func2_overload:3 func_basics:7,1 func2_recursion:2,7 func2_scope:4,6 func2_ref:6,7'],
     ['if وswitch', 'sel', 10, 'sel_if:1,3,6 sel_logic:1,3 sel_switch:1 full_review:7,6 sel_if:5,4 sel_logic:2 sel_switch:3,4,5 sel_if:2 sel_switch:2 comp_alg:3,2,4']] },
+  audit: { q: .75, e: 6, stops: [
+    ['أدلة المراجعة', 'ch10', 30, 'e_base:2,3,4 e_quality:1,2,3,4 e_procedures:2 e_quality:5 e_base:5 e_decide:1,2 e_procedures:1,3 e_apply:1,4,7,8 e_base:1 e_apply:5,2,3,6'],
+    ['الغش والخطأ وتصحيح القيود', 'ch6', 27, 'f_def:1,2,3 f_models:1,2,3 f_response:3,1,2 f_errors:1,2,3 f_correct:1,2,3,4 f_cases:1,2,3,4,5,6 f_recap:1,2,3,4 f_drill1:1,2,3,4 f_drill2:1,2,3,4 f_drill3:1,2,3,4 f_drill4:1,2,3,4'],
+    ['معايير المراجعة EAS وISA وGAAS', 'ch4', 25, 's_compare:1,2,3 s_eas:1,2,3 s_isa:1,2 s_why:1,2 s_frame:1,2,3 s_num:1,2,3,4 s_vsisa:1,2,3 s_gaas:1,2,3,4 s_eas:4,5 s_isa:3,4,5 s_compare:4,5,6 s_why:3,4,5 s_num:5,6,7,8 s_sum:1,2,3,4 s_cases:1,2,3,4,5,6'],
+    ['Assertions والأهداف والرأي والتقرير', 'ch712', 18, 'a_assert:3,4,5 a_opinion:3,1,2 a_objectives:2,3,1 a_opinion:4 a_report:1,2,3 a_assert:2,1 a_case:1,2']] },
 };
 // what surrounds the topics: [after which topic, minutes] of the breaks, written questions, minutes for mistakes, for the timed trial, for a full exam and for the last sheet
 export const FRAME = { 2: { rest: [[2, 5]], essays: 1, fix: 8, mini: 0, exam: 0, sheet: 12 }, 3: { rest: [[1, 5], [2, 5]], essays: 2, fix: 10, mini: 10, exam: 0, sheet: 12 }, 4: { rest: [[1, 5], [2, 10]], essays: 3, fix: 12, mini: 15, exam: 0, sheet: 14 }, 6: { rest: [[1, 10], [2, 15], [9, 5]], essays: 4, fix: 15, mini: 21, exam: 0, sheet: 16 }, 8: { rest: [[1, 10], [2, 20], [3, 10], [9, 10]], essays: 4, fix: 20, mini: 0, exam: 60, sheet: 17 }, 10: { rest: [[1, 15], [2, 30], [3, 15], [9, 10], [10, 5]], essays: 5, fix: 25, mini: 0, exam: 60, sheet: 21 } };   // 9: after the written questions, 10: after the exam
