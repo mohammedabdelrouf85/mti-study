@@ -160,3 +160,10 @@ body{margin:0;background:#17382f}html.light body{background:#fffef8}
 .app .muvol{display:flex;align-items:center;gap:12px;padding:0 6px 6px;font-size:14px;font-weight:500}.app .muvol input{flex:1;height:36px;accent-color:var(--pri)}.app .onpop .cred{font-size:12px;line-height:1.5;padding:10px 8px 2px;text-align:left}.app .cred a{color:inherit;text-decoration:underline}
 .app .mubad{pointer-events:auto;font-size:13px;background:var(--card);border:1px solid var(--red);border-radius:10px;padding:6px 12px}
 @media (max-width:820px){.app .mubox{left:14px;right:auto}.app .mufab{width:44px;height:44px}}
+/* the easy explanations, their survey, and the line of the analysis page */
+.app .easy ol{margin:0;padding-inline-start:24px;display:grid;gap:8px}.app .easy .note{margin:0}.app .easy pre.code{font-size:13.5px;padding:14px}
+.app .vote{gap:12px;border-top:1px solid var(--line);padding-top:16px}.app .faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.app .faces button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:14px;border:2px solid var(--line);font-weight:600}.app .faces button span{font-size:34px;line-height:1.25}.app .faces button[aria-pressed=true]{border-color:var(--pri);background:var(--soft)}
+@media (prefers-reduced-motion:no-preference){.app .faces button span{transition:transform .18s}.app .faces button[aria-pressed=true] span{transform:scale(1.18)}}
+.app .line-box svg:focus-visible{outline:2px solid var(--pri);outline-offset:4px;border-radius:8px}
+.app .mycard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}.app .mycard img{display:block;width:clamp(120px,30vw,168px);height:auto;aspect-ratio:9/16;border-radius:12px;background:var(--soft)}
