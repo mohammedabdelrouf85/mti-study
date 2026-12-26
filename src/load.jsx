@@ -26,7 +26,7 @@ export class Safe extends Component {
   render() {
     if (!this.state.bad) return this.props.children;
     const box = <section className="card col" role="alert" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>{this.state.bad.file ? 'الصفحة مانزلتش' : 'حصلت مشكلة في الصفحة دي'}</h2><p>نقطك وإجاباتك محفوظة. حدّث الصفحة وكمّل من مكانك.</p><button className="btn" onClick={() => location.reload()}>حدّث الصفحة</button></section>;
-    return this.props.whole ? <div className={`app ${document.documentElement.classList.contains('light') ? 'light' : ''}`} style={{ display: 'grid', placeItems: 'center', padding: 16 }}>{box}</div> : box;
+    return this.props.whole ? <div className={`app look moon ${document.documentElement.classList.contains("light") ? "light" : ""}`} style={{ display: 'grid', placeItems: 'center', padding: 16 }}>{box}</div> : box;
   }
 }
 

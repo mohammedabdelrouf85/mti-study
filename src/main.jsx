@@ -113,12 +113,12 @@ function App() {
   useEffect(() => { if (!id) return; return idle(() => { const s = SUBJECTS.find(s => examAt(s[1]) > Date.now() && me?.subs[s[4]]); if (s) warm(s[4], me.subs[s[4]].version); later.all(me?.admin); }); }, [id]);
   const cls = `app ${theme === 'light' ? 'light' : ''}`, skin = look === 'def' ? cls : `${cls} look ${look}`;
 
-  if (user === undefined) return <div className={cls} />;
-  if (!user) return <div className={cls}><Auth onNew={x => { fresh.current = x; }} /></div>;
-  if (need) return <div className={cls}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={() => { fresh.current = true; load(); }} /></div>;
-  if (!me) return <div className={cls} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
+  if (user === undefined) return <div className={skin} />;
+  if (!user) return <div className={skin}><Auth onNew={x => { fresh.current = x; }} /></div>;
+  if (need) return <div className={skin}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={() => { fresh.current = true; load(); }} /></div>;
+  if (!me) return <div className={skin} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
 
-  if (me.name === 'no') return <div className={cls}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
+  if (me.name === 'no') return <div className={skin}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
   const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook: l => reveal(() => flushSync(() => setLook(l))), theme, setTheme: t => reveal(() => flushSync(() => setTheme(t))), noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
   const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'lessons', 'night', 'duels', 'duel']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story']], ['account', 'حسابي', 'user', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];

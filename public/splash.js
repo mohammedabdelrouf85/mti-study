@@ -5,17 +5,17 @@
   if (window.top !== window.self) return;
   var TOTAL = 2750, LEAVE = 850, WAIT = 15000, start = performance.now(), root = document.documentElement;
   var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  // the student's look, kept by src/looks.jsx for each account. Nobody signed in: the blackboard, like the sign-in page
+  // the student's look, kept by src/looks.jsx for each account. No choice yet or nobody signed in: the moon, like the site (FIRST in looks.jsx)
   var user = ''; try { user = JSON.parse(get('dof3a')).user.id; } catch (e) { /* signed out */ }
   var light = get('theme') === 'light', rtl = get('lang') !== 'en', look = user && get('look:' + user);
 
   // background, cover, edge of the cover, sign on the cover, paper, its lines, ink, pen. Dark, then light
   var LOOKS = {
-    def: [['#0f201d', '#1d4a41', '#8b5e3a', '#f6d860', '#f7f5ea', '#c3d2ea', '#1f3fa8', '#f6d860'], ['#ffffff', '#1f3fa8', '#17224d', '#ffffff', '#fffef8', '#c3d2ea', '#1f3fa8', '#b9271b']],
-    pitch: [['#10161d', 'repeating-linear-gradient(90deg,#17562c 0 16px,#1f7039 16px 32px)', '#ffffff', '#ffffff', '#f3f8f1', '#bcd6c2', '#17562c', '#ffe04a'], ['#ffffff', 'repeating-linear-gradient(90deg,#1b6434 0 16px,#26824a 16px 32px)', '#14261b', '#ffffff', '#fbfdf9', '#bcd6c2', '#14509e', '#e0a800']],
+    def: [['#17382f', '#1d4a41', '#8b5e3a', '#f6d860', '#f7f5ea', '#c3d2ea', '#1f3fa8', '#f6d860'], ['#fffef8', '#1f3fa8', '#17224d', '#ffffff', '#fffef8', '#c3d2ea', '#1f3fa8', '#b9271b']],
+    pitch: [['#18582e', 'repeating-linear-gradient(90deg,#17562c 0 16px,#1f7039 16px 32px)', '#ffffff', '#ffffff', '#f3f8f1', '#bcd6c2', '#17562c', '#ffe04a'], ['#94d585', 'repeating-linear-gradient(90deg,#1b6434 0 16px,#26824a 16px 32px)', '#14261b', '#ffffff', '#fbfdf9', '#bcd6c2', '#14509e', '#e0a800']],
     arcade: [['#08090d', 'linear-gradient(#ffffff12 50%,transparent 0) 0 0/100% 6px,#2a1d74', '#3fe5d0', '#ffe14d', '#e9ebff', '#b3b9e6', '#5a3fd6', '#ff4f9a'], ['#dedbd0', 'linear-gradient(#0f380f14 50%,transparent 0) 0 0/100% 6px,#a5bd2c', '#4a4860', '#0f380f', '#f3f0e6', '#c3c9a0', '#0f380f', '#a8123c']],
-    race: [['#191919', 'linear-gradient(115deg,transparent 0 58%,#ff7a1f 58% 68%,transparent 68% 72%,#8fd0ec 72% 75%,transparent 75%),#123c56', '#f6f4f0', '#ffffff', '#f6f4f0', '#c5d3da', '#123c56', '#ff8a35'], ['#ffffff', 'linear-gradient(115deg,transparent 0 58%,#ff7a1f 58% 68%,transparent 68% 72%,#12344a 72% 75%,transparent 75%),#a6d8ee', '#10222e', '#10222e', '#fbfdfe', '#c0dbe6', '#10222e', '#b4430a']],
-    ward: [['#26161d', 'radial-gradient(circle at 12% 110%,#a34a6c 0,transparent 60%),#6d2d48', '#ffb3c6', '#ffd3a1', '#fff4f3', '#efc9d0', '#8a2c50', '#ffa3ba'], ['#fff8f7', 'radial-gradient(circle at 12% 110%,#ffe9d9 0,transparent 60%),#f5b3c1', '#ab2f5a', '#9b2450', '#ffffff', '#f3cfd6', '#9b2450', '#ab2f5a']],
+    race: [['#232427', 'linear-gradient(115deg,transparent 0 58%,#ff7a1f 58% 68%,transparent 68% 72%,#8fd0ec 72% 75%,transparent 75%),#123c56', '#f6f4f0', '#ffffff', '#f6f4f0', '#c5d3da', '#123c56', '#ff8a35'], ['#cfd6da', 'linear-gradient(115deg,transparent 0 58%,#ff7a1f 58% 68%,transparent 68% 72%,#12344a 72% 75%,transparent 75%),#a6d8ee', '#10222e', '#10222e', '#fbfdfe', '#c0dbe6', '#10222e', '#b4430a']],
+    ward: [['#331a26', 'radial-gradient(circle at 12% 110%,#a34a6c 0,transparent 60%),#6d2d48', '#ffb3c6', '#ffd3a1', '#fff4f3', '#efc9d0', '#8a2c50', '#ffa3ba'], ['#ffeef0', 'radial-gradient(circle at 12% 110%,#ffe9d9 0,transparent 60%),#f5b3c1', '#ab2f5a', '#9b2450', '#ffffff', '#f3cfd6', '#9b2450', '#ab2f5a']],
     bow: [['#251d3c', 'repeating-linear-gradient(90deg,#8d78c840 0 12px,transparent 12px 24px),repeating-linear-gradient(#8d78c840 0 12px,transparent 12px 24px),#4d3c80', '#ffb6cf', '#ffc0d6', '#fbf7ff', '#d8caf3', '#5a3d9c', '#ffb6cf'], ['#faf7ff', 'repeating-linear-gradient(90deg,#b9a3e366 0 12px,transparent 12px 24px),repeating-linear-gradient(#b9a3e366 0 12px,transparent 12px 24px),#e3d7f9', '#6b46b5', '#96285a', '#ffffff', '#dccff5', '#6b46b5', '#d2588c']],
     moon: [['#13163d', 'radial-gradient(circle,#ffe291 1.2px,transparent 1.7px) 0 0/34px 30px,linear-gradient(#1f2360,#3d4597)', '#ffe291', '#ffe291', '#fffaf0', '#cfd3f0', '#333a85', '#ffe291'], ['#fff9f3', 'radial-gradient(circle,#ffffff 1.2px,transparent 1.7px) 0 0/34px 30px,linear-gradient(#b7a6e8,#ffc49e)', '#443d99', '#352e80', '#fffdfa', '#ecd2c0', '#443d99', '#e0795a']]
   };
@@ -28,7 +28,7 @@
     bow: '<path d="M30 32C20 16 8 14 8 20v24c0 6 12 4 22-12zM34 32c10-16 22-18 22-12v24c0 6-12 4-22-12z" fill="currentColor"/><path d="M28 36l-8 18M36 36l8 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="6.500" fill="currentColor"/>',
     moon: '<path d="M42 50A22 22 0 1 1 36 11a18 18 0 1 0 14 31 22 22 0 0 1-8 8z" fill="currentColor"/><path d="M47 16l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor"/>'
   };
-  if (!Object.prototype.hasOwnProperty.call(LOOKS, look || '')) look = 'def';
+  if (!Object.prototype.hasOwnProperty.call(LOOKS, look || '')) look = 'moon';
   var c = LOOKS[look][light ? 1 : 0], names = ['bg', 'cover', 'edge', 'sign', 'paper', 'rule', 'ink', 'pen'];
 
   // four lines of handwriting, and the pen that follows them. The page is 100 wide and 136 high
