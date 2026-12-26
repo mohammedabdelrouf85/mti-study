@@ -1,3 +1,4 @@
+import { I3 } from './fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useOpen } from './bar.jsx';
 import { Icon } from './ui.jsx';
@@ -53,7 +54,7 @@ export function Music() {
       {TRACKS.map(([k, n, d], i) => <button key={k} dir="ltr" lang="en" style={{ '--i': i }} onClick={() => pick(k)} aria-pressed={k === id}><span className="mk">{k === id && live && want ? <Bars /> : <Icon n="play" s={18} />}</span><span className="nm"><span>{n}</span><small>{d}</small></span></button>)}
       <p className="mut cred" dir="ltr" lang="en">The first five are by <a href="https://incompetech.com" target="_blank" rel="noopener noreferrer">Kevin MacLeod (incompetech.com)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, volume adjusted.</p>
     </div>
-    <button ref={btn} className="mufab" onClick={() => set(!open)} aria-expanded={open} aria-controls="mupop" aria-label={live && want ? `الموسيقى شغالة: ${track[1]}` : 'موسيقى المذاكرة'}><span className="ic"><Icon n="music" s={20} /><Bars /><Icon n="x" s={20} /></span></button>
+    <button ref={btn} className="mufab" onClick={() => set(!open)} aria-expanded={open} aria-controls="mupop" aria-label={live && want ? `الموسيقى شغالة: ${track[1]}` : 'موسيقى المذاكرة'}><span className="ic"><I3 n="music" /><Bars /><Icon n="x" s={20} /></span></button>
     {bad && <p className="mubad" role="alert">الموسيقى مش بتشتغل. اتأكد من النت.</p>}
   </div>;
 }

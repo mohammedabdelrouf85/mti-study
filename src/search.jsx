@@ -1,3 +1,4 @@
+import { I3 } from './fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
 import { EN } from './lang.js';
@@ -20,7 +21,7 @@ function Example({ app }) {
   useEffect(() => { const t = setInterval(() => !document.hidden && setI(n => n + 1), 3500); return () => clearInterval(t); }, []);
   const x = list[i % list.length]; return <span className="eg" aria-hidden="true"><span>{'مثلًا:'}</span><bdi key={x}>{x}</bdi></span>;
 }
-export const TopSearch = ({ app }) => <div className="findwrap"><button className="find" onClick={app.search} aria-label="بحث"><Icon n="search" /><Example app={app} /></button></div>;
+export const TopSearch = ({ app }) => <div className="findwrap"><button className="find" onClick={app.search} aria-label="بحث"><I3 n="search" /><Example app={app} /></button></div>;
 export const SearchBar = ({ app }) => <button className="findbar" onClick={app.search}><Icon n="search" s={22} /><span className="say1">دوّر على أي حاجة</span><Example app={app} /></button>;
 
 // The server finds, and it looks at what is shown before answering only. Results open in the same pages, so points work as always.

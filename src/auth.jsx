@@ -1,3 +1,4 @@
+import { Scene } from './fx.jsx';
 import { useEffect, useState } from 'react';
 import { EN } from './lang.js';
 import { login, register, googleOn, google, finish, rename, setGender } from './api.js';
@@ -47,11 +48,7 @@ export default function Auth({ onNew }) {
   return <div className="auth" style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
     <div className="board authart" style={{ flex: '1 1 440px', borderRadius: 0, padding: 48, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
       <div><div className="row sp"><div className="en" style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.3 }}>MTI-Study</div><Lang className="btn gh" style={{ color: 'inherit', borderColor: 'var(--hline)', minHeight: 44 }} /></div><p className="mut">موقع عامله طالب للدفعة، ومش تابع رسميًا للجامعة.</p></div>
-      <svg className="chalkart" viewBox="0 0 460 260" role="img" aria-label="رسم طباشير لجدول طلاب ومواد" style={{ width: '100%', maxWidth: 560, alignSelf: 'center' }} fill="none" stroke="#f4f2e8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M22 32c40-3 92-1 126 0 1 30 0 72-1 104-40 2-86 0-126 0 1-34 0-70 1-104z M22 62c44 2 84-1 126 0" /><path d="M312 34c42-2 88 0 126-1 1 34-1 68 0 103-42 1-84-1-126 1 0-36 1-70 0-103z M312 63c42 1 86-1 126 0" />
-        <path d="M230 52l54 34-54 34-54-34z M148 86h28 M284 86h28" stroke="#f6d860" /><path d="M168 176c40-2 84 0 124-1 1 22 0 46 1 68-42 1-84-1-126 0 1-22 0-44 1-67z M230 120v55" />
-        <g fill="#f4f2e8" stroke="none" fontFamily="Caveat, cursive" fontSize="23" textAnchor="middle" style={{ direction: 'ltr' }}><text x="85" y="54">Student</text><text x="85" y="90">student_id</text><text x="85" y="118">gpa</text><text x="375" y="55">Course</text><text x="375" y="91">course_id</text><text x="375" y="118">credits</text><text x="230" y="93" fill="#f6d860">takes</text><text x="230" y="204">grade</text><text x="230" y="230">A+</text></g><path d="M34 97h102 M324 98h102" strokeWidth="1.5" />
-      </svg>
+      <Scene />
       <div className="col" style={{ gap: 8 }}><h1 className="ruq" style={{ fontSize: 'clamp(28px,5vw,42px)' }}>ذاكر مع دفعتك، وادخل الفاينل وانت جاهز</h1><p style={{ fontSize: 17 }}>لطلاب سنة تالتة MTI. كل مواد الفاينل بترتيب الامتحانات، ومن غير فلوس.</p></div>
     </div>
     <div style={{ flex: '1 1 400px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 20px' }}>
@@ -62,7 +59,7 @@ export default function Auth({ onNew }) {
         <label className="col" style={{ gap: 6 }}><span>الباسورد</span><input type="password" name="password" autoComplete={reg ? 'new-password' : 'current-password'} placeholder="8 حروف أو أكتر" value={f.password} onChange={put('password')} /></label>
         {reg && <><Phone v={f.phone} put={put('phone')} /><Who v={f.gender} set={g => { setF({ ...f, gender: g }); setErr(''); }} /></>}
         {err && <p className="err" role="alert">{err}</p>}
-        <button className="btn" disabled={busy}>{busy ? 'ثواني...' : reg ? 'اعمل الحساب' : 'ادخل'}</button>
+        <button className="btn" disabled={busy}>{busy ? 'ثواني...' : reg ? 'ابدأ دلوقتي' : 'ادخل'}</button>
         {!reg && <button type="button" onClick={() => { setErr(''); setForgot(true); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>نسيت الباسورد؟</button>}
         <p className="mut">{reg ? 'احفظ الباسورد كويس. أول ما تدخل هتعمل كود يرجّعك لو نسيته.' : 'بياناتك وتقدمك محفوظين على حسابك، على الموبايل واللابتوب.'}</p>
         <p className="mut"><a href={`https://mohammedabdelrouf85.github.io/mti-study/privacy${EN ? '-en' : ''}.html`} target="_blank" rel="noreferrer">خصوصيتك وبياناتك</a></p>

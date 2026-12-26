@@ -8,7 +8,7 @@ const csp = url => ({ name: 'csp', apply: 'build', transformIndexHtml: () => [{ 
 // the one-file copy has no files beside it, so its icon and its opening screen go inside the page
 const icon = { name: 'icon', transformIndexHtml: h => h.replace(/<script src="[^"]*splash\.js"><\/script>/, () => `<script>${readFileSync('public/splash.js', 'utf8')}</script>`).replace(/<link rel="(icon|apple-touch-icon|manifest)"[^>]*>\n/g, '').replace('<title>', `<link rel="icon" href="data:image/svg+xml;base64,${readFileSync('public/icon.svg', 'base64')}"><title>`) };
 // the first files are asked for together with the page, not one after the other, and the rest are kept on the device by sw.js
-const HEAVY = /\/(en|art|story|stats)-[^/]*\.js$/;   // kept when they are used, not before
+const HEAVY = /\/(en|art|story|stats|scene3d)-[^/]*\.js$/;   // kept when they are used, not before
 const fast = url => ({ name: 'fast', apply: 'build', enforce: 'post',
   transformIndexHtml: { order: 'post', handler: (_, { bundle }) => {
     const all = Object.values(bundle), main = all.find(c => c.type === 'chunk' && c.facadeModuleId?.endsWith('/src/main.jsx')); if (!main) return;

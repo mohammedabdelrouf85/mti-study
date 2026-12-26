@@ -1,3 +1,4 @@
+import { I3 } from './fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { EN, setLang } from './lang.js';
 import { Dot } from './pages.jsx';
@@ -17,7 +18,7 @@ export function useOpen() {
 // the menu under the student's own letter, in the bar of a laptop. On a phone the same things are in the account page
 export function Me({ app }) {
   const { me, theme, setTheme } = app, { on, set, box, btn } = useOpen(), run = f => () => { set(false); f(); };
-  return <div className="mine mebox" ref={box}><button ref={btn} className="mebtn" onClick={() => set(!on)} aria-expanded={on} aria-label="قايمة حسابي"><Avatar u={me.username} s={36} /><Icon n="down" s={16} /></button>
+  return <div className="mine mebox" ref={box}><button ref={btn} className="mebtn" onClick={() => set(!on)} aria-expanded={on} aria-label="قايمة حسابي"><I3 n="user" /><Icon n="down" s={16} /></button>
     {on && <div className="memenu pop"><div className="mehead"><strong className="en">{me.username}</strong><span className="mut">{num(me.total)} نقطة</span></div>
       <button onClick={run(() => app.see(''))}><Icon n="user" />بروفايلي</button>
       <button onClick={run(() => app.setModal('look'))}><Icon n="brush" />ثيم الموقع</button>
@@ -37,6 +38,6 @@ export function Online({ app }) {
       <h2><Dot on />أونلاين <span className="en">{people.online}</span></h2>{here.map(Person)}{more > 0 && <p className="mut">{`و${more} كمان`}</p>}
       {gone.length > 0 && <><h2 className="past"><Dot />أوفلاين {people.list.length < SENT && <span className="en">{gone.length}</span>}</h2>{gone.map((p, i) => Person(p, here.length + i))}</>}
     </div>
-    <button ref={btn} className="onfab" onClick={() => set(!on)} aria-expanded={on} aria-controls="onpop" aria-label={`مين أونلاين: ${people.online}`}><span className="ic"><Icon n="duo" s={24} /><Icon n="x" s={24} /></span><b className="en">{people.online}</b><span className="live" /></button>
+    <button ref={btn} className="onfab" onClick={() => set(!on)} aria-expanded={on} aria-controls="onpop" aria-label={`مين أونلاين: ${people.online}`}><span className="ic"><I3 n="people" /><Icon n="x" s={24} /></span><b className="en">{people.online}</b><span className="live" /></button>
   </div>;
 }
