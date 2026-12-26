@@ -12,6 +12,8 @@ import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
 import { SearchBar } from './search.jsx';
 import { Inbox, Ratings } from './support.jsx';
+import { EasyCard } from './easy.jsx';
+import { Notes } from './notes.jsx';
 import { EN, setLang } from './lang.js';
 import { up, Icon, Wait, Avatar, Meter, Seg, num, pts, ago, dur, FAIL } from './ui.jsx';
 
@@ -73,6 +75,7 @@ export function Subject({ app }) {
     <Ready key={app.sub} app={app} />
     <Plan key={app.plan ? 'on' : 'off'} app={app} days={exam ? Math.max(1, Math.floor((at(exam) - Date.now()) / 864e5)) : 0} />
     {(me.admin || data.lessons?.open) && <button className="card row cover" onClick={() => go('lessons')} style={{ gap: 16, width: '100%' }}><span style={{ color: 'var(--pri)' }}><Icon n="book" s={30} /></span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>شرح المادة</strong><span className="mut">السلايد نفسه، وترجمته، والشرح في نقط</span></span>{!data.lessons?.open && <span className="chip"><Icon n="lock" s={16} />للأدمن بس</span>}</button>}
+    <EasyCard app={app} />
     <SearchBar app={app} />
     <h2>أو ادخل على حاجة معينة</h2>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(230px,100%),1fr))', gap: 14 }}>{kinds.map(([ic, n, c, d, p, f, to]) => <button key={n} className={`card col ${to ? 'cover' : ''}`} disabled={!to} onClick={() => to === 'duels' ? app.dare() : go(to)} style={{ gap: 10 }}><span className="row sp" style={{ width: '100%', color: 'var(--pri)' }}><Icon n={ic} s={30} />{to ? <strong style={{ fontSize: 26, lineHeight: 1.2, color: 'var(--ink)' }}>{c === '10' ? '20 ث' : String(c)[0] === 'x' ? c.slice(1) : num(c)}</strong> : <span className="chip" style={{ color: 'var(--ink)' }}>قريب</span>}</span><strong style={{ fontSize: 18, fontWeight: 600 }}>{n}</strong><span className="mut" style={{ flex: 1 }}>{d}</span>{to && <>{p !== null && <Meter p={p} />}<span className="mut">{f}</span></>}</button>)}</div>
@@ -129,6 +132,7 @@ export function Admin({ app }) {
   const save = () => app.act(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })); a.download = `backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, setBusy);
   return <><div className="row sp wrap"><h1>داشبورد الأدمن</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
     <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></div>)}</div>
+    <Notes />
     <Inbox app={app} />
     {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
     {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}

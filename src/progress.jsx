@@ -23,11 +23,10 @@ export function Progress({ app }) {
   if (!v) return <>{head}<Wait bad={bad} /></>;
   return <>{head}{bad && <p className="err" role="alert">{bad} الأرقام دي من الساعة {clock(v.now)}.</p>}
     <div className="spans">{SPANS.map(([id, name]) => <button key={id} className="card span" aria-pressed={k === id} onClick={() => setK(id)}><span className="mut">{name}</span><strong>{num(v[id].pts)}</strong><span>{v[id].pts > 2 && v[id].pts < 11 ? 'نقط' : 'نقطة'}</span><span className="mut">{dur(v[id].study)} مذاكرة</span></button>)}</div>
-    <StoryCard app={app} />
-    <Window key={k} v={v} k={k} /></>;
+    <Window v={v} k={k} card={<StoryCard app={app} />} /></>;
 }
 
-function Window({ v, k }) {
+function Window({ v, k, card }) {
   const w = v[k], [, name, before] = SPANS.find(s => s[0] === k), whole = k === 'day', since = new Date(v.since), late = since > new Date(w.from), old = whole || since <= new Date(w.prev.from);   // old: the window before was counted in full too
   const than = (now, then, f = num) => { const d = now - then; return `${before}: ${f(then)}${d && !whole ? ` (${d > 0 ? 'زدت' : 'قلّيت'} ${f(Math.abs(d))})` : ''}`; }, prev = (key, f) => old ? than(w[key], w.prev[key], f) : null;
   const right = w.answers - w.wrong, done = [[w.exams, ['امتحان', 'امتحانين', 'امتحانات', 'امتحان']], [w.essays, ['مقالي', 'مقالي', 'مقالي', 'مقالي']], [w.games, ['لعبة', 'لعبتين', 'ألعاب', 'لعبة']]].filter(x => x[0]).map(([n, l]) => n === 2 && l[0] === 'مقالي' ? '2 مقالي' : some(n, ...l));
@@ -40,7 +39,8 @@ function Window({ v, k }) {
       <div className="facts">{boxes.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 'clamp(21px,5.6vw,28px)', lineHeight: 1.35, display: 'block' }}>{b}</strong>{c && <div className="mut">{c}</div>}</div>)}</div>
       {done.length > 0 && <p>خلصت كمان: {done.join('، و')}.</p>}
       {late && <p className="note">{whole ? `تقسيم الوقت بالساعة، والأسئلة والكروت على المواد، بدأ يتحسب الساعة ${clock(since)}. باقي أرقام النهارده كاملة من أول اليوم.` : `الوقت والأسئلة والكروت بدأوا يتحسبوا بالساعة يوم ${day(since)} الساعة ${clock(since)}، فاللي عملته قبلها مش داخل هنا. النقط كاملة.`}</p>}</section>
-    <Chart w={w} now={v.now} />
+    {card}
+    <Chart key={k} w={w} now={v.now} />
     <div className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(320px,100%),1fr))' }}>
       <section className="card"><h2>كل مادة لوحدها</h2>{subs.map(([en, x, id]) => <div key={id} className="line"><div className="row sp wrap" style={{ gap: '2px 12px', paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><span>{dur(x.secs)}</span></div><Meter p={pct(x.secs, most)} /><p className="mut" style={{ paddingTop: 6 }}>{[pts(x.pts), x.answers && `${questions(x.answers)} (${pct(x.answers - x.wrong, x.answers)}% صح)`, x.cards && cards(x.cards)].filter(Boolean).join('، ')}</p></div>)}{!subs.length && <p className="mut" style={{ paddingTop: 10 }}>ماذاكرتش أي مادة في المدة دي.</p>}</section>
       <section className="card"><h2>النقط جت منين</h2>{w.kinds.map(x => <div key={x.k} className="row line sp"><span>{FROM[x.k] || x.k}{!['time', 'streak', 'rank'].includes(x.k) && x.n > 1 && <span className="mut"> ({some(x.n, 'مرة', 'مرتين', 'مرات', 'مرة')})</span>}</span><strong className="en">{num(x.pts)}</strong></div>)}{!w.kinds.length && <p className="mut" style={{ paddingTop: 10 }}>مفيش نقط في المدة دي.</p>}</section></div></>;

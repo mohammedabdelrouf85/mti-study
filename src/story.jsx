@@ -1,17 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './ui.jsx';
 
 // The achievement card for stories. It is drawn on this device from the student's own numbers and goes nowhere unless the student shares it.
 const FIRST = { ward: 'ward', bow: 'bow', moon: 'moon' };
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), PHONE = IOS || /Android/.test(navigator.userAgent);
+const EVERY = 5 * 60000, hour = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(t);
+let last = null;   // the picture that was drawn, kept while the site is open
+// under the last hour: the card itself, drawn again from the newest numbers every five minutes
 export function StoryCard({ app }) {
-  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>كارت إنجازك للاستوري</h2><p className="mut">صورة بأرقامك الحقيقية، بخمس أشكال، جاهزة للمشاركة.</p></div><button className="btn" onClick={() => app.go('story')}><Icon n="share" />اعمل الكارت</button></section>;
+  const { me, look, flush, refresh } = app, k = FIRST[look] || 'board', [pic, setPic] = useState(last), [turn, setTurn] = useState(0), now = useRef(me); now.current = me;
+  useEffect(() => { const i = setInterval(() => !document.hidden && setTurn(t => t + 1), EVERY); return () => clearInterval(i); }, []);
+  useEffect(() => {
+    let on = true;
+    (async () => {
+      await flush(); await refresh(); await new Promise(r => setTimeout(r, 60)); if (!on) return;   // the new numbers reach the page first
+      const lib = await import('./story.js'), d = lib.facts(now.current, { name: true, rank: true }); if (!d) return;
+      const file = await lib.drawCard(k, d); if (!on) return;
+      if (last) URL.revokeObjectURL(last.url); last = { id: now.current.id, url: URL.createObjectURL(file), at: Date.now() }; setPic(last);
+    })().catch(() => { /* the last picture stays */ });
+    return () => { on = false; };
+  }, [turn, k]);
+  const mine = pic?.id === me.id && pic;
+  return <section className={`card ${mine ? 'mycard' : 'row sp wrap'}`}>{mine && <button onClick={() => app.go('story')} aria-label="افتح الكارت"><img src={mine.url} alt="" width="1080" height="1920" /></button>}<div className="col" style={{ flex: '1 1 240px', gap: 10, alignItems: 'flex-start' }}><h2>كارت إنجازك</h2><p className="mut">{mine ? `اتحدث الساعة ${hour(mine.at)}، وبيتحدث لوحده كل 5 دقايق.` : 'صورة بأرقامك الحقيقية، بخمس أشكال، جاهزة للمشاركة.'}</p><button className="btn" onClick={() => app.go('story')}><Icon n="share" />شاركه</button></div></section>;
 }
 
 export function Story({ app }) {
   const { me, look, flush, refresh, go } = app, [lib, setLib] = useState(null), [ready, setReady] = useState(false), [bad, setBad] = useState(''), [k, setK] = useState(FIRST[look] || 'board'), [name, setName] = useState(true), [rank, setRank] = useState(true), [pics, setPics] = useState({}), [said, setSaid] = useState('');
   const load = () => { setBad(''); import('./story.js').then(setLib).catch(() => setBad('الأشكال ماحملتش. اتأكد من النت.')); };
-  useEffect(() => { load(); flush().then(refresh).catch(() => {}).finally(() => setReady(true)); }, []);
+  useEffect(() => { load(); flush().then(refresh).catch(() => {}).finally(() => setReady(true)); const i = setInterval(() => !document.hidden && flush().then(refresh).catch(() => {}), EVERY); return () => clearInterval(i); }, []);
   const d = lib && ready ? lib.facts(me, { name, rank }) : null, key = JSON.stringify(d);
   useEffect(() => {   // the chosen look first. All are ready before the tap, because the share menu opens only right after one
     if (!d) return; let on = true; const urls = [];
