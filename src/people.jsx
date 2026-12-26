@@ -3,6 +3,7 @@ import { rpc } from './api.js';
 import { Icon, Avatar, Seg, Meter, num, pts, ago, dur, failText, Wait } from './ui.jsx';
 import { SUBJECTS, Dot, DOING } from './pages.jsx';
 import { stamp } from './stamp.js';
+import { One } from './totals.jsx';
 
 // The students of the admin page: who is online now, and every account filtered and sorted. Nothing new is asked of
 // the server: the list is the one of the admin page, the time on the site is admin_times, the deleted accounts are admin_notes.
@@ -43,14 +44,14 @@ export function Online({ app, v, ...x }) {
 }
 
 const VIEWS = [['recent', 'داخلين قريب'], ['today', 'دخلوا النهارده'], ['new', 'أحدث حسابات'], ['time', 'أكتر وقت'], ['points', 'أكتر نقط'], ['away', 'غايبين من يوم'], ['none', 'ماذاكروش لسه'], ['gone', 'اتمسحوا'], ['all', 'كل الحسابات'], ['admin', 'الأدمنز']];
-const NOTE = { recent: 'الطلاب بالترتيب من اللي ظهر آخر واحد.', today: 'كل اللي ظهر من أول اليوم.', new: 'من أحدث تسجيل للأقدم.', time: 'من اللي قعد أكتر للأقل.', points: 'من الأعلى نقط للأقل.', away: 'طلاب ماظهروش بقالهم 24 ساعة أو أكتر.', none: 'سجّلوا وماحسبلهمش أي وقت مذاكرة.', gone: 'كل طالب مسح حسابه بنفسه، واللي اتحفظ عنه قبل المسح.', all: 'كل الحسابات بالأبجدية.', admin: 'حسابات الأدمن.' };
+const NOTE = { recent: 'الطلاب بالترتيب من اللي ظهر آخر واحد.', today: 'كل اللي ظهر من أول اليوم.', new: 'من أحدث تسجيل للأقدم.', time: 'من اللي قعد أكتر للأقل.', points: 'من الأعلى نقط للأقل.', away: 'طلاب ماظهروش بقالهم 24 ساعة أو أكتر.', none: 'سجّلوا وماحسبلهمش أي وقت مذاكرة.', gone: 'بيانات مذاكرتهم محفوظة كلها. دوس على أي حساب تشوف تفاصيله. اللي اتمسحوا قبل ليلة 27 ديسمبر محفوظ عنهم الاسم والمجموع بس.', all: 'كل الحسابات بالأبجدية.', admin: 'حسابات الأدمن.' };
 
 export function People({ v, view, setView, ...x }) {
   const [f, setF] = useState(''), [dev, setDev] = useState(''), [g, setG] = useState(''), [sub, setSub] = useState(''), [seen, setSeen] = useState('seen'), [span, setSpan] = useState('all'), [kind, setKind] = useState('site'), [pt, setPt] = useState('total');
   const [times, setTimes] = useState(null), [gone, setGone] = useState(null), [bad, setBad] = useState('');
   const load = () => {
-    if (view === 'time') rpc('admin_times', { p_days: span === 'all' ? null : +span, p_admins: true }).then(l => { setTimes({ span, by: Object.fromEntries(l.map(t => [t.u, t])) }); setBad(''); }).catch(e => setBad(failText(e)));
-    if (view === 'gone') rpc('admin_notes').then(n => { setGone(n.gone); setBad(''); }).catch(e => setBad(failText(e)));
+    if (view === 'time') rpc('admin_times', { p_days: span === 'all' ? null : +span, p_admins: true }).then(l => { setTimes({ span, by: Object.fromEntries(l.filter(t => !t.gone).map(t => [t.u, t])) }); setBad(''); }).catch(e => setBad(failText(e)));
+    if (view === 'gone') Promise.all([rpc('admin_notes'), rpc('admin_people', { p_span: 'all', p_admins: true })]).then(([n, l]) => { setGone(n.gone.map(g => ({ ...g, more: g.kept && l.find(p => p.gone && p.u === g.u && p.created_at === g.from) }))); setBad(''); }).catch(e => setBad(failText(e)));
   };
   useEffect(() => { setBad(''); load(); const i = setInterval(() => !document.hidden && load(), 30000); return () => clearInterval(i); }, [view, span]);
 
@@ -81,7 +82,7 @@ export function People({ v, view, setView, ...x }) {
     {view === 'points' && <Seg v={pt} set={setPt} items={[['total', 'كل النقط'], ['today', 'نقط النهارده']]} />}
     {view === 'time' && !sub && <div className="row wrap"><div style={{ flex: '1 1 260px' }}><Seg v={span} set={setSpan} items={[['1', 'النهارده'], ['7', '7 أيام'], ['all', 'من الأول']]} /></div><div style={{ flex: '1 1 220px' }}><Seg v={kind} set={setKind} items={[['site', 'على الموقع'], ['study', 'مذاكرة']]} /></div></div>}
     <p className="mut">{view === 'time' && sub ? 'وقت المذاكرة في المادة من أول يوم، من الأكتر للأقل.' : NOTE[view]} {view !== 'gone' && <strong>{count(rows.length)}</strong>}</p>
-    {view === 'gone' ? (!gone ? <Wait bad={bad} again={load} n={2} /> : goneRows.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{goneRows.map(g => <li key={g.u + g.at} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ fontWeight: 600 }}>{g.u}</strong><span className="mut">اتمسح {stamp(g.at)}</span></div><p className="mut">{g.u === 'loader_tmp' ? 'حساب مؤقت اتعمل عشان تحميل محتوى مادة Audit واتمسح بعدها، مش طالب.' : g.total === null ? 'اتمسح قبل ما نبدأ نسجل تفاصيل الحسابات، فمعروف اسمه وميعاده بس.' : <>سجّل {stamp(g.from)}. كان معاه {pts(g.total)}، وذاكر {dur(g.study)}، وقعد على الموقع {dur(g.site)}.</>}</p></li>)}</ul> : <p className="mut">محدش مسح حسابه.</p>)
+    {view === 'gone' ? (!gone ? <Wait bad={bad} again={load} n={2} /> : goneRows.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{goneRows.map((g, i) => g.more ? <One key={g.u + g.at} x={g.more} i={i} k="all" by="study" /> : <li key={g.u + g.at} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ fontWeight: 600 }}>{g.u}</strong><span className="mut">اتمسح {stamp(g.at)}</span></div><p className="mut">{g.u === 'loader_tmp' ? 'حساب مؤقت اتعمل عشان تحميل محتوى مادة Audit واتمسح بعدها، مش طالب.' : g.total === null ? 'اتمسح قبل ما نبدأ نسجل تفاصيل الحسابات، فمعروف اسمه وميعاده بس.' : <>سجّل {stamp(g.from)}. كان معاه {pts(g.total)}، وذاكر {dur(g.study)}، وقعد على الموقع {dur(g.site)}.</>}</p></li>)}</ul> : <p className="mut">محدش مسح حسابه.</p>)
       : view === 'time' && !sub && !t ? <Wait bad={bad} again={load} n={3} />
       : <Rows key={[view, q, dev, g, sub, pt, span, kind].join()} rows={rows} row={row} none="مفيش حد هنا." {...x} />}</section>;
 }
