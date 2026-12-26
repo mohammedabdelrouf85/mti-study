@@ -11,11 +11,12 @@ const { Client } = require('pg'), assert = require('assert');
   await no('anon easy_list', as(null, 'easy_list', ['db1'], 'anon'), /permission denied/); await no('anon easy_rate', as(null, 'easy_rate', ['db1_nf1', 'explain', 3], 'anon'), /permission denied/);
   const c = await open(); await c.query('set role authenticated'); await no('tables', c.query('select * from app.easy_votes'), /permission denied/); await c.end();
   await a.query("insert into app.easy values ('db1_nf1', '{\"ar\":[\"x\",[],\"y\"]}') on conflict (part) do nothing");
-  // from 8 wrong answers by 3 students, and never before
+  // a number only from 8 wrong answers by 3 students, and never before
   const qs = (await a.query("select unnest(qs[1:4]) q from app.parts where id='db1_nf1'")).rows.map(r => r.q), miss = (x, q, n) => a.query('insert into app.attempts(user_id,q_id,first_ok,last_ok,asks,misses) values($1,$2,false,false,$3,$4) on conflict (user_id,q_id) do update set asks=$3, misses=$4', [x, q, n + 1, n]);
   const nf1 = async x => (await as(x, 'easy_list', ['db1'])).find(p => p.id === 'db1_nf1');
-  await miss(u, qs[0], 5); await miss(v, qs[0], 5); assert(!await nf1(u), 'two students are shown'); await miss(w, qs[1], 1);
+  await miss(u, qs[0], 5); await miss(v, qs[0], 5); assert.equal((await nf1(u)).pct, null, 'a number from two students is shown'); await miss(w, qs[1], 1);
   let r = await nf1(u); assert(r && r.mine === 5 && r.pct === Math.round(1100 / 14), JSON.stringify(r)); assert((await nf1(w)).mine === 1); assert(!/ziad|hana|nour/.test(JSON.stringify(r)), 'a name in the list'); assert((await as(u, 'easy_list', ['fin'])).length === 0);
+  await a.query("insert into app.easy values ('db1_nf2', '{\"o\":1,\"ar\":[\"x\",[],\"y\"]}') on conflict (part) do nothing"); const all = await as(u, 'easy_list', ['db1']), nf2 = all.find(p => p.id === 'db1_nf2'); assert(nf2 && nf2.pct === null && nf2.mine === 0 && all[0].id === 'db1_nf1', 'a topic with few answers shows no number and comes after');
   for (const bad of [['db1_nf1', 'other', 3], ['db1_nf1', 'explain', 4], ['db1_nf1', 'explain', null], ['nothing', 'explain', 3]]) await no('vote ' + bad, as(u, 'easy_rate', bad), /bad_vote/);
   await as(u, 'easy_rate', ['db1_nf1', 'explain', 1]); await as(u, 'easy_rate', ['db1_nf1', 'explain', 3]); await as(v, 'easy_rate', ['db1_nf1', 'explain', 2]); await as(v, 'easy_rate', ['db1_nf1', 'questions', 1]);
   assert.deepEqual((await nf1(u)).votes, { explain: 3 }); assert.deepEqual((await nf1(w)).votes, {});
