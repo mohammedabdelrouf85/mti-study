@@ -191,7 +191,7 @@ export default {
   '. كان معاه': '. Had',
   '، وذاكر': ', studied for',
   '، وقعد على الموقع': ', and was on the site for',
-  'كل حساب هنا صاحبه هو اللي مسحه بنفسه، من صفحة حسابي.': 'Every account here was deleted by its own owner, from the account page.',
+  'حسابات الطلاب هنا، كل واحد مسح حسابه بنفسه من صفحة حسابي.': 'Student accounts here were each deleted by their own owner, from the account page.', 'حساب مؤقت اتعمل عشان تحميل محتوى مادة Audit واتمسح بعدها، مش طالب.': 'A temporary account made to load the Audit content, then deleted. Not a student.',
   'محدش مسح حسابه.': 'Nobody has deleted an account.',
   'اللي دخلوا': 'Who came',
   'الوقت على الموقع': 'Time on the site',
