@@ -10,17 +10,18 @@ const studied = u => Object.values(u.study).reduce((a, b) => a + b, 0);
 const sinceMidnight = () => { const [h, m, s] = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Cairo' }).format(new Date()).split(':').map(Number); return h * 3600 + m * 60 + s; };
 const wa = p => /^0\d{10}$/.test(p) ? `https://wa.me/2${p}` : '';
 const device = d => d === 'phone' ? 'موبايل' : d === 'laptop' ? 'لابتوب' : '-';
+const sex = u => u.g === 'm' ? 'ولد' : u.g === 'f' ? 'بنت' : 'ماختارش';
 const count = (n) => n === 1 ? 'طالب واحد' : n === 2 ? 'طالبين' : `${num(n)} ${n < 11 && n > 0 ? 'طلاب' : 'طالب'}`;
 const link = { minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 };
 
 // one student: a line that opens to everything the site knows about the account
 function Person({ u, at, medal, value, note, time, message, judge, busy }) {
   const [open, setOpen] = useState(false), subs = SUBJECTS.filter(s => u.study[s[4]] > 0), max = Math.max(1, ...subs.map(s => u.study[s[4]]));
-  const facts = [['واتساب', <span className="en">{u.phone}</span>], ['الجهاز', device(u.device)], ['آخر دخول', stamp(u.last_in)], ['آخر خروج', stamp(u.last_out)], ['سجّل يوم', stamp(u.created_at)], ['كل النقط', num(u.total)], ['نقط النهارده', num(u.today)], ['مذاكرة النهارده', dur(u.secs_today)], ['كل المذاكرة', dur(studied(u))], ...(time ? [['وقت على الموقع', dur(time.site)]] : [])];
+  const facts = [['واتساب', <span className="en">{u.phone}</span>], ['النوع', sex(u)], ['الجهاز', device(u.device)], ['آخر دخول', stamp(u.last_in)], ['آخر خروج', stamp(u.last_out)], ['سجّل يوم', stamp(u.created_at)], ['كل النقط', num(u.total)], ['نقط النهارده', num(u.today)], ['مذاكرة النهارده', dur(u.secs_today)], ['كل المذاكرة', dur(studied(u))], ...(time ? [['وقت على الموقع', dur(time.site)]] : [])];
   return <li className="line"><button onClick={() => setOpen(o => !o)} aria-expanded={open} className="row" style={{ width: '100%', gap: 12, minHeight: 52, textAlign: 'start' }}>
       {at > 0 && <strong style={{ width: 28, flex: 'none', textAlign: 'center', fontSize: medal && at < 4 ? 22 : 15 }}>{medal && at < 4 ? ['🥇', '🥈', '🥉'][at - 1] : <span className="mut">{at}</span>}</strong>}
       <span style={{ position: 'relative', flex: 'none' }}><Avatar u={u.u} s={40} />{u.ago < 120 && <span style={{ position: 'absolute', bottom: -2, insetInlineEnd: -2, border: '2px solid var(--card)', borderRadius: '50%', display: 'flex' }}><Dot on /></span>}</span>
-      <span style={{ flex: 1, minWidth: 0 }}><span className="row wrap" style={{ gap: 6 }}><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u.u}</strong>{u.role === 'admin' && <span className="chip">أدمن</span>}{Date.now() - Date.parse(u.created_at) < 86400000 && <span className="chip">جديد</span>}{u.name === 'wait' && u.role !== 'admin' && <span className="chip">مستني</span>}{u.name === 'no' && <span className="chip">مرفوض</span>}</span><span className="mut" style={{ display: 'block', fontSize: 14 }}>{note}</span></span>
+      <span style={{ flex: 1, minWidth: 0 }}><span className="row wrap" style={{ gap: 6 }}><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u.u}</strong>{u.g && <span className="chip">{sex(u)}</span>}{u.role === 'admin' && <span className="chip">أدمن</span>}{Date.now() - Date.parse(u.created_at) < 86400000 && <span className="chip">جديد</span>}{u.name === 'wait' && u.role !== 'admin' && <span className="chip">مستني</span>}{u.name === 'no' && <span className="chip">مرفوض</span>}</span><span className="mut" style={{ display: 'block', fontSize: 14 }}>{note}</span></span>
       <strong style={{ flex: 'none', fontWeight: 600, textAlign: 'end', maxWidth: '46%', fontSize: 15 }}>{value}</strong></button>
     {open && <div className="col" style={{ gap: 14, padding: '12px 0 4px' }}>
       <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(140px,45%),1fr))', gap: 12, margin: 0 }}>{facts.map(([a, b]) => <div key={a}><dt className="mut" style={{ fontSize: 13 }}>{a}</dt><dd style={{ margin: 0, fontWeight: 600 }}>{b}</dd></div>)}</dl>
@@ -34,8 +35,9 @@ function Rows({ rows, row, none, ...x }) {
 }
 
 export function Online({ app, v, ...x }) {
-  const doing = Object.fromEntries(app.people.list.map(p => [p.u, p.doing])), on = v.list.filter(u => u.ago < 120), rows = on.filter(u => u.role !== 'admin'), admins = on.length - rows.length, phones = rows.filter(u => u.device === 'phone').length;
+  const doing = Object.fromEntries(app.people.list.map(p => [p.u, p.doing])), on = v.list.filter(u => u.ago < 120), rows = on.filter(u => u.role !== 'admin'), admins = on.length - rows.length, phones = rows.filter(u => u.device === 'phone').length, of = g => num(rows.filter(u => (u.g || '') === g).length);
   return <section className="card col"><div className="row sp wrap"><h2 className="row" style={{ gap: 10 }}><Dot on />أونلاين دلوقتي</h2><strong style={{ fontSize: 34, lineHeight: 1.2, color: 'var(--ok)' }}>{num(rows.length)}</strong></div>
+    <p>ولاد <strong>{of('m')}</strong>، بنات <strong>{of('f')}</strong>، ماختاروش <strong>{of('')}</strong></p>
     <p className="mut">موبايل {num(phones)}، لابتوب {num(rows.length - phones)}. بيتحدث لوحده كل 30 ثانية.{admins > 0 && ` ومعاهم ${num(admins)} أدمن.`}</p>
     <Rows rows={rows} none="مفيش طلاب أونلاين دلوقتي." row={u => ({ value: DOING[doing[u.u]] || 'على الموقع', note: `${device(u.device)}، دخل ${stamp(u.last_in)}` })} {...x} /></section>;
 }
@@ -44,7 +46,7 @@ const VIEWS = [['recent', 'داخلين قريب'], ['today', 'دخلوا الن
 const NOTE = { recent: 'الطلاب بالترتيب من اللي ظهر آخر واحد.', today: 'كل اللي ظهر من أول اليوم.', new: 'من أحدث تسجيل للأقدم.', time: 'من اللي قعد أكتر للأقل.', points: 'من الأعلى نقط للأقل.', away: 'طلاب ماظهروش بقالهم 24 ساعة أو أكتر.', none: 'سجّلوا وماحسبلهمش أي وقت مذاكرة.', gone: 'كل طالب مسح حسابه بنفسه، واللي اتحفظ عنه قبل المسح.', all: 'كل الحسابات بالأبجدية.', admin: 'حسابات الأدمن.' };
 
 export function People({ v, view, setView, ...x }) {
-  const [f, setF] = useState(''), [dev, setDev] = useState(''), [sub, setSub] = useState(''), [seen, setSeen] = useState('seen'), [span, setSpan] = useState('all'), [kind, setKind] = useState('site'), [pt, setPt] = useState('total');
+  const [f, setF] = useState(''), [dev, setDev] = useState(''), [g, setG] = useState(''), [sub, setSub] = useState(''), [seen, setSeen] = useState('seen'), [span, setSpan] = useState('all'), [kind, setKind] = useState('site'), [pt, setPt] = useState('total');
   const [times, setTimes] = useState(null), [gone, setGone] = useState(null), [bad, setBad] = useState('');
   const load = () => {
     if (view === 'time') rpc('admin_times', { p_days: span === 'all' ? null : +span, p_admins: true }).then(l => { setTimes({ span, by: Object.fromEntries(l.map(t => [t.u, t])) }); setBad(''); }).catch(e => setBad(failText(e)));
@@ -54,7 +56,7 @@ export function People({ v, view, setView, ...x }) {
 
   const students = v.list.filter(u => u.role !== 'admin'), now = sinceMidnight(), q = f.trim().toLowerCase();
   const test = { today: u => u.ago <= now, away: u => u.ago >= 86400, none: u => !studied(u) };
-  const passes = u => (!q || u.u.includes(q) || u.phone.includes(q)) && (!dev || u.device === dev) && (!sub || u.study[sub] > 0);
+  const passes = u => (!q || u.u.includes(q) || u.phone.includes(q)) && (!dev || u.device === dev) && (!g || (u.g || 'none') === g) && (!sub || u.study[sub] > 0);
   const t = times?.span === span ? times.by : null, at = u => Date.parse(u.last_in || 0) || 0;
   const spent = u => sub ? u.study[sub] || 0 : t?.[u.u]?.[kind] || 0;
   const order = { recent: seen === 'in' ? (a, b) => at(b) - at(a) : (a, b) => a.ago - b.ago, today: (a, b) => a.ago - b.ago, new: (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at), time: (a, b) => spent(b) - spent(a), points: (a, b) => b[pt] - a[pt], away: (a, b) => a.ago - b.ago, none: (a, b) => a.ago - b.ago, all: (a, b) => a.u.localeCompare(b.u), admin: (a, b) => a.ago - b.ago };
@@ -74,12 +76,12 @@ export function People({ v, view, setView, ...x }) {
 
   return <section className="card col" style={{ gap: 14 }}><div className="row sp wrap"><h2>اليوزرز</h2><input type="search" placeholder="دوّر بالاسم أو الرقم" aria-label="دوّر بالاسم أو الرقم" value={f} onChange={e => setF(e.target.value)} style={{ flex: '0 1 300px' }} /></div>
     <div className="row wrap" style={{ gap: 8 }} role="group" aria-label="فلتر اليوزرز">{VIEWS.map(([k, name]) => <button key={k} className="tag" aria-pressed={view === k} onClick={() => setView(k)}>{name}{n(k) !== null && <span style={{ opacity: .75 }}> {num(n(k))}</span>}</button>)}</div>
-    {view !== 'gone' && <div className="row wrap"><select value={dev} onChange={e => setDev(e.target.value)} aria-label="الجهاز" style={{ flex: '1 1 150px' }}><option value="">كل الأجهزة</option><option value="phone">موبايل</option><option value="laptop">لابتوب</option></select><select value={sub} onChange={e => setSub(e.target.value)} aria-label="المادة" style={{ flex: '2 1 200px' }}><option value="">كل المواد</option>{SUBJECTS.map(s => <option key={s[4]} value={s[4]}>{s[0]}</option>)}</select></div>}
+    {view !== 'gone' && <div className="row wrap"><select value={dev} onChange={e => setDev(e.target.value)} aria-label="الجهاز" style={{ flex: '1 1 150px' }}><option value="">كل الأجهزة</option><option value="phone">موبايل</option><option value="laptop">لابتوب</option></select><select value={g} onChange={e => setG(e.target.value)} aria-label="النوع" style={{ flex: '1 1 150px' }}><option value="">ولاد وبنات</option><option value="m">ولاد</option><option value="f">بنات</option><option value="none">ماختاروش</option></select><select value={sub} onChange={e => setSub(e.target.value)} aria-label="المادة" style={{ flex: '2 1 200px' }}><option value="">كل المواد</option>{SUBJECTS.map(s => <option key={s[4]} value={s[4]}>{s[0]}</option>)}</select></div>}
     {view === 'recent' && <Seg v={seen} set={setSeen} items={[['seen', 'آخر ظهور'], ['in', 'آخر تسجيل دخول']]} />}
     {view === 'points' && <Seg v={pt} set={setPt} items={[['total', 'كل النقط'], ['today', 'نقط النهارده']]} />}
     {view === 'time' && !sub && <div className="row wrap"><div style={{ flex: '1 1 260px' }}><Seg v={span} set={setSpan} items={[['1', 'النهارده'], ['7', '7 أيام'], ['all', 'من الأول']]} /></div><div style={{ flex: '1 1 220px' }}><Seg v={kind} set={setKind} items={[['site', 'على الموقع'], ['study', 'مذاكرة']]} /></div></div>}
     <p className="mut">{view === 'time' && sub ? 'وقت المذاكرة في المادة من أول يوم، من الأكتر للأقل.' : NOTE[view]} {view !== 'gone' && <strong>{count(rows.length)}</strong>}</p>
     {view === 'gone' ? (!gone ? <Wait bad={bad} again={load} n={2} /> : goneRows.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{goneRows.map(g => <li key={g.u + g.at} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ fontWeight: 600 }}>{g.u}</strong><span className="mut">اتمسح {stamp(g.at)}</span></div><p className="mut">{g.u === 'loader_tmp' ? 'حساب مؤقت اتعمل عشان تحميل محتوى مادة Audit واتمسح بعدها، مش طالب.' : g.total === null ? 'اتمسح قبل ما نبدأ نسجل تفاصيل الحسابات، فمعروف اسمه وميعاده بس.' : <>سجّل {stamp(g.from)}. كان معاه {pts(g.total)}، وذاكر {dur(g.study)}، وقعد على الموقع {dur(g.site)}.</>}</p></li>)}</ul> : <p className="mut">محدش مسح حسابه.</p>)
       : view === 'time' && !sub && !t ? <Wait bad={bad} again={load} n={3} />
-      : <Rows key={[view, q, dev, sub, pt, span, kind].join()} rows={rows} row={row} none="مفيش حد هنا." {...x} />}</section>;
+      : <Rows key={[view, q, dev, g, sub, pt, span, kind].join()} rows={rows} row={row} none="مفيش حد هنا." {...x} />}</section>;
 }
