@@ -3,37 +3,35 @@ import { rpc } from './api.js';
 import { Wait, Icon, Html, Meter, Seg, num, dur, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { SUBJECTS } from './pages.jsx';
+import { Totals, Everyone } from './totals.jsx';
 import { Line } from './chart.jsx';
 import { NEWS, BORN, LIVE, DAY1 } from './news.js';
 import { RATES } from './easy.jsx';
 
 // The analysis page. The server refuses it to anyone who is not an admin.
-const pct = (a, b) => b ? Math.round(100 * a / b) : 0, times = n => `${num(n)} ${n > 2 && n < 11 ? 'مرات' : 'مرة'}`, people = n => n === 1 ? 'طالب واحد' : n === 2 ? 'طالبين' : `${num(n)} ${n < 11 && n > 0 ? 'طلاب' : 'طالب'}`;
-const subject = k => SUBJECTS.find(s => s[4] === k)?.[0] || k, date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+export const pct = (a, b) => b ? Math.round(100 * a / b) : 0, times = n => `${num(n)} ${n > 2 && n < 11 ? 'مرات' : 'مرة'}`;
+export const people = n => n === 1 ? 'طالب واحد' : n === 2 ? 'طالبين' : `${num(n)} ${n < 11 && n > 0 ? 'طلاب' : 'طالب'}`;
+const subject = k => SUBJECTS.find(s => s[4] === k)?.[0] || k;
+export const date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
 const Pick = ({ label, v, set, items }) => <select aria-label={label} value={v} onChange={e => set(e.target.value)}>{items.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>;
-const Boxes = ({ list }) => <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(140px,45%),1fr))', gap: 20 }}>{list.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 'clamp(21px,5.6vw,28px)', lineHeight: 1.35, whiteSpace: 'nowrap', display: 'block' }}>{b}</strong>{c && <div className="mut">{c}</div>}</div>)}</div>;
+export const Boxes = ({ list }) => <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(140px,45%),1fr))', gap: 20 }}>{list.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 'clamp(21px,5.6vw,28px)', lineHeight: 1.35, whiteSpace: 'nowrap', display: 'block' }}>{b}</strong>{c && <div className="mut">{c}</div>}</div>)}</div>;
 // asks the server again when the choices change
-function useAsk(f, args) {
+export function useAsk(f, args) {
   const [v, setV] = useState(null), [bad, setBad] = useState(''), key = JSON.stringify(args);
   useEffect(() => { let on = true; setV(null); setBad(''); rpc(f, args).then(x => on && setV(x)).catch(e => on && setBad(failText(e))); return () => { on = false; }; }, [f, key]);
   return [v, v ? null : <Wait bad={bad} />];
 }
 
 export function Stats() {
-  const [tab, setTab] = useState('days'), [admins, setAdmins] = useState(false);
+  const [tab, setTab] = useState('sums'), [admins, setAdmins] = useState(false);
   return <><div className="row sp wrap"><h1>تحليل الموقع</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg v={tab} set={setTab} items={[['days', 'كل يوم'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه']]} /></div>
+    <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg v={tab} set={setTab} items={[['sums', 'الإجماليات'], ['people', 'كل طالب'], ['days', 'كل يوم'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه']]} /></div>
       <label className="row" style={{ gap: 8, minHeight: 44, cursor: 'var(--cur-on, pointer)' }}><input type="checkbox" checked={admins} onChange={e => setAdmins(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--pri)' }} />احسب الأدمن معاهم</label></div>
-    {tab === 'days' ? <Days admins={admins} /> : tab === 'times' ? <Times admins={admins} /> : <Wrong admins={admins} />}</>;
+    {tab === 'sums' ? <Totals admins={admins} /> : tab === 'people' ? <Everyone admins={admins} /> : tab === 'days' ? <Days admins={admins} /> : tab === 'times' ? <Times admins={admins} /> : <Wrong admins={admins} />}</>;
 }
 
 const KIND = [['users', 'اللي دخلوا'], ['peak', 'أونلاين مع بعض'], ['secs', 'الوقت على الموقع'], ['study', 'وقت المذاكرة'], ['answers', 'أسئلة اتحلت'], ['wrong', 'إجابات غلط'], ['new', 'حسابات جديدة']];
 const clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t));
-// how many boys and girls have an account
-function Genders({ admins }) {
-  const [v, wait] = useAsk('admin_genders', { p_admins: admins }); if (!v) return wait;
-  const said = v.m + v.f; return <Boxes list={[['ولاد', num(v.m), said ? `${pct(v.m, said)}% من اللي اختاروا` : ''], ['بنات', num(v.f), said ? `${100 - pct(v.m, said)}% من اللي اختاروا` : ''], ['لسه مااختاروش', num(v.none), `من ${num(said + v.none)} حساب`]]} />;
-}
 const SPANS = [['1', 'آخر يوم'], ['7', '7 أيام'], ['90', '3 شهور'], ['365', 'سنة']], cairo = (t, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'Africa/Cairo' }).format(new Date(t));
 const dayOf = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), hourOf = t => Math.floor(new Date(t) / 36e5);
 // the line: day by day, or hour by hour for the last day. The triangles under it are the updates that went live then
@@ -63,7 +61,6 @@ function Days({ admins }) {
     <div className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(340px,100%),1fr))' }}>
       <section className="card col"><h2>بيذاكروا الساعة كام</h2><p className="mut">كل ساعة وعدد اللي جمعوا نقط فيها، في المدة كلها.</p><div style={{ direction: 'ltr' }}><Bars h={110} top={hourly} list={v.hours.map((x, h) => [h, x, `${h}:00: ${x}`, true])} /><div style={{ display: 'flex', borderTop: '1px solid var(--line)', paddingTop: 6 }} aria-hidden="true">{['12 ص', '6 ص', '12 م', '6 م'].map(x => <span key={x} className="mut" style={{ flex: 1, direction: 'rtl', textAlign: 'left', fontSize: 12 }}>{x}</span>)}</div></div></section>
       <section className="card col"><h2>وقت كل مادة</h2>{subs.length ? <div>{subs.map(s => { const x = v.subjects[s[4]]; return <div key={s[4]} className="line"><div className="row sp wrap" style={{ gap: '2px 12px', paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{s[0]}</strong><span className="mut">{dur(x.secs)}، {people(x.users)}</span></div><Meter p={pct(x.secs, most)} /></div>; })}</div> : <p className="mut">لسه محدش ذاكر في المدة دي.</p>}</section></div>
-    <Genders admins={admins} />
     <About /></>;
 }
 
