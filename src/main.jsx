@@ -8,7 +8,7 @@ import { later, Safe, Lost, idle } from './load.jsx';
 import { reveal, watch } from './motion.js';
 import Auth, { Finish, Rename } from './auth.jsx';
 import { Flash, Quiz, Mcq, TrueFalse, Again, Weak, Game } from './study.jsx';
-import { Essays } from './essay.jsx';
+import { Essays, TableEssays } from './essay.jsx';
 import { Lessons } from './lessons.jsx';
 import { Bell } from './notify.jsx';
 import { Me, Online } from './bar.jsx';
@@ -27,7 +27,7 @@ import { SUBJECTS, at as examAt, Home, Subject, Board, Account, Admin, Modal } f
 const Exams = later(() => import('./exams.jsx'), 'Exams'), Stats = later(() => import('./stats.jsx'), 'Stats', 1), Profile = later(() => import('./profile.jsx'), 'Profile'), Progress = later(() => import('./progress.jsx'), 'Progress'), Duels = later(() => import('./duel.jsx'), 'Duels'), Duel = later(() => import('./duel.jsx'), 'Duel'), Story = later(() => import('./story.jsx'), 'Story'), Easy = later(() => import('./easy.jsx'), 'Easy');
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
 const PIC3 = { home: 'home', board: 'cup', progress: 'chart', account: 'user', stats: 'list', admin: 'shield' };
-const STUDY = ['subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'lessons', 'night', 'duel', 'easy'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', weak: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, part: Part, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, weak: Weak, game: Game, exams: Exams, essay: Essays, lessons: Lessons, night: Night, duels: Duels, duel: Duel, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress, story: Story, easy: Easy };
+const STUDY = ['subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duel', 'easy'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', weak: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', tables: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, part: Part, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, weak: Weak, game: Game, exams: Exams, essay: Essays, tables: TableEssays, lessons: Lessons, night: Night, duels: Duels, duel: Duel, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress, story: Story, easy: Easy };
 const BY = ['part', 'lessons', 'flash', 'mcq', 'tf'];   // pages that can be opened again on something else
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
@@ -121,7 +121,7 @@ function App() {
   if (me.name === 'no') return <div className={skin}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
   const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook: l => reveal(() => flushSync(() => setLook(l))), theme, setTheme: t => reveal(() => flushSync(() => setTheme(t))), noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'lessons', 'night', 'duels', 'duel', 'easy']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story']], ['account', 'حسابي', 'user', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duels', 'duel', 'easy']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story']], ['account', 'حسابي', 'user', ['account', 'support']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <Reports.Provider value={reports}><Look.Provider value={look}><div className={skin}><div className="cq">
     <header className="top"><div className="barin">
       <button onClick={() => go('home')} className="en logo">MTI-Study</button>

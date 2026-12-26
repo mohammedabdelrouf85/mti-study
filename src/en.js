@@ -223,4 +223,6 @@ export default {
   'افتح الكارت': 'Open the card',
   'اتحدث الساعة {0}، وبيتحدث لوحده كل 5 دقايق.': 'Updated at {0}. It updates by itself every 5 minutes.',
   'شاركه': 'Share it',
+  // the tables page (essay.jsx)
+  'تيبلز': 'Tables', 'قدامك الجدول وانت تكتب أوامر SQL': 'You get the table, you write the SQL', 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.': 'You get the table. Write the SQL commands on paper, photograph it, and it is marked out of 10.',
 };

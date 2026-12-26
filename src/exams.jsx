@@ -38,7 +38,7 @@ export function Exams({ app }) {
   </>;
 }
 
-const Written = ({ w, i, data, exam }) => <div className="card col" style={{ gap: 12 }}><div className="row sp"><strong>مقالي {i + 1}</strong>{w.secs && <span className="chip"><Icon n="clock" s={15} />وقته {long(w.secs)}</span>}<Flag k="written" id={`${exam}:${i}`} /></div><Html className="q" lang="en" h={fmt(w.q[0], 1)} /><Html lang="ar" h={fmt(w.q[1])} />{w.db && <Tables t={data.extra.tables?.[w.db]} />}
+const Written = ({ w, i, data, exam }) => <div className="card col" style={{ gap: 12 }}><div className="row sp"><strong>مقالي {i + 1}</strong>{w.secs && <span className="chip"><Icon n="clock" s={15} />وقته {long(w.secs)}</span>}<Flag k="written" id={`${exam}:${i}`} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(w.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(w.q[1])} />{w.db && <Tables t={data.extra.tables?.[w.db]} />}
   {(w.s || w.a) && <details><summary>الإجابة النموذجية</summary>{w.s ? <pre className="code" style={{ marginTop: 10 }}>{w.s}</pre> : <div className="col" style={{ paddingTop: 10 }}><Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(w.a[0], 1)} /><Html lang="ar" h={body(w.a[1])} /></div>}</details>}</div>;
 
 const useClock = until => { const [now, setNow] = useState(Date.now()); useEffect(() => { const i = setInterval(() => setNow(v => tick(until, v)), 250); return () => clearInterval(i); }, []); return Math.max(0, (until - now) / 1000); };
