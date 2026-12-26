@@ -2,7 +2,8 @@
 // Local Postgres only: it deletes every account. Usage: PGHOST=.. PGPORT=.. PGDATABASE=.. node test_totals.cjs
 const { Client } = require('pg'), assert = require('assert');
 (async () => {
-  const open = async () => { const c = new Client({ user: 'postgres' }); await c.connect(); return c; }, a = await open(); await a.query('delete from auth.users'); await a.query('delete from app.deletions');
+  const open = async () => { const c = new Client({ user: 'postgres' }); await c.connect(); return c; }, a = await open(); await a.query('delete from auth.users'); await a.query("do $$ declare t text; begin for t in select relname from pg_class where relnamespace='app'::regnamespace and relkind='r' and relname like 'gone%' loop execute 'truncate app.' || t; end loop; end $$");   // what was kept of deleted accounts
+  await a.query('delete from app.deletions');
   const mk = async (n, g) => { const id = (await a.query('insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id', [n + '@users.invalid', { username: n, phone: '01012345678' }])).rows[0].id; await a.query('update app.profiles set gender=$2, last_seen=now() - interval \'1 day\' where id=$1', [id, g]); return id; };
   const as = async (uid, f, x = [], role = 'authenticated') => { const c = await open(); try { await c.query('set role ' + role); await c.query("select set_config('request.jwt.claim.sub',$1,false)", [uid || '']); return (await c.query(`select public.${f}(${x.map((_, i) => '$' + (i + 1))}) v`, x)).rows[0].v; } finally { await c.end(); } };
   const no = async (n, p, re) => { let e; try { await p; } catch (x) { e = x; } assert(e && re.test(e.message), `${n}: ${e?.message}`); console.log('blocked:', n); };
@@ -20,7 +21,7 @@ const { Client } = require('pg'), assert = require('assert');
   for (const k of Object.keys(days)) assert.equal(P(k), given.filter(([n]) => day(n) >= sum(k).d0 && day(n) <= sum(k).d1).reduce((x, [, n]) => x + n, 0), k); assert.deepEqual([P('today'), P('yest'), P('week'), P('m3'), P('all')], [10, 5, 22, 172, 175]);
   assert.deepEqual(r.spans.all.kinds, { mcq: 110, card: 5, time: 7, rank: 50, essay: 3 }); assert.equal(r.spans.all.subs.db1.pts, 113); assert.deepEqual(r.spans.all.subs.isa, { pts: 5, study: 300, users: 1 });
   const d = r.spans.today; assert.deepEqual([d.users, d.study, d.site, d.answers, d.wrong, d.cards, d.new], [1, 600, 900, 10, 4, 2, 3]); assert.equal(r.spans.yest.site, 300, 'the site time has the study in it');
-  assert.deepEqual(d.top, [{ u: 'nour', pts: 10 }]); assert.equal(r.best.day.n, 100); assert.equal(r.best.one.u, 'ziad'); assert.equal(r.best.study.n, 600);
+  assert.deepEqual(d.top, [{ u: 'nour', pts: 10, gone: false }]); assert.equal(r.best.day.n, 100); assert.equal(r.best.one.u, 'ziad'); assert.equal(r.best.study.n, 600);
   assert.deepEqual(r.genders, { m: { all: 1, on: 0 }, f: { all: 1, on: 0 }, none: { all: 1, on: 0 } }); await a.query("update app.profiles set last_seen=now() where id=$1", [w]); assert.equal((await as(adm, 'admin_totals', [false])).genders.none.on, 1);
   assert.equal((await as(adm, 'admin_totals', [true])).spans.today.pts, 1009); assert.deepEqual(d.genders.f, { users: 1, pts: 10, study: 600, answers: 10, wrong: 4 });
   // every student, with the same sums

@@ -156,6 +156,6 @@ export function Modal({ app, kind }) {
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,10,.72)', display: 'flex', padding: 16, overflowY: 'auto', zIndex: 9 }} className="scrim" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" className="card col" style={{ margin: 'auto', maxWidth: 540, width: '100%', padding: '28px 26px', gap: 16 }}>
     {kind === 'look' ? <Looks app={app} close={close} />
       : kind === 'code' ? <Code app={app} close={close} hold={x => { held.current = x; }} />
-      : <><h2>تمسح حسابك نهائي؟</h2><p>هتروح نقطك وتقدمك ورقمك، ومش هينفع ترجّعهم.</p><div className="row wrap"><button className="btn" disabled={busy} onClick={() => act(() => removeAccount(me), setBusy)} style={{ background: '#b9271b', color: '#fff' }}>امسح الحساب</button><button className="btn gh" autoFocus onClick={close}>سيبه</button></div></>}
+      : <><h2>تمسح حسابك نهائي؟</h2><p>حسابك ورقمك وإيميلك والباسورد ورسايلك هيتمسحوا، ومش هتظهر لزمايلك تاني، ومش هينفع ترجّع الحساب.</p><p>بيانات مذاكرتك هتفضل محفوظة عند أدمن الموقع بس، باسم المستخدم بتاعك: وقتك، ونقطك وترتيبك، وإجاباتك، وامتحاناتك.</p><div className="row wrap"><button className="btn" disabled={busy} onClick={() => act(() => removeAccount(me), setBusy)} style={{ background: '#b9271b', color: '#fff' }}>امسح الحساب</button><button className="btn gh" autoFocus onClick={close}>سيبه</button></div></>}
   </div></div>;
 }
