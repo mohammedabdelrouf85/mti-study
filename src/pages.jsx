@@ -25,9 +25,9 @@ export const SUBJECTS = [
   ['Money and Banking', '2027-01-04', '#80531b', 'M14 30L60 8l46 22z M24 36v26 M44 36v26 M76 36v26 M96 36v26 M12 70h96', 'money'],
   ['Cost Accounting', '2027-01-10', '#743a6c', 'M36 6h48v68H36z M43 14h34v12H43z M45 38h4 M58 38h4 M71 38h4 M45 50h4 M58 50h4 M71 50h4 M45 62h4 M58 62h4 M71 62h4', 'cost'],
   ['Introduction to Computer Programming', '2027-01-12', '#34495e', 'M40 14c-14 0-6 22-18 26 12 4 4 26 18 26 M80 14c14 0 6 22 18 26-12 4-4 26-18 26 M54 58l12-36', 'prog'],
-  // Accounting. No date: the exam timetable of this major is not known yet
-  ['Fundamentals of Audit', '', '#2f6b5e', 'M26 8h50v62H26z M36 22h30 M36 34h18 M78 48m-13 0a13 13 0 1 0 26 0a13 13 0 1 0-26 0 M88 58l14 14', 'audit', 'acc']];
-export const at = d => new Date(d + 'T10:00:00+02:00'), when = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(at(d));
+  // Accounting. An afternoon exam carries its time; a date alone means 10 in the morning
+  ['Fundamentals of Audit', '2026-12-27T13:00', '#2f6b5e', 'M26 8h50v62H26z M36 22h30 M36 34h18 M78 48m-13 0a13 13 0 1 0 26 0a13 13 0 1 0-26 0 M88 58l14 14', 'audit', 'acc']];
+export const at = (d = '') => new Date((d.includes('T') ? d : d + 'T10:00') + ':00+02:00'), when = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', ...(d.includes('T') && { hour: 'numeric', minute: '2-digit' }), timeZone: 'Africa/Cairo' }).format(at(d));
 const days = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} ${n < 11 ? 'أيام' : 'يوم'}`;
 // days in a row, and what is missing for today
 export const Streak = ({ s }) => { const ok = s.secs >= s.need, left = Math.ceil((s.need - s.secs) / 60); return <>{s.n ? <>بقالك <strong>{days(s.n)}</strong> ورا بعض. </> : ''}{ok ? `تعالى بكرة تاخد ${pts(s.next)}.` : s.next ? `ذاكر ${left} ${left > 2 && left < 11 ? 'دقايق' : 'دقيقة'} كمان النهارده تاخد ${pts(s.next)}.` : `ذاكر ${left} ${left > 2 && left < 11 ? 'دقايق' : 'دقيقة'} النهارده يتحسبلك أول يوم، ومن بكرة فيه نقط زيادة.`}</>; };
