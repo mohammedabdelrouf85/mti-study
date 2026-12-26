@@ -19,7 +19,7 @@ export function Profile({ app }) {
     <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
     {!v.me && <button className="btn" onClick={() => app.dare(v.u)} style={{ alignSelf: 'flex-start' }}><Icon n="duo" />اتحداه</button>}
     {v.me && <EditName app={app} />}
-    <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${SUBJECTS.length} مواد`]]} />
+    <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${Object.keys(app.me.subs).length} مواد`]]} />
     <section className="card"><h2>{v.me ? 'نقطك في كل مادة' : 'النقط في كل مادة'}</h2>{v.me && <p className="mut">الجزء ده زمايلك بيشوفوه لما يدوسوا على اسمك.</p>}
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
