@@ -15,12 +15,12 @@ html[data-look] body{background:var(--page)}
 .app.look .cover:not(.card){border-radius:var(--r,14px)!important}
 
 /* الملعب */
-html[data-look=pitch]{--page:#10161d}html[data-look=pitch].light{--page:#fff}
-:is(.app,.sw).pitch{--bg:#10161d;--bar:#0a0f14;--card:#1a232d;--soft:#26323e;--line:#40505f;--ink:#f2f6f8;--mut:#b2c0cc;--pri:#7cbcff;--onpri:#06203c;--red:#ff9d8e;--ok:#7fe3a4;
+html[data-look=pitch]{--page:#18582e}html[data-look=pitch].light{--page:#94d585}
+:is(.app,.sw).pitch{--bg:#18582e;--bar:#0b2112;--card:#0f2a18;--soft:#1d4429;--line:#6f957c;--ink:#f2f6f8;--mut:#cbd9cf;--pri:#a5d2ff;--onpri:#06203c;--red:#ffb9ad;--ok:#8fefb2;
 --h:Lalezar;--hw:400;--hs:1.25;--hero:repeating-linear-gradient(90deg,#17562c 0 64px,#1b6233 64px 128px),#1b6233;--hink:#fff;--hi:#ffe04a;--hb:#ffe04a;--onhb:#1b2400;--hline:#a9d8b8;--hb0:0;--hsh:inset 0 0 0 10px #17562c,inset 0 0 0 13px #ffffffd9;--hr:10px;--r:10px;--br:8px;--podium:#fff;--onhink:#17302b;
 --trim:5px;--trimbg:repeating-linear-gradient(90deg,#17562c 0 40px,#2b9150 40px 80px);
 --c-db1:#a8322c;--c-isa:#1f5fa8;--c-fin:#1d6b3e;--c-money:#8a6410;--c-cost:#5b3b8c;--c-prog:#2b3947}
-:is(.app,.sw).pitch.light{--bg:#ffffff;--bar:#f0f5ef;--card:#ffffff;--soft:#e4eee3;--line:#bccdbd;--ink:#14261b;--mut:#4d6354;--pri:#14509e;--onpri:#fff;--red:#b3261e;--ok:#17683a;--hero:repeating-linear-gradient(90deg,#1b6434 0 64px,#1f7039 64px 128px),#1f7039;--hsh:inset 0 0 0 10px #1b6434,inset 0 0 0 13px #fff}
+:is(.app,.sw).pitch.light{--bg:#94d585;--bar:#f0f5ef;--card:#ffffff;--soft:#e4eee3;--line:#86a889;--ink:#14261b;--mut:#2f4637;--pri:#0f4488;--onpri:#fff;--red:#8f1a14;--ok:#0d4f29;--hero:repeating-linear-gradient(90deg,#1b6434 0 64px,#1f7039 64px 128px),#1f7039;--hsh:inset 0 0 0 10px #1b6434,inset 0 0 0 13px #fff}
 /* الأركيد */
 html[data-look=arcade]{--page:#08090d}html[data-look=arcade].light{--page:#dedbd0}
 :is(.app,.sw).arcade{--bg:#08090d;--bar:#000;--card:#14161f;--soft:#232737;--line:#434a66;--ink:#f1f3ff;--mut:#b0b7d3;--pri:#3fe5d0;--onpri:#03231f;--red:#ff8aa0;--ok:#8df08a;
@@ -31,19 +31,19 @@ html[data-look=arcade]{--page:#08090d}html[data-look=arcade].light{--page:#dedbd
 .app.arcade .btn{box-shadow:inset 0 -4px 0 #0004}.app.arcade .gh{box-shadow:none}
 .app.arcade .meter,.app.arcade .meter i{border-radius:0!important}.app.arcade .meter i{-webkit-mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 10px);mask:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 10px)}
 /* السباق */
-html[data-look=race]{--page:#191919}html[data-look=race].light{--page:#fff}
-:is(.app,.sw).race{--bg:#191919;--bar:#0e0e0e;--card:#252525;--soft:#353535;--line:#555;--ink:#f6f4f0;--mut:#c0bbb3;--pri:#ff9a4d;--onpri:#2b1200;--red:#ff93b4;--ok:#7fe0a6;
+html[data-look=race]{--page:#232427}html[data-look=race].light{--page:#cfd6da}
+:is(.app,.sw).race{--bg:#232427;--bar:#0e0e0e;--card:#17181a;--soft:#353535;--line:#555;--ink:#f6f4f0;--mut:#c0bbb3;--pri:#ff9a4d;--onpri:#2b1200;--red:#ff93b4;--ok:#7fe0a6;
 --h:'Changa';--hw:700;--hs:1.12;--hero:linear-gradient(115deg,transparent 0 37%,#ff7a1f 37% 41%,transparent 41% 43%,#8fd0ec 43% 44.5%,transparent 44.5%),#123c56;--hink:#fff;--hi:#ffb27a;--hb:#ff8a35;--onhb:#2b1200;--hline:#7fb2cc;--hr:4px 28px 4px 28px;--r:4px 16px 4px 16px;--br:3px 12px 3px 12px;--podium:#fff;--onhink:#17302b;
 --trim:12px;--trimbg:conic-gradient(#f6f4f0 25%,#111 0 50%,#f6f4f0 0 75%,#111 0) 0 0/12px 12px;
 --c-db1:#a63c10;--c-isa:#1b5f86;--c-fin:#22664c;--c-money:#7d5716;--c-cost:#7a2f55;--c-prog:#3a3f46}
-:is(.app,.sw).race.light{--bg:#fff;--bar:#eef6fa;--card:#fff;--soft:#dceef6;--line:#b3ccd8;--ink:#11222d;--mut:#48606e;--pri:#b4430a;--onpri:#fff;--red:#a80f4a;--ok:#13663f;--hero:linear-gradient(115deg,transparent 0 37%,#ff7a1f 37% 41%,transparent 41% 43%,#12344a 43% 44.5%,transparent 44.5%),#a6d8ee;--hink:#10222e;--hi:#7a2a00;--hb:#10222e;--onhb:#fff;--hline:#3d6c84;--podium:#10222e;--onhink:#fff}
+:is(.app,.sw).race.light{--bg:#cfd6da;--bar:#eef6fa;--card:#fff;--soft:#dceef6;--line:#93a9b4;--ink:#11222d;--mut:#3b515e;--pri:#963405;--onpri:#fff;--red:#980c42;--ok:#0f5434;--hero:linear-gradient(115deg,transparent 0 37%,#ff7a1f 37% 41%,transparent 41% 43%,#12344a 43% 44.5%,transparent 44.5%),#a6d8ee;--hink:#10222e;--hi:#7a2a00;--hb:#10222e;--onhb:#fff;--hline:#3d6c84;--podium:#10222e;--onhink:#fff}
 /* الورد */
-html[data-look=ward]{--page:#26161d}html[data-look=ward].light{--page:#fff8f7}
-:is(.app,.sw).ward{--bg:#26161d;--bar:#1c0f15;--card:#37222b;--soft:#4b2f3b;--line:#765061;--ink:#fdeff1;--mut:#dcbac4;--pri:#ffa3ba;--onpri:#400c1f;--red:#ffa07a;--ok:#9adfac;
+html[data-look=ward]{--page:#331a26}html[data-look=ward].light{--page:#ffeef0}
+:is(.app,.sw).ward{--bg:#331a26;--bar:#1c0f15;--card:#37222b;--soft:#4b2f3b;--line:#765061;--ink:#fdeff1;--mut:#dcbac4;--pri:#ffa3ba;--onpri:#400c1f;--red:#ffa07a;--ok:#9adfac;
 --h:'Marhey';--hw:700;--hs:1.05;--hero:radial-gradient(circle at 12% 110%,#7d3350 0,transparent 55%),#59243a;--hink:#fff1f3;--hi:#ffd3a1;--hb:#ffb3c6;--onhb:#400c1f;--hline:#c98aa0;--hr:32px;--r:20px;--br:99px;--podium:#fff;--onhink:#17302b;
 --trim:9px;--trimbg:radial-gradient(circle at 9px 0,var(--bar) 8.5px,transparent 9px) 0 0/18px 9px;
 --c-db1:#a83a5c;--c-isa:#4d6a8f;--c-fin:#4c7350;--c-money:#96603a;--c-cost:#7c4a80;--c-prog:#6a4a58}
-:is(.app,.sw).ward.light{--bg:#fff8f7;--bar:#fbdde3;--card:#fff;--soft:#fbe3e7;--line:#e6b8c2;--ink:#48202d;--mut:#7a4a59;--pri:#ab2f5a;--onpri:#fff;--red:#a63a08;--ok:#2a6844;--hero:radial-gradient(circle at 12% 110%,#ffe9d9 0,transparent 55%),#f9ccd5;--hink:#48202d;--hi:#9b2450;--hb:#ab2f5a;--onhb:#fff;--hline:#b56a80;--podium:#48202d;--onhink:#fff}
+:is(.app,.sw).ward.light{--bg:#ffeef0;--bar:#fbdde3;--card:#fff;--soft:#fbe3e7;--line:#e6b8c2;--ink:#48202d;--mut:#7a4a59;--pri:#ab2f5a;--onpri:#fff;--red:#a63a08;--ok:#2a6844;--hero:radial-gradient(circle at 12% 110%,#ffe9d9 0,transparent 55%),#f9ccd5;--hink:#48202d;--hi:#9b2450;--hb:#ab2f5a;--onhb:#fff;--hline:#b56a80;--podium:#48202d;--onhink:#fff}
 /* الفيونكة والقطة */
 html[data-look=bow]{--page:#251d3c}html[data-look=bow].light{--page:#faf7ff}
 :is(.app,.sw).bow{--bg:#251d3c;--bar:#1a142d;--card:#342a53;--soft:#46396c;--line:#6b5b9b;--ink:#f7f2ff;--mut:#cbbfec;--pri:#d3b8ff;--onpri:#2a1452;--red:#ff9f9a;--ok:#97e2b6;
