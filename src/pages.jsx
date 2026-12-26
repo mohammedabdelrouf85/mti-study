@@ -14,6 +14,8 @@ import { SearchBar } from './search.jsx';
 import { Inbox, Ratings } from './support.jsx';
 import { EasyCard } from './easy.jsx';
 import { Notes } from './notes.jsx';
+import { People, Online } from './people.jsx';
+import { stamp } from './stamp.js';
 import { EN, setLang } from './lang.js';
 import { up, Icon, Wait, Avatar, Meter, Seg, num, pts, ago, dur, FAIL } from './ui.jsx';
 
@@ -101,7 +103,7 @@ function Here({ people, see }) {
   const [open, setOpen] = useState(false), rest = people.list.length - 5;
   return <section className="card"><h2>مين هنا</h2>{people.list.slice(0, open ? undefined : 5).map(p => <button key={p.u} className="row line" onClick={() => see(p.u)} style={{ width: '100%' }}><Avatar u={p.u} /><div style={{ flex: 1 }}><strong className="en" style={{ fontWeight: 500, display: 'block', textAlign: 'right', overflowWrap: 'anywhere' }}>{p.u}</strong><div className="mut">{p.ago < 120 ? DOING[p.doing] || '' : ''}</div></div><span className="chip"><Dot on={p.ago < 120} />{ago(p.ago)}</span></button>)}{rest > 0 && <button onClick={() => setOpen(o => !o)} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>{open ? 'اقفل' : `كمان ${num(rest)}`}</button>}</section>;
 }
-const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الكويز', mcq: 'بيحل أسئلة', game: 'بيلعب الأسرع', duel: 'في تحدي', exam: 'في امتحان', essay: 'بيحل مقالي', board: 'بيبص على الترتيب', home: 'على الموقع' };
+export const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الكويز', mcq: 'بيحل أسئلة', game: 'بيلعب الأسرع', duel: 'في تحدي', exam: 'في امتحان', essay: 'بيحل مقالي', board: 'بيبص على الترتيب', home: 'على الموقع' };
 export const Dot = ({ on }) => <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: on ? 'var(--ok)' : '#8b8f9c' }} />;
 
 export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحديات', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي' };
@@ -119,30 +121,32 @@ export function Account({ app }) {
     <section className="card row sp wrap"><div><h3>حسابي</h3><p className="mut">رقم الواتساب <span className="en">{me.phone}</span>، والأدمن بس بيشوفه.</p></div><div className="row wrap">{!me.google && <button className="btn gh" onClick={() => setModal('code')}><Icon n="lock" />{app.noCode ? 'اعمل كود رجوع الباسورد' : 'كود رجوع جديد'}</button>}<button className="btn gh" onClick={out}>تسجيل الخروج</button>{!me.admin && <button className="btn gh" onClick={() => setModal('del')} style={{ color: 'var(--red)', borderColor: 'var(--red)' }}><Icon n="trash" />امسح حسابي</button>}</div></section></>;
 }
 
-const stamp = t => t ? new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t)) : '-';
+const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
 export function Admin({ app }) {
-  const [v, setV] = useState(null), [f, setF] = useState(''), [who, setWho] = useState('all'), [busy, setBusy] = useState(false), again = useRef(() => {}), [to, setTo] = useState(''), area = useRef(null);
+  const [v, setV] = useState(null), [busy, setBusy] = useState(false), again = useRef(() => {}), [to, setTo] = useState(''), area = useRef(null), [tab, setTab] = useState('home'), [view, setView] = useState('recent'), write = useRef(false);
+  useEffect(() => { if (app.want === 'inbox') setTab('home'); }, [app.want]);
+  useEffect(() => { if (tab === 'home' && write.current && area.current) { write.current = false; area.current.scrollIntoView({ behavior: 'smooth' }); } }, [tab]);
   useEffect(() => { let on = true; const load = () => rpc('admin_view').then(x => on && setV(x)).catch(() => {}); load(); again.current = load; const i = setInterval(() => !document.hidden && load(), 30000); return () => { on = false; clearInterval(i); }; }, []);
   if (!v) return <Wait />;
   const big = [['كل اليوزرز', v.users, `${v.new_today} جديد النهارده`], ['أونلاين دلوقتي', v.online, `${pct(v.online, v.users)}% من اليوزرز`], ['أوفلاين', v.users - v.online, ''], ['دخلوا النهارده', v.active_today, ''], ['مذاكرة النهارده', dur(v.secs_today), 'مجموع كل الطلاب'], ['موبايل / لابتوب', `${v.phones} / ${v.laptops}`, 'آخر جهاز استخدموه'], ['الأدمنز', v.admins, ''], ['حسابات اتمسحت', v.deleted, '']];
-  const rows = v.list.filter(u => (u.u.includes(f.trim().toLowerCase()) || u.phone.includes(f.trim())) && (who === 'all' || (who === 'admin' ? u.role === 'admin' : u.role !== 'admin' && (u.ago < 120) === (who === 'on'))));
   const wait = v.list.filter(u => u.name === 'wait' && u.role !== 'admin');
   const asks = v.list.filter(u => u.ask), left = (l, k) => app.setMe(m => ({ ...m, names: l + k }));
   const answer = (u, ok) => app.act(async () => { try { await rpc('admin_rename', { p_username: u.u, p_name: u.ask, p_ok: ok }); } finally { await again.current(); } left(wait.length, asks.length - 1); }, setBusy);
   const judge = (u, ok) => app.act(async () => { await rpc('admin_name', { p_username: u, p_ok: ok }); await again.current(); left(wait.filter(x => x.u !== u).length, asks.length); }, setBusy);
+  const message = u => { setTo(u); write.current = true; setTab('home'); };
   const save = () => app.act(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })); a.download = `backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, setBusy);
   return <><div className="row sp wrap"><h1>داشبورد الأدمن</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></div>)}</div>
+    <Seg v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`]]} />
+    {tab === 'users' && <People v={v} view={view} setView={setView} message={message} judge={judge} busy={busy} />}
+    {tab === 'online' && <Online app={app} v={v} message={message} judge={judge} busy={busy} />}
+    {tab === 'home' && <><div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => { const to = OPENS[i], Box = to ? 'button' : 'div'; return <Box key={a} {...(to && { onClick: () => { setTab(to[0]); if (to[1]) setView(to[1]); scrollTo(0, 0); }, style: { textAlign: 'start', display: 'flex', flexDirection: 'column' } })}><div className="mut" style={to && { textDecoration: 'underline', textUnderlineOffset: 5 }}>{a}</div><strong style={{ display: 'block', fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></Box>; })}</div>
     <Notes />
     <Inbox app={app} />
     {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
     {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
     <Ratings />
     <Send app={app} users={v.list} to={to} setTo={setTo} area={area} />
-    <section className="card col"><div className="row sp wrap"><h2>اليوزرز</h2><input type="search" placeholder="دوّر بالاسم أو الرقم" aria-label="دوّر بالاسم أو الرقم" value={f} onChange={e => setF(e.target.value)} style={{ flex: '0 1 300px' }} /></div>
-      <Seg v={who} set={setWho} items={[['all', 'الكل'], ['on', 'أونلاين'], ['off', 'أوفلاين'], ['admin', 'الأدمنز']]} />
-      <div style={{ overflowX: 'auto' }}><table style={{ minWidth: 1180 }}><thead><tr>{['اليوزر', 'الحالة', 'واتساب', 'الجهاز', 'آخر دخول', 'آخر خروج', 'نقط النهارده', 'كل النقط', 'مذاكرة النهارده', 'كل المذاكرة', 'سجّل يوم', 'الاسم'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map(u => <tr key={u.u}><td><div className="row" style={{ gap: 10 }}><Avatar u={u.u} s={34} /><span className="en" style={{ fontWeight: 500 }}>{u.u}</span>{u.role === 'admin' && <span className="chip">أدمن</span>}<button onClick={() => { setTo(u.u); area.current?.scrollIntoView({ behavior: 'smooth' }); }} aria-label={`ابعت رسالة لـ ${u.u}`} title="ابعتله رسالة" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="mail" s={19} /></button></div></td><td><span className="chip"><Dot on={u.ago < 120} />{ago(u.ago)}</span></td><td><span className="en">{u.phone}</span></td><td>{u.device === 'phone' ? 'موبايل' : u.device === 'laptop' ? 'لابتوب' : '-'}</td><td>{stamp(u.last_in)}</td><td>{stamp(u.last_out)}</td><td><span className="en">{num(u.today)}</span></td><td><strong className="en">{num(u.total)}</strong></td><td>{dur(u.secs_today)}</td><td title={Object.entries(u.study).map(([k, s]) => `${SUBJECTS.find(x => x[4] === k)?.[0] || k}: ${dur(s)}`).join('\n')}>{dur(Object.values(u.study).reduce((a, b) => a + b, 0))}</td><td>{stamp(u.created_at)}</td><td>{u.role === 'admin' ? '-' : u.name === 'no' ? <span className="mut">مرفوض</span> : u.name === 'wait' ? <span className="mut">مستني</span> : <button disabled={busy} onClick={() => judge(u.u, false)} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5, whiteSpace: 'nowrap' }}>ارفض الاسم</button>}</td></tr>)}</tbody></table>{!rows.length && <p className="mut" style={{ padding: 12 }}>مفيش حد هنا.</p>}</div></section>
-    <section className="card row sp wrap"><div style={{ flex: '1 1 300px' }}><h3>النسخ الاحتياطي</h3><p className="mut">بياخد نسخة كل 6 ساعات لوحده{v.snapshot ? `، آخرها يوم ${v.snapshot}` : ''}. نزّل نسخة عندك كل يوم للأمان، ومتبعتهاش لحد لأن فيها أرقام الطلاب.</p></div><button className="btn gh" disabled={busy} onClick={save}>نزّل نسخة</button></section></>;
+    <section className="card row sp wrap"><div style={{ flex: '1 1 300px' }}><h3>النسخ الاحتياطي</h3><p className="mut">بياخد نسخة كل 6 ساعات لوحده{v.snapshot ? `، آخرها يوم ${v.snapshot}` : ''}. نزّل نسخة عندك كل يوم للأمان، ومتبعتهاش لحد لأن فيها أرقام الطلاب.</p></div><button className="btn gh" disabled={busy} onClick={save}>نزّل نسخة</button></section></>}</>;
 }
 
 export function Modal({ app, kind }) {
