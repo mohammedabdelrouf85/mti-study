@@ -146,7 +146,7 @@ export default {
   'ضعيف': 'Weak',
   'أكتر حاجات الدفعة بتقع فيها': 'What the class gets wrong most',
   'شرح تاني أسهل، للمواضيع دي بس': 'An easier explanation, for these topics only',
-  'المواضيع الصعبة بس، بشرح أسهل من مصادر تانية.': 'Only the hard topics, explained in an easier way from other sources.', 'أكتر حاجات ممكن تقع فيها': 'What you may get wrong', 'الدفعة بتقع فيها': 'The class gets these wrong', 'ممكن تقع فيها كمان': 'You may also get these wrong', 'ممكن تقع فيها': 'You may get these wrong', 
+  'المواضيع الصعبة بس، بشرح أسهل من مصادر تانية.': 'Only the hard topics, explained in an easier way from other sources.', 'أكتر حاجات ممكن تقع فيها': 'What you may get wrong', 'الدفعة بتقع فيها': 'The class gets these wrong', 'مترتبة من أكتر موضوع وقعوا فيه للأقل.': 'From the topic missed most to the one missed least.', 'إجابات الدفعة هنا لسه قليلة. كل ما يحلوا، الترتيب بيمشي من الأكتر للأقل.': 'The class has few answers here so far. As they answer, the order goes from most missed to least.', 'ممكن تقع فيها كمان': 'You may also get these wrong', 'ممكن تقع فيها': 'You may get these wrong', 
   'لسه مفيش شرح هنا.': 'No explanations here yet.', 
   '% من الإجابات غلط': '% of answers wrong',
   'وقعت فيه انت كمان': 'You missed it too',

@@ -18,15 +18,14 @@ export function Easy({ app }) {
   const load = () => { setBad(''); app.flush().then(() => rpc('easy_list', { p_subject: sub })).then(setList).catch(e => setBad(failText(e))); };
   useEffect(load, [sub]);
   const real = list?.filter(x => x.pct != null) || [], rest = list?.filter(x => x.pct == null) || [];
-  const first = list?.reduce((a, x) => x.mine > (a?.mine || 0) ? x : a, null) || list?.[0];   // open on what this student missed most
   return <><button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} /><span className="en">{name}</span></button>
     <p>المواضيع الصعبة بس، بشرح أسهل من مصادر تانية.</p>
-    {!list ? <Wait bad={bad} again={load} /> : list.length ? [[real, 'الدفعة بتقع فيها'], [rest, real.length ? 'ممكن تقع فيها كمان' : 'ممكن تقع فيها']].map(([l, t]) => l.length > 0 && <section key={t} className="col" style={{ gap: 14 }}><h2>{t}</h2>{l.map(x => <Topic key={x.id} app={app} x={x} open={x.id === first.id} />)}</section>) : <p className="card">لسه مفيش شرح هنا.</p>}</>;
+    {!list ? <Wait bad={bad} again={load} /> : list.length ? [[real, 'الدفعة بتقع فيها', 'مترتبة من أكتر موضوع وقعوا فيه للأقل.'], [rest, real.length ? 'ممكن تقع فيها كمان' : 'ممكن تقع فيها', 'إجابات الدفعة هنا لسه قليلة. كل ما يحلوا، الترتيب بيمشي من الأكتر للأقل.']].map(([l, t, say]) => l.length > 0 && <section key={t} className="col" style={{ gap: 14 }}><div><h2>{t}</h2><p className="mut">{say}</p></div>{l.map(x => <Topic key={x.id} app={app} x={x} />)}</section>) : <p className="card">لسه مفيش شرح هنا.</p>}</>;
 }
 
-function Topic({ app, x, open }) {
+function Topic({ app, x }) {
   const [say, steps, trap] = x.data[EN ? 'en' : 'ar'];
-  return <details className="card topic" open={open}><summary className="row wrap" style={{ gap: '4px 14px' }}><span style={{ flex: '1 1 200px' }}><strong className="en" style={{ display: 'block', fontSize: 18, fontWeight: 600, textAlign: 'right' }}>{x.title[0]}</strong><Html as="span" lang="ar" className="mut" h={fmt(x.title[1])} /></span>{x.pct != null && <span className="mut">{x.pct}% من الإجابات غلط</span>}{x.mine > 0 && <span className="chip">وقعت فيه انت كمان</span>}<Icon n="back" s={18} /></summary>
+  return <details className="card topic"><summary className="row wrap" style={{ gap: '4px 14px' }}><span style={{ flex: '1 1 200px' }}><strong className="en" style={{ display: 'block', fontSize: 18, fontWeight: 600, textAlign: 'right' }}>{x.title[0]}</strong><Html as="span" lang="ar" className="mut" h={fmt(x.title[1])} /></span>{x.pct != null && <span className="mut">{x.pct}% من الإجابات غلط</span>}{x.mine > 0 && <span className="chip">وقعت فيه انت كمان</span>}<Icon n="back" s={18} /></summary>
     <div className="col easy" style={{ gap: 14, paddingTop: 12 }}><Html as="p" h={fmt(say)} style={{ fontSize: 18 }} />
       <ol>{steps.map((s, i) => <Html as="li" key={i} h={fmt(s)} />)}</ol>
       <pre className="code">{x.data.ex}</pre>
