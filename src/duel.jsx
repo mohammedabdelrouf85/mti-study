@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rpc } from './api.js';
-import { Icon, Avatar, pts, num, dur, failText } from './ui.jsx';
+import { Icon, Avatar, Drain, Wait, pts, num, dur, failText } from './ui.jsx';
 import { SUBJECTS, Dot } from './pages.jsx';
-import { Question } from './study.jsx';
+import { Question, tick } from './study.jsx';
 
 const name = k => SUBJECTS.find(s => s[4] === k)?.[0] || k, wide = { maxWidth: 760, width: '100%', margin: '0 auto' }, link = { minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 };
 const RES = { win: ['كسبت', 'var(--ok)'], loss: ['خسرت', 'var(--red)'], draw: ['تعادل', 'var(--pri)'] }, right = n => `${n} صح`, secs = n => `${n} ث`;
@@ -26,7 +26,7 @@ export function Duels({ app }) {
   return <div style={wide} className="col">
     <section className="board col" style={{ padding: '28px 26px', gap: 12 }}><h1 className="ruq" style={{ fontSize: 44 }}>تحدي اتنين</h1><p style={{ fontSize: 17 }}>انت وصاحبك نفس الـ 10 أسئلة وبنفس الترتيب، و{n?.secs || 20} ثانية للسؤال. اللي يجاوب صح أكتر يكسب، ولو اتساويتوا يكسب الأسرع.</p><p>مش لازم تبقوا أونلاين مع بعض. كل واحد يلعب في وقته خلال يوم، والنتيجة تظهر لما الاتنين يخلصوا.</p>
       {n && <div className="row wrap" style={{ gap: '6px 22px', color: 'var(--hi)', fontWeight: 600 }}><span>الفوز {pts(n.win)}</span><span>التعادل {pts(n.draw)}</span><span>الخسارة {pts(n.loss)}</span></div>}</section>
-    {!v ? <p className="mut">{bad ? failText() : 'ثواني...'}</p> : <>
+    {!v ? <Wait bad={bad && failText()} again={load} /> : <>
       {v.open.length > 0 && <section className="card"><h2>تحدياتك المفتوحة</h2>{v.open.map(d => { const played = d.me?.done, late = `فاضل ${dur(Math.max(60, d.left))}`; return <div key={d.id} className="line col" style={{ gap: 8 }}><div className="row wrap sp"><div style={{ flex: '1 1 220px' }}><div>{!d.u ? 'مستني حد يدخل بالكود' : d.mine ? <>تحديت <Name u={d.u} /></> : <><Name u={d.u} /> بيتحداك</>}</div><span className="mut"><span className="en">{name(d.s)}</span> · {played ? `لعبت: ${right(d.me.hits)}. ${d.u ? 'مستنيين التاني' : ''}` : d.them?.done ? 'خلص ومستنيك' : late}</span></div>
           <div className="row">{!d.me && <button disabled={busy} onClick={() => drop(d)} style={{ ...link, color: 'var(--red)' }}>{sure === d.id ? 'متأكد؟' : d.mine ? 'الغيه' : 'ارفض'}</button>}<button className={`btn ${played ? 'gh' : ''}`} disabled={busy} onClick={() => fight(d)}>{played ? 'افتحه' : d.me ? 'كمّل' : 'العب'}</button></div></div>{d.code && <Code code={d.code} />}</div>; })}</section>}
       <section className="card col"><h2>اتحدى حد</h2>
@@ -56,15 +56,15 @@ function Round({ app, id }) {
   }, setBusy);
   const pick = i => { if (sent.current) return; sent.current = true; setChoice(i); act(async () => { let r; try { r = await rpc('duel_answer', { p_id: id, p_pos: it.pos, p_choice: i }); } catch (e) { if (e.message === 'duel_over') return next(); throw e; } setRes({ ...r, right: r.ok ? i : -1 }); if (r.ok) setHits(h => h + 1); else setMe(m => ({ ...m, qs: { [it.q]: 0, ...m.qs } })); }, setBusy).then(ok => { if (!ok) setTimeout(() => { sent.current = false; }, 1500); }); };
   const left = it ? Math.max(0, (it.until - now) / 1000) : 0;
-  useEffect(() => { if (!it || res) return; const i = setInterval(() => { setNow(Date.now()); if (Date.now() >= it.until) pick(-1); }, 100); return () => clearInterval(i); }, [it, res]);
+  useEffect(() => { if (!it || res) return; const i = setInterval(() => { setNow(v => tick(it.until, v)); if (Date.now() >= it.until) pick(-1); }, 100); return () => clearInterval(i); }, [it, res]);
   if (it && !qs.has(it.q)) return <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>نزلت أسئلة جديدة</h2><p>حدّث الصفحة وكمّل التحدي.</p><button className="btn" onClick={() => location.reload()}>حدّث الصفحة</button></div>;
   if (it) return <div style={wide} className="col">
     <div className="row sp"><strong>سؤال {it.pos} من 10</strong><span>{v.u && <>ضد <Name u={v.u} />، </>}<strong>{right(hits)}</strong></span></div>
-    <div className="row" style={{ gap: 12 }}><div style={{ flex: 1, height: 12, borderRadius: 6, background: 'var(--soft)', overflow: 'hidden' }} aria-hidden="true"><div style={{ width: `${left * 5}%`, height: '100%', background: left < 5 ? 'var(--red)' : 'var(--pri)' }} /></div><strong role="timer" style={{ width: 34, textAlign: 'center', fontSize: 22, lineHeight: 1 }}>{Math.ceil(left)}</strong></div>
+    <div className="row" style={{ gap: 12 }}><Drain key={it.pos} left={it.left} of={20} low={left < 5} held={!!res} /><strong role="timer" style={{ width: 34, textAlign: 'center', fontSize: 22, lineHeight: 1 }}>{Math.ceil(left)}</strong></div>
     <Question key={it.pos} q={mix(qs.get(it.q), it.mix)} data={data} timed busy={busy} res={res} choice={choice} pick={pick} next={next} on={!res ? '' : res.ok ? `صح في ${secs(res.secs)}` : choice < 0 ? 'الوقت خلص' : 'غلط، والإجابة هتشوفها لما التاني يخلص'} cta={it.pos < 10 ? 'السؤال اللي بعده' : 'خلصت'} />
   </div>;
   const back = <button onClick={() => go('duels')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />كل التحديات</button>;
-  if (!v) return <div style={wide} className="col">{back}<p className="mut" aria-live="polite">{bad || 'ثواني...'}</p></div>;
+  if (!v) return <div style={wide} className="col">{back}<Wait bad={bad} again={load} /></div>;
   const mid = { alignItems: 'center', textAlign: 'center', padding: '32px 20px' }, over = v.state !== 'open';
   const again = v.u && <button className="btn" disabled={busy} onClick={() => act(async () => fight(await rpc('duel_new', { p_subject: v.s, p_to: v.u })), setBusy)}>اتحداه تاني</button>;
   return <div style={wide} className="col">{back}

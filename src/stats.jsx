@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
-import { Icon, Html, Meter, Seg, num, dur, failText } from './ui.jsx';
+import { Wait, Icon, Html, Meter, Seg, num, dur, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { SUBJECTS } from './pages.jsx';
 
@@ -13,7 +13,7 @@ const Boxes = ({ list }) => <div className="card" style={{ display: 'grid', grid
 function useAsk(f, args) {
   const [v, setV] = useState(null), [bad, setBad] = useState(''), key = JSON.stringify(args);
   useEffect(() => { let on = true; setV(null); setBad(''); rpc(f, args).then(x => on && setV(x)).catch(e => on && setBad(failText(e))); return () => { on = false; }; }, [f, key]);
-  return [v, v ? null : <p className="mut" aria-live="polite">{bad || 'ثواني...'}</p>];
+  return [v, v ? null : <Wait bad={bad} />];
 }
 
 export function Stats() {
@@ -74,12 +74,12 @@ function Wrong({ admins }) {
     {k === 'papers' ? <><p>المتوسط <strong>{x.pct}%</strong>، وأقل نسبة {x.low}%. اتحل {times(x.tries)} من {people(x.n)}، و{times(x.failed)} تحت 50%.</p><Meter p={x.pct} /></>
       : k === 'essays' ? <><p>متوسط الدرجة <strong>{Math.round(x.score)}</strong> من 10. اتصحح {times(x.tries)} لـ {people(x.n)}.</p><Meter p={x.score * 10} /></>
       : <><p>{k === 'cards' ? 'اتقلب' : 'اتحل'} <strong>{times(x.asks)}</strong>، واتغلط <strong style={{ color: 'var(--red)' }}>{times(x.misses)}</strong> ({pct(x.misses, x.asks)}%). <span className="mut">وقع فيه {people(x.missed)} من {num(x.n)}{x.still > 0 && `، و${num(x.still)} لسه ماظبطوش`}{x.blank > 0 && `، و${num(x.blank)} سابوه أو وقته خلص`}.</span></p>
-        <span className="meter" style={{ display: 'block' }}><i style={{ width: `${pct(x.misses, x.asks)}%`, background: 'var(--red)' }} /></span>
+        <span className="meter" style={{ display: 'block' }}><i style={{ '--p': pct(x.misses, x.asks), background: 'var(--red)' }} /></span>
         <details><summary>الإجابة</summary><div className="col" style={{ gap: 8, paddingTop: 10 }}>{k === 'cards' ? <Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(x.a, 1)} /> : <><div><span className="mut">الصح: </span><Html as="span" className="en" h={fmt(x.right, 1)} style={{ color: 'var(--ok)', fontWeight: 600 }} /></div>{x.pick && <div><span className="mut">أكتر غلطة اختاروها: </span><Html as="span" className="en" h={fmt(x.pick, 1)} style={{ color: 'var(--red)', fontWeight: 600 }} /></div>}{x.why && <Html h={fmt(x.why)} />}</>}</div></details></>}</div></div></li>;
   return <><Pick label="المادة" v={sub} set={s => { setSub(s); setMore(10); }} items={[['all', 'كل المواد'], ...SUBJECTS.map(s => [s[4], s[0]])]} />
     {!v ? wait : <>
       <Boxes list={[['حلوا أسئلة', num(v.active), `من ${people(v.users)}`], ['إجابات', num(v.answers)], ['منها غلط', num(v.missed), `${pct(v.missed, v.answers)}%`], ['أسئلة وقعوا فيها', v.mcq.length >= 50 ? '50+' : num(v.mcq.length)], ['متوسط الامتحانات', v.papers.length ? `${Math.round(v.papers.reduce((a, p) => a + p.pct * p.tries, 0) / v.papers.reduce((a, p) => a + p.tries, 0))}%` : '-']]} />
-      <section className="card"><h2>أضعف المواضيع</h2><p className="mut">نسبة الإجابات الغلط من كل الإجابات في الموضوع.</p>{v.topics.length ? v.topics.slice(0, 8).map(x => <div key={x.s + x.t} className="row line wrap" style={{ gap: '6px 16px' }}><div style={{ flex: '1 1 200px' }}><strong style={{ fontWeight: 600 }}>{topic(x)}</strong>{sub === 'all' && <div className="mut en" style={{ textAlign: 'right' }}>{subject(x.s)}</div>}</div><span className="mut">{num(x.missed)} غلط من {num(x.n)}</span><span className="meter" style={{ flex: '0 1 150px', minWidth: 110 }}><i style={{ width: `${pct(x.missed, x.n)}%`, background: 'var(--red)' }} /></span><strong style={{ width: 48 }}>{pct(x.missed, x.n)}%</strong></div>) : <p style={{ paddingTop: 10 }}>لسه مفيش إجابات غلط هنا.</p>}</section>
+      <section className="card"><h2>أضعف المواضيع</h2><p className="mut">نسبة الإجابات الغلط من كل الإجابات في الموضوع.</p>{v.topics.length ? v.topics.slice(0, 8).map(x => <div key={x.s + x.t} className="row line wrap" style={{ gap: '6px 16px' }}><div style={{ flex: '1 1 200px' }}><strong style={{ fontWeight: 600 }}>{topic(x)}</strong>{sub === 'all' && <div className="mut en" style={{ textAlign: 'right' }}>{subject(x.s)}</div>}</div><span className="mut">{num(x.missed)} غلط من {num(x.n)}</span><span className="meter" style={{ flex: '0 1 150px', minWidth: 110 }}><i style={{ '--p': pct(x.missed, x.n), background: 'var(--red)' }} /></span><strong style={{ width: 48 }}>{pct(x.missed, x.n)}%</strong></div>) : <p style={{ paddingTop: 10 }}>لسه مفيش إجابات غلط هنا.</p>}</section>
       <section className="card col"><h2>أكتر حاجات بيقعوا فيها</h2><Seg v={k} set={x => { setK(x); setMore(10); }} items={LISTS} /><p className="mut">{note}</p>
         {v[k].length ? <><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{v[k].slice(0, more).map((x, i) => <Item key={x.id} x={x} i={i} />)}</ol>{v[k].length > more && <button className="btn gh" onClick={() => setMore(more + 10)} style={{ alignSelf: 'center' }}>اعرض كمان</button>}</> : <p style={{ padding: '12px 0' }}>لسه مفيش حاجة في {name}. أول ما الطلاب يحلوا هتظهر هنا.</p>}</section></>}</>;
 }

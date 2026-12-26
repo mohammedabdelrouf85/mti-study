@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOpen } from './bar.jsx';
 import { Icon } from './ui.jsx';
+import { slow } from './net.js';
 
 // the study music: file, name, instruments. The names stay in English in both versions. The first one is the default
 const TRACKS = [   // the first five are by Kevin MacLeod, CC BY 4.0: the credit under the list has to stay
@@ -35,14 +36,14 @@ export function Music() {
   useEffect(() => {
     const a = au.current = new Audio(); a.loop = true; a.preload = 'none'; a.onplaying = () => setLive(true); a.onpause = () => setLive(false); a.onerror = () => { setLive(false); setBad(true); };
     // it starts with the site. Where the browser refuses sound before a press, every press tries again until it plays
-    const first = e => { if (now.current.want && a.paused && !e.target.closest?.('#mupop')) play(); }, ON = ['pointerdown', 'pointerup', 'click', 'keydown'], off = () => ON.forEach(k => removeEventListener(k, first));
-    ON.forEach(k => addEventListener(k, first)); a.addEventListener('playing', off, { once: true }); if (now.current.want) play();
+    const first = e => { if (!slow() && now.current.want && a.paused && !e.target.closest?.('#mupop')) play(); }, ON = ['pointerdown', 'pointerup', 'click', 'keydown'], off = () => ON.forEach(k => removeEventListener(k, first));
+    ON.forEach(k => addEventListener(k, first)); a.addEventListener('playing', off, { once: true }); const soon = slow() ? 0 : setTimeout(() => { if (now.current.want && a.paused) play(); }, 1500);   // the page and its numbers first. On a very weak net it plays only when it is asked for
     // the voice of an animated explanation comes first
     const hush = () => { voice.current = true; stop(); }, back = () => { if (!voice.current) return; voice.current = false; if (now.current.want) play(); };
     addEventListener('voice-on', hush); addEventListener('voice-off', back);
     // the site open twice: only the last one plays
     if (window.BroadcastChannel) { tabs.current = new BroadcastChannel('music'); tabs.current.onmessage = () => { if (!a.paused) { stop(); setWant(false); now.current.want = false; } }; }
-    return () => { off(); removeEventListener('voice-on', hush); removeEventListener('voice-off', back); clearInterval(fade.current); tabs.current?.close(); a.onerror = a.onpause = null; a.pause(); a.removeAttribute('src'); };
+    return () => { clearTimeout(soon); off(); removeEventListener('voice-on', hush); removeEventListener('voice-off', back); clearInterval(fade.current); tabs.current?.close(); a.onerror = a.onpause = null; a.pause(); a.removeAttribute('src'); };
   }, []);
 
   return <div className={`onbox mubox ${open ? 'open' : ''} ${live && want ? 'live' : ''}`} ref={box}>

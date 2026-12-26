@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
-import { Icon, Meter, Seg, num, pts, dur, failText } from './ui.jsx';
+import { Wait, Icon, Meter, Seg, num, pts, dur, failText } from './ui.jsx';
 import { SUBJECTS, FROM } from './pages.jsx';
 import { EN } from './lang.js';
 import { StoryCard } from './story.jsx';
@@ -20,7 +20,7 @@ export function Progress({ app }) {
     return () => { on = false; clearInterval(i); document.removeEventListener('visibilitychange', back); };
   }, [flush]);
   const head = <div className="row sp wrap"><h1>تقدمي</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />ليك انت بس</span></div>;
-  if (!v) return <>{head}<p className="mut" aria-live="polite">{bad || 'ثواني...'}</p></>;
+  if (!v) return <>{head}<Wait bad={bad} /></>;
   return <>{head}{bad && <p className="err" role="alert">{bad} الأرقام دي من الساعة {clock(v.now)}.</p>}
     <div className="spans">{SPANS.map(([id, name]) => <button key={id} className="card span" aria-pressed={k === id} onClick={() => setK(id)}><span className="mut">{name}</span><strong>{num(v[id].pts)}</strong><span>{v[id].pts > 2 && v[id].pts < 11 ? 'نقط' : 'نقطة'}</span><span className="mut">{dur(v[id].study)} مذاكرة</span></button>)}</div>
     <StoryCard app={app} />

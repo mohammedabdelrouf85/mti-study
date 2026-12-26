@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc, page, grade } from './api.js';
-import { Icon, Html, pts, num, failText } from './ui.jsx';
+import { Wait, Icon, Html, pts, num, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Tables } from './study.jsx';
 import { Flag } from './support.jsx';
@@ -9,10 +9,10 @@ const mark = n => String(Math.round(n)), color = n => n >= 7 ? 'var(--ok)' : n >
 
 export function Essays({ app }) {
   const { sub, name, go } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null);
-  useEffect(() => { if (!e) rpc('essay_list', { p_subject: sub }).then(r => { setL(r); setBad(''); }).catch(x => setBad(failText(x))); }, [e]);
+  const load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(setL).catch(x => setBad(failText(x))); }; useEffect(() => { if (!e) load(); }, [e]);
   if (e) return <Essay key={e.id} app={app} e={e} close={() => { setE(null); scrollTo(0, 0); }} />;
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>مقالي بالكاميرا</h1><p>حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.</p></div>
-    {!l ? <p className="mut">{bad || 'ثواني...'}</p> : <>
+    {!l ? <Wait bad={bad} again={load} /> : <>
       <div className="row sp wrap"><span className="chip" style={{ fontSize: 14 }}>فاضلك النهارده {num(l.left)} من 8 صور</span><span className="mut">حليت {l.list.filter(x => x.tries).length} من {l.list.length}</span></div>
       <section className="card" style={{ padding: '4px 20px' }}>{l.list.map((x, i) => <button key={x.id} onClick={() => { setE({ ...x, i }); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}><strong className="en" style={{ width: 26, color: 'var(--mut)' }}>{i + 1}</strong><span style={{ flex: 1 }}><Html as="span" lang="en" style={{ display: 'block', direction: 'ltr', textAlign: 'left', fontWeight: 600, overflowWrap: 'anywhere' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut" lang="ar" style={{ display: 'block' }} h={fmt(x.q[1])} /></span>{x.tries ? <strong className="en" style={{ fontSize: 20, color: color(x.best), whiteSpace: 'nowrap' }}>{mark(x.best)}/10</strong> : <span className="chip">جديد</span>}</button>)}</section></>}
   </>;

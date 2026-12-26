@@ -1,0 +1,78 @@
+/* How things move. Two rules keep it smooth on a weak phone: only transform and opacity move, and every entrance happens once, when its part of the page is made.
+   Nothing stays hidden without its animation, and a device that asks for less motion gets none of it. */
+.app{--glide:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.2,1.3,.4,1);--side:1}[dir=ltr] .app{--side:-1}
+.app :is(button,a,label,summary,input,select){touch-action:manipulation}
+
+/* the chosen mark of a row of buttons is its own layer, so it can slide (motion.js) */
+.app .seg button{position:relative;isolation:isolate}.app .seg button[aria-pressed=true]{background:none}
+.app .seg button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--pri);transform-origin:0 0;opacity:0}.app .seg button[aria-pressed=true]::before{opacity:1}
+.app .top nav button,.app .tabs button{position:relative}.app .top nav button[aria-current=page]{border-bottom-color:transparent}
+.app .top nav button[aria-current=page]::after{content:"";position:absolute;inset-inline:0;bottom:-3px;height:3px;background:var(--pri);transform-origin:0 0}
+.app .tabs button[aria-current=page]::before{content:"";position:absolute;inset-inline:26%;top:-1px;height:3px;border-radius:0 0 4px 4px;background:var(--pri);transform-origin:0 0}
+
+/* a bar is full width and slides into its box */
+.app .meter i{width:100%;transform:translateX(calc((100 - var(--p,100))*var(--side)*1%))}
+/* the time of a question: one movement for its whole length, made by the graphics card */
+.app .drain{flex:1;height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.app .drain i{display:block;height:100%;border-radius:6px;background:var(--pri);transform:translateX(calc(var(--side)*var(--gone)));animation:drain var(--left) linear forwards}.app .drain.held i{animation-play-state:paused}.app .drain.low i{background:var(--red)}
+@keyframes drain{to{transform:translateX(calc(var(--side)*100%))}}
+.app .num{position:relative;display:inline-block;font-variant-numeric:tabular-nums}.app .plus{position:absolute;left:50%;top:100%;z-index:9;padding:1px 10px;border-radius:99px;background:var(--pri);color:var(--onpri);font-size:14px;font-weight:700;pointer-events:none}
+.app .gone{pointer-events:none}.app .gone,.app .gone *{animation:none!important;transition:none!important}
+.app .bone{position:relative;overflow:hidden;background:var(--soft);border-radius:8px;height:18px}.app .bones{display:grid;gap:16px}
+.app .trying{display:inline-flex;gap:4px;flex:none}.app .trying i{width:8px;height:8px;border-radius:50%;background:var(--pri)}
+
+/* changing the colours of the site (motion.js, reveal) */
+::view-transition{pointer-events:none}::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+@media (prefers-reduced-motion:no-preference){
+@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+@keyframes seep{from{opacity:0}}
+@keyframes grow{from{opacity:0;transform:translateY(18px) scale(.95)}}
+@keyframes pop{from{opacity:0;transform:scale(.95)}}
+.app .pop{animation:pop .3s var(--glide)}
+
+/* a page: its parts come up one after the other */
+.app .page>:not(.modal,.scrim,.veil,.zoom){animation:rise .55s var(--glide) backwards}
+.app .page>:nth-child(2){animation-delay:.05s!important}.app .page>:nth-child(3){animation-delay:.1s!important}.app .page>:nth-child(4){animation-delay:.15s!important}.app .page>:nth-child(5){animation-delay:.2s!important}.app .page>:nth-child(n+6){animation-delay:.24s!important}
+html.opening .app .page>*{animation-play-state:paused!important}   /* they wait behind the opening screen (public/splash.js) */
+/* further down, the covers rise as they are scrolled to. The browser ties it to the scroll itself, with no code running */
+@supports (animation-timeline:view()){.app .page>* .cover{animation:lift linear both;animation-timeline:view();animation-range:entry 0% entry 55%}@keyframes lift{from{opacity:.25;transform:translateY(38px) scale(.965)}}}
+
+/* what is pressed answers at once */
+.app :is(.btn,.opt,.tag,.cover,.find,.findbar,.hit,.mufab,.notice,.slide){transition:translate .3s var(--glide),scale .3s var(--glide),background-color .2s,border-color .2s,color .2s,opacity .2s}
+.app :is(.btn,.tag):active:not(:disabled){scale:.955;transition-duration:.08s}.app :is(.opt,.cover,.findbar,.slide):active:not(:disabled){scale:.985;transition-duration:.08s}
+.app .seg button,.app .top nav button,.app .tabs button{transition:color .25s}
+.app .tabs svg{transition:transform .35s var(--spring)}.app .tabs button:active svg{transform:scale(.82)}.app .tabs button[aria-current=page] svg{transform:translateY(-1px) scale(1.1)}
+@media (hover:hover){.app .btn:hover:not(:disabled){translate:0 -2px}.app .cover:hover{translate:0 -5px}.app button.opt:hover:not(:disabled){translate:0 -2px}.app .line:is(button):hover :is(strong){color:var(--pri)}}
+.app .line:is(button) strong{transition:color .2s}
+
+.app .meter i{transition:transform .8s var(--glide);animation:fillup .9s .12s var(--glide) backwards}@keyframes fillup{from{transform:translateX(calc(var(--side)*100%))}}
+.app .bone::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--ink) 12%,transparent) 50%,transparent 80%);animation:shine 1.3s ease-in-out infinite}@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.app .bones{animation:seep .3s .15s backwards}
+.app .trying i{animation:hop .9s ease-in-out infinite}.app .trying i:nth-child(2){animation-delay:.15s}.app .trying i:nth-child(3){animation-delay:.3s}@keyframes hop{40%{transform:translateY(-6px)}80%{transform:none}}
+
+/* a question: the text, then its answers. Then the right one nods and a wrong one shakes its head */
+.app .page .q{animation:rise .4s var(--glide) backwards}
+.app .page .opt{animation:rise .4s var(--glide) backwards}.app .page .opt:nth-child(1){animation-delay:.03s}.app .page .opt:nth-child(2){animation-delay:.06s}.app .page .opt:nth-child(3){animation-delay:.09s}.app .page .opt:nth-child(4){animation-delay:.12s}
+.app .page .opt.good{animation:nod .5s var(--glide)}.app .page .opt.bad{animation:shake .42s ease-in-out}
+@keyframes nod{35%{transform:scale(1.025)}}@keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
+.app .came{animation:grow .45s var(--glide) backwards}
+/* a flashcard: a new one is dealt, the same one turns over */
+.app .paper.deal{animation:deal .45s var(--glide) backwards}@keyframes deal{from{opacity:0;transform:translateY(30px) scale(.94)}}
+.app .paper.turn{animation:turn .3s var(--glide)}@keyframes turn{from{transform:perspective(1400px) rotateY(-88deg)}to{transform:perspective(1400px) rotateY(0)}}
+
+/* what opens over the page */
+.app :is(.veil,.scrim,.modal,.sheetbox,.zoom){animation:seep .22s ease-out}.app :is(.veil,.scrim,.modal,.sheetbox)>*{animation:grow .42s var(--glide)}.app .zoom img{animation:pop .4s var(--glide)}
+.app .toast{animation:fromlow .45s var(--spring)}@keyframes fromlow{from{opacity:0;transform:translateY(30px) scale(.95)}}
+.app .popup{animation:fromtop .5s var(--spring)}@keyframes fromtop{from{opacity:0;transform:translateY(-34px) scale(.95)}}
+.app :is(.panel,.memenu).pop{animation:drop .32s var(--glide);transform-origin:calc(50% - 40%*var(--side)) 0}@keyframes drop{from{opacity:0;transform:translateY(-10px) scale(.94)}}
+.app :is(.panel .line,.sheetbox .hit,.memenu button){animation:rise .36s var(--glide) backwards}
+.app :is(.panel .line,.sheetbox .hit,.memenu button):nth-child(2){animation-delay:.03s}.app :is(.panel .line,.sheetbox .hit,.memenu button):nth-child(3){animation-delay:.06s}.app :is(.panel .line,.sheetbox .hit,.memenu button):nth-child(4){animation-delay:.09s}.app :is(.panel .line,.sheetbox .hit,.memenu button):nth-child(n+5){animation-delay:.12s}
+.app details[open]>:not(summary){animation:rise .35s var(--glide)}
+
+/* the first four stand up on their steps */
+.app .st{animation:rise .6s var(--glide) backwards}.app .st>div:last-child{transform-origin:50% 100%;animation:stand .7s var(--glide) backwards}@keyframes stand{from{transform:scaleY(.25)}}
+.app .st:nth-child(1),.app .st:nth-child(1)>div:last-child{animation-delay:.32s}.app .st:nth-child(2),.app .st:nth-child(2)>div:last-child{animation-delay:.22s}.app .st:nth-child(3),.app .st:nth-child(3)>div:last-child{animation-delay:.12s}
+/* the drawing on the blackboard is drawn */
+.app .chalk path{stroke-dasharray:1;animation:chalk 1.5s .5s ease-in-out backwards}.app .chalk text{animation:seep .4s backwards}.app .chalk text:nth-of-type(1){animation-delay:1.1s}.app .chalk text:nth-of-type(2){animation-delay:1.35s}.app .chalk text:nth-of-type(3){animation-delay:1.6s}.app .chalk text:nth-of-type(4){animation-delay:1.85s}@keyframes chalk{from{stroke-dashoffset:1}}
+.app .art{animation:rise .7s .25s var(--glide) backwards}
+}

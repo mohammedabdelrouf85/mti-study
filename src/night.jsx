@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
 import { EN } from './lang.js';
-import { Icon, Html, Meter, num, failText, main } from './ui.jsx';
+import { Wait, Icon, Html, Meter, num, failText, main } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Flash, Bank } from './study.jsx';
 import { Slide } from './lessons.jsx';
@@ -99,7 +99,7 @@ function Slides({ s, r, at, next }) {
   const [p, setP] = useState(null), [bad, setBad] = useState(''), [again, setAgain] = useState(0), n = Math.min(r.at, s.ids.length - 1), [id, i] = s.ids[n];
   useEffect(() => { let on = true; setP(null); setBad(''); lesson(id).then(d => on && setP(d.pages[i])).catch(e => on && setBad(failText(e))); if (s.ids[n + 1]) lesson(s.ids[n + 1][0]).catch(() => {}); return () => { on = false; }; }, [id, i, again]);
   const move = x => { x >= s.ids.length ? next() : at(x); scrollTo(0, 0); };
-  return <div className="col" style={{ gap: 18 }}>{p ? <Slide key={id + i} p={p} /> : <div className="col"><p className="mut" aria-live="polite">{bad || 'ثواني...'}</p>{bad && <button className="btn gh" onClick={() => setAgain(again + 1)} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div>}
+  return <div className="col" style={{ gap: 18 }}>{p ? <Slide key={id + i} p={p} /> : <div className="col"><Wait bad={bad} again={() => setAgain(again + 1)} /></div>}
     <div className="row sp"><button className="btn gh" disabled={!n} onClick={() => move(n - 1)}>اللي قبله</button><button className="btn" onClick={() => move(n + 1)}>{n + 1 === s.ids.length ? 'خلصت الشرح' : 'اللي بعده'}</button></div></div>;
 }
 const Cards = ({ app, s, r, at, next }) => r.at >= s.ids.length && app.me.waiting.n < 10 && !app.me.quiz ? <Center><h2>خلصت كروت المحطة</h2><button className="btn" onClick={next}>كمّل</button></Center> : <Flash app={app} ids={s.ids} at={r.at} onAt={at} />;
@@ -119,7 +119,7 @@ function Write({ app, s, r, at, next }) {
   useEffect(() => { if (!l || s.ids.length) return; const first = NIGHT[sub].essays || [], ids = [...first.filter(id => l.list.some(x => x.id === id)), ...l.list.filter(x => !first.includes(x.id)).sort((a, b) => (a.tries > 0) - (b.tries > 0)).map(x => x.id)].slice(0, s.n); app.setNight(x => ({ ...x, steps: x.steps.map((y, i) => i === x.i ? { ...y, ids } : y) })); }, [l]);
   const q = l?.list.find(x => x.id === s.ids[r.at]);
   if (e) return <Essay app={app} e={e} close={() => { setE(null); scrollTo(0, 0); }} back="ارجع للمراجعة" />;
-  if (!q) return l && s.ids.length ? <Center><h2>خلصت المقالي</h2><button className="btn" onClick={next}>كمّل</button></Center> : <div className="col"><p className="mut" aria-live="polite">{bad || 'ثواني...'}</p>{bad && <button className="btn gh" onClick={load} style={{ alignSelf: 'flex-start' }}>جرّب تاني</button>}</div>;
+  if (!q) return l && s.ids.length ? <Center><h2>خلصت المقالي</h2><button className="btn" onClick={next}>كمّل</button></Center> : <div className="col"><Wait bad={bad} again={load} /></div>;
   return <section className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto' }}><strong>سؤال {r.at + 1} من {s.ids.length}</strong><Html className="q" lang="en" h={fmt(q.q[0], 1)} /><Html lang="ar" h={fmt(q.q[1])} /><p className="mut">حله في ورقة كأنك في الامتحان. لو صوّرته هيتصحح وهتشوف الإجابة النموذجية.</p><div className="row wrap"><button className="btn" onClick={() => { setE({ ...q, i: r.at }); scrollTo(0, 0); }}>صوّره وصححه</button><button className="btn gh" onClick={() => { r.at + 1 >= s.ids.length ? next() : at(r.at + 1); scrollTo(0, 0); }}>{r.at + 1 >= s.ids.length ? 'خلصت المقالي' : 'السؤال اللي بعده'}</button></div></section>;
 }
 const Rest = ({ s, r, next, now }) => { const left = s.mins - (now - r.in) / MIN; return <Center><h1>{left > 0 ? 'راحة' : 'الراحة خلصت'}</h1><p>{left > 0 ? `فاضل ${mins(left)}. اشرب مية واتحرك شوية.` : 'يلا نكمّل.'}</p><button className="btn" onClick={next}>كمّل المراجعة</button></Center>; };

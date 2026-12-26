@@ -1,27 +1,40 @@
-import { createClient } from '@supabase/supabase-js';
+import { AuthClient } from '@supabase/auth-js';
 import { EN } from './lang.js';
+import { send, net, slow, timed } from './net.js';
 export const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_KEY;
-export const sb = createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'dof3a' } });
+// the sign-in part of Supabase only. The rest of its library is not needed here, and leaving it out makes the site lighter
+export const sb = { auth: new AuthClient({ url: `${URL_}/auth/v1`, headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'dof3a', fetch: timed(20000) }) };
+// who is signed in on this device, known at once and without the net. A dead line is not a sign-out
+export const savedUser = () => { try { return JSON.parse(localStorage.getItem('dof3a')).user.id || null; } catch { return null; } };
 const email = u => `${u.trim().toLowerCase()}@users.invalid`;
 
-async function call(name, args) {
-  const { data, error } = await sb.rpc(name, args);
-  if (error) { const e = new Error(error.message || 'net'); e.status = error.code; throw e; }
-  return data;
+// calls that only read: a lost answer is asked for again. All others change something, so they are sent once
+const READS = new Set('bell board content duel_view duels english essay_list essay_state exam_list exam_state game_board home_state hot lesson lesson_list lesson_pic my_code my_progress my_support notices parts profile readiness search show show_list subject_state why_wrong'.split(' '));
+const LIVE = new Set(['touch', 'rate_card', 'save_exam']);   // still sent when the page closes right after them
+export const writes = { n: 0 };   // goes up with every change, so an older answer is not put over a newer one
+async function call(name, args, again = true) {
+  const { data: { session } } = await sb.auth.getSession(); if (!session && savedUser()) throw net();   // the key could not be renewed: the line, not the student
+  const read = READS.has(name) || name.startsWith('admin_') && !args; if (!read && name !== 'touch') writes.n++;
+  const r = await send(`${URL_}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(session && { authorization: `Bearer ${session.access_token}` }) }, body: JSON.stringify(args || {}), keepalive: LIVE.has(name) }, { tries: read ? 3 : 1, ms: name === 'show' || name.startsWith('admin_') ? 90000 : 25000 });
+  let x = null; try { x = r.text ? JSON.parse(r.text) : null; } catch { throw net(); }
+  if (r.ok) return x;
+  if (r.status === 401 && session && again) { const { data } = await sb.auth.refreshSession().catch(() => ({})); if (data?.session) return call(name, args, false); }   // a clock that is wrong keeps an old key too long
+  const e = new Error(x?.message || 'net'); e.status = x?.code; throw e;
 }
 // The English version. The database keeps the Arabic texts of the course and, beside them, their English line by line.
 // Whatever a call returns, its Arabic lines are swapped here; one without English (a message from a person) stays as it is.
-const AR = /[\u0600-\u06ff]/, known = new Map();
+const AR = /[\u0600-\u06ff]/, known = new Map(), partly = new WeakSet();   // partly: some of its English did not arrive
 async function english(x) {
   const want = new Set(), look = (v, k) => {
     if (typeof v === 'string') { if (AR.test(v)) v.split('\n').forEach(l => AR.test(l) && !known.has(l) && want.add(l)); return; } if (!v || typeof v !== 'object') return;
     if (Array.isArray(v) && v.length === 2 && ['q', 'a', 'title'].includes(k)) { v[1] = Array.isArray(v[1]) ? [] : ''; look(v[0]); return; }   // [English, Arabic]
     for (const i in v) look(v[i], Array.isArray(v) ? '' : i);
   };
-  look(x); const list = [...want];
-  for (let i = 0; i < list.length; i += 400) { const part = list.slice(i, i + 400); try { const r = await call('english', { p_texts: part }); part.forEach(l => known.set(l, r[l] ?? l)); } catch { /* the Arabic stays, and is asked for again next time */ } }
+  look(x); const list = [...want], parts = []; for (let i = 0; i < list.length; i += 400) parts.push(list.slice(i, i + 400));
+  const work = async () => { for (let part; (part = parts.pop());) try { const r = await call('english', { p_texts: part }); part.forEach(l => known.set(l, r[l] ?? l)); } catch { full = false; /* the Arabic stays, and is asked for again next time */ } };
+  let full = true; await Promise.all([work(), work(), work()]);
   const swap = v => { if (typeof v === 'string') return AR.test(v) ? v.split('\n').map(l => (known.get(l) ?? l).replace(/^\u0637\u0627\u0644\u0628 (\d+)$/, 'Student $1')).join('\n') : v; if (v && typeof v === 'object') for (const i in v) v[i] = swap(v[i]); return v; };
-  return swap(x);
+  const out = swap(x); if (!full && out && typeof out === 'object') partly.add(out); return out;
 }
 export const rpc = async (name, args) => { const x = await call(name, args); return EN && name !== 'lesson_pic' && name !== 'admin_backup' ? english(x) : x; };
 // what the student did in a subject. "fix" comes as seconds until the points of a mistake can be taken, and is kept as a time
@@ -32,13 +45,13 @@ export async function login(username, password) {
 }
 // the recovery code of a forgotten password
 export async function setPassword(username, code, password) {
-  let r; try { r = await (await fetch(`${URL_}/functions/v1/reset`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ username, code, password }) })).json(); } catch { throw new Error('net'); }
+  let r; try { r = await (await timed(75000)(`${URL_}/functions/v1/reset`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ username, code, password }) })).json(); } catch { throw new Error('net'); }
   if (r.error) throw new Error(r.error);
 }
 // makes the account (new), finishes a Google one (finish) or changes the name (rename). The name is reviewed there
 async function signup(body) {
   const { data } = await sb.auth.getSession(); let r;
-  try { r = await (await fetch(`${URL_}/functions/v1/signup`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(data.session && { authorization: `Bearer ${data.session.access_token}` }) }, body: JSON.stringify(body) })).json(); } catch { throw new Error('net'); }
+  try { r = await (await timed(75000)(`${URL_}/functions/v1/signup`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(data.session && { authorization: `Bearer ${data.session.access_token}` }) }, body: JSON.stringify(body) })).json(); } catch { throw new Error('net'); }
   if (r.error) throw new Error(r.error);
   return r;
 }
@@ -48,7 +61,7 @@ export const setGender = g => rpc('set_gender', { p_gender: g });
 export async function savePicked() { if (picked) { const g = picked; picked = null; await setGender(g).catch(() => { /* the home page asks again */ }); } }
 export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); picked = f.gender; await login(f.username, f.password); }
 // Google shows only when it is switched on in Supabase and the page has a real address to come back to
-export const googleOn = async () => { try { return /^https?:$/.test(location.protocol) && !!(await (await fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } })).json()).external.google; } catch { return false; } };
+export const googleOn = async () => { try { return /^https?:$/.test(location.protocol) && !!(await (await timed(10000)(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } })).json()).external.google; } catch { return false; } };
 export async function google() {
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
   if (error) throw new Error('net');
@@ -63,16 +76,18 @@ export async function page(file) {
 }
 export async function grade(id, blob) {
   const image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(blob); }), { data } = await sb.auth.getSession(); let r;
-  try { r = await (await fetch(`${URL_}/functions/v1/grade`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ id, image, ...(EN && { lang: 'en' }) }) })).json(); } catch { throw new Error('net'); }
+  try { r = await (await timed(75000)(`${URL_}/functions/v1/grade`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ id, image, ...(EN && { lang: 'en' }) }) })).json(); } catch { throw new Error('net'); }
   if (r.error) throw new Error(r.error);
 }
 export async function removeAccount(me) {
-  const box = sb.storage.from('avatars'), { data } = await box.list(me.id); if (data?.length) await box.remove(data.map(x => `${me.id}/${x.name}`));   // photos from before 25 December 2026
+  const { StorageClient } = await import('@supabase/storage-js'), { data: { session } } = await sb.auth.getSession();
+  const box = new StorageClient(`${URL_}/storage/v1`, { apikey: KEY, Authorization: `Bearer ${session?.access_token}` }).from('avatars'), { data } = await box.list(me.id); if (data?.length) await box.remove(data.map(x => `${me.id}/${x.name}`));   // photos from before 25 December 2026
   await rpc('delete_me'); await sb.auth.signOut({ scope: 'local' });
 }
 
 // Each subject is over half a megabyte, so it is kept on the device until its version changes.
 const store = (mode, f) => new Promise((ok, no) => {
+  setTimeout(no, 3000, new Error('storage'));   // some browsers never answer: the server is asked instead
   const o = indexedDB.open('dof3a', 1); o.onupgradeneeded = () => o.result.createObjectStore('content'); o.onerror = () => no(o.error);
   o.onsuccess = () => { const t = o.result.transaction('content', mode), r = f(t.objectStore('content')); t.oncomplete = () => { o.result.close(); ok(r.result); }; t.onerror = t.onabort = () => no(t.error); };
 });
@@ -94,8 +109,22 @@ export async function show(id, version) {
   store('readwrite', s => s.put(c, k)).catch(() => { /* storage is full or private: fine */ });
   return c;
 }
-export async function content(key, version) {   // kept as it came, so both languages can use it
+const coming = {};   // a subject that is on its way is asked for once
+const raw = (key, version) => coming[key + version] ||= (async () => {
   let c; try { c = await store('readonly', s => s.get(key)); } catch { /* read it again */ }
   if (c?.version !== version) { c = await call('content', { p_subject: key }); store('readwrite', s => s.put(c, key)).catch(() => { /* storage is full or private: fine */ }); }
-  return EN ? english(structuredClone(c)) : c;
+  return c;
+})().finally(() => { delete coming[key + version]; });
+export async function content(key, version) {   // kept as it came, so both languages can use it, and its English beside it for a day
+  if (!EN) return raw(key, version);
+  const k = `en:${key}`; try { const c = await store('readonly', s => s.get(k)); if (c?.version === version && Date.now() - c.at < 864e5) return c.data; } catch { /* make it again */ }
+  const data = await english(structuredClone(await raw(key, version)));
+  if (!partly.has(data)) store('readwrite', s => s.put({ version, at: Date.now(), data }, k)).catch(() => { /* fine */ });
+  return data;
 }
+// brings a subject to the device before it is opened, when the net is good enough
+export const warm = (key, version) => { if (!slow()) content(key, version).catch(() => { /* it is read when it is opened */ }); };
+
+// the last state of the student on this device, so the site opens at once and the fresh one takes its place when it arrives. The phone number stays out
+export const lastHome = () => { try { const x = JSON.parse(localStorage.getItem('home')); return x.id === savedUser() ? x : null; } catch { return null; } };
+export const keepHome = m => { try { if (m) localStorage.setItem('home', JSON.stringify({ ...m, phone: '' })); else localStorage.removeItem('home'); } catch { /* private window */ } };

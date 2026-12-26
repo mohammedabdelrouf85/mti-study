@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { rpc, rename, setGender } from './api.js';
-import { Icon, Avatar, Meter, num, dur, FAIL, Gender, failText } from './ui.jsx';
+import { Wait, Icon, Avatar, Meter, num, dur, FAIL, Gender, failText } from './ui.jsx';
 import { SUBJECTS, FROM, Streak } from './pages.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
@@ -10,10 +10,10 @@ const Boxes = ({ list }) => <div className="card" style={{ display: 'grid', grid
 
 // Everyone's page, opened from the rankings. The server sends "mine" to the owner only.
 export function Profile({ app }) {
-  const { go, who } = app, [v, setV] = useState(null), [bad, setBad] = useState('');
-  useEffect(() => { let on = true; setV(null); setBad(''); rpc('profile', { p_name: who || null }).then(x => on && setV(x)).catch(e => on && setBad(e.message === 'no_student' ? 'البروفايل ده مش موجود. ممكن يكون اسمه اتغير أو مسح حسابه.' : failText(e))); return () => { on = false; }; }, [who]);
+  const { go, who } = app, [v, setV] = useState(null), [bad, setBad] = useState(''), [again, setAgain] = useState(0);
+  useEffect(() => { let on = true; setV(null); setBad(''); rpc('profile', { p_name: who || null }).then(x => on && setV(x)).catch(e => on && setBad(e.message === 'no_student' ? 'البروفايل ده مش موجود. ممكن يكون اسمه اتغير أو مسح حسابه.' : failText(e))); return () => { on = false; }; }, [who, again]);
   const back = <button onClick={() => go('board')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />الترتيب</button>;
-  if (!v) return <>{back}<p className="mut" aria-live="polite">{bad || 'ثواني...'}</p></>;
+  if (!v) return <>{back}<Wait bad={bad} again={() => setAgain(again + 1)} /></>;
   const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), u = v.me ? app.me.username : v.u, most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
   return <>{back}
     <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
