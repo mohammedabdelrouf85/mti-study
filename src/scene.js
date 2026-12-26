@@ -6,7 +6,7 @@ const INI={o:0,dx:0,dy:0,ry:0,hot:0};
 export class Scene{
   constructor(root,s,time){this.s=s;this.t=time;root.innerHTML='';this.root=root;this.n={};this.k={};
     const add=(c,p=root)=>{const e=document.createElement('div');e.className=c;p.append(e);return e};
-    const ttl=add('vt');ttl.textContent=s.ttl;ttl.dir='rtl';
+    const ttl=add('vt');ttl.textContent=s.ttl;ttl.dir=/[\u0600-\u06ff]/.test(s.ttl)?'rtl':'ltr';
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('width',1280);svg.setAttribute('height',566);svg.setAttribute('class','sv');
     root.append(svg);this.svg=svg;
     for(const e of s.els){this.k[e.id]=[];if(e.line){this.n[e.id]=this.mkLine(e);continue}
@@ -44,7 +44,7 @@ export class Scene{
     this.rings.forEach(r=>{const p=io(cl((t-r.t)/.9));r.g.style.strokeDashoffset=1-p;r.g.style.opacity=(t<r.t?0:1)*(1-cl((t-r.e)/.3))*(1-pp)});
     if(this.paper){const {e,ws,t:a,b}=this.paper;e.style.opacity=pp;e.style.transform=`translateY(${(1-pp)*70}px)`;const s=(b-a-.2)/ws.length;ws.forEach((w,i)=>w.style.opacity=cl((t-a-i*s)/.25))}
     let i=0;this.caps.forEach((x,k)=>{if(t>=x[0]-.08)i=k});
-    if(i!==this.ci){this.ci=i;for(const c of [this.cap,this.below]){if(!c)continue;c.replaceChildren();c.dir=/[\u0600-\u06ff]/.test(this.caps[i][1])?'rtl':'ltr';this.caps[i][1].split(/((?:[(%'][^\u0600-\u06ff]*)?[A-Za-z0-9][^\u0600-\u06ff\n]*[A-Za-z0-9)'+%;*])/).forEach((x,k)=>{if(k%2){const b=document.createElement('bdi');b.dir='ltr';if(/[A-Za-z]/.test(x))b.className='e';b.textContent=x;c.append(b)}else c.append(x)})}}
+    if(i!==this.ci){this.ci=i;for(const c of [this.cap,this.below]){if(!c)continue;c.replaceChildren();c.dir=/[\u0600-\u06ff]/.test(this.caps[i][1])?'rtl':'ltr';this.caps[i][1].split(/((?:[(%'][^\u0600-\u06ff]*)?[A-Za-z0-9][^\u0600-\u06ff\n]*[A-Za-z0-9)'+%;*])/).forEach((x,k)=>{if(k%2){const b=document.createElement('bdi');b.dir='ltr';if(/[A-Za-z]/.test(x)&&c.dir==='rtl')b.className='e';b.textContent=x;c.append(b)}else c.append(x)})}}
     this.cap.style.opacity=i?cl((t-this.caps[i][0]+.08)/.18):1}
   end(){return this.t[this.t.length-1][1]+1.2}
 }
