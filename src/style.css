@@ -169,3 +169,4 @@ body{margin:0;background:#17382f}html.light body{background:#fffef8}
 .app .mycard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}.app .mycard img{display:block;width:clamp(120px,30vw,168px);height:auto;aspect-ratio:9/16;border-radius:12px;background:var(--soft)}
 /* the profile circle is in the top bar on phones too, so the bar is tighter there */
 @media (max-width:440px){.app .mebtn>svg,.app .tools .unit{display:none}.app .barin{padding:0 8px;gap:4px}.app .logo{font-size:16px}.app .tools{gap:0}.app .tools .i3{width:32px;height:32px}.app .tools .chip{font-size:13px;padding:5px 9px}.app .mebtn{min-width:44px;justify-content:center}.app .findwrap .find{padding:4px 6px;min-height:44px}}
+.app .kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
