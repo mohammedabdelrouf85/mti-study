@@ -225,4 +225,6 @@ export default {
   'شاركه': 'Share it',
   // the exam night of Fundamentals of Audit
   'أدلة المراجعة': 'Audit evidence', 'الغش والخطأ وتصحيح القيود': 'Fraud, error and correcting entries', 'معايير المراجعة EAS وISA وGAAS': 'Auditing standards: EAS, ISA and GAAS', 'Assertions والأهداف والرأي والتقرير': 'Assertions, objectives, opinion and report',
+  // the tables page (essay.jsx)
+  'تيبلز': 'Tables', 'باقي المقالي': 'Other essays', 'منهم 20 تيبلز. حل في ورقة وصوّرها، وتتصحح من 10': '20 of them with tables. Answer on paper, take a photo, get a mark out of 10', 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.': 'You get the table. Write the SQL commands on paper, photograph it, and it is marked out of 10.',
 };

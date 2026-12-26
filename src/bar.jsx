@@ -20,7 +20,8 @@ export function Me({ app }) {
   const { me, theme, setTheme } = app, { on, set, box, btn } = useOpen(), run = f => () => { set(false); f(); };
   return <div className="mine mebox" ref={box}><button ref={btn} className="mebtn" onClick={() => set(!on)} aria-expanded={on} aria-label="قايمة حسابي"><I3 n="user" /><Icon n="down" s={16} /></button>
     {on && <div className="memenu pop"><div className="mehead"><strong className="en">{me.username}</strong><span className="mut">{num(me.total)} نقطة</span></div>
-      <button onClick={run(() => app.see(''))}><Icon n="user" />بروفايلي</button>
+      <button onClick={run(() => app.go('account'))}><Icon n="user" />حسابي</button>
+      <button onClick={run(() => app.see(''))}><Icon n="cup" />بروفايلي</button>
       <button onClick={run(() => app.setModal('look'))}><Icon n="brush" />ثيم الموقع</button>
       <button onClick={run(() => setTheme(theme === 'light' ? 'dark' : 'light'))}><Icon n="sun" />{theme === 'light' ? 'الوضع الغامق' : 'الوضع الفاتح'}</button>
       <button onClick={() => setLang(EN ? 'ar' : 'en')} lang={EN ? 'ar' : 'en'}><Icon n="globe" />{EN ? '\u0639\u0631\u0628\u064a' : 'English'}</button>
