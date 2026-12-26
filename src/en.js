@@ -224,5 +224,5 @@ export default {
   'اتحدث الساعة {0}، وبيتحدث لوحده كل 5 دقايق.': 'Updated at {0}. It updates by itself every 5 minutes.',
   'شاركه': 'Share it',
   // the tables page (essay.jsx)
-  'تيبلز': 'Tables', 'قدامك الجدول وانت تكتب أوامر SQL': 'You get the table, you write the SQL', 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.': 'You get the table. Write the SQL commands on paper, photograph it, and it is marked out of 10.',
+  'تيبلز': 'Tables', 'باقي المقالي': 'Other essays', 'منهم 20 تيبلز. حل في ورقة وصوّرها، وتتصحح من 10': '20 of them with tables. Answer on paper, take a photo, get a mark out of 10', 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.': 'You get the table. Write the SQL commands on paper, photograph it, and it is marked out of 10.',
 };
