@@ -74,6 +74,7 @@ export function Subject({ app }) {
     {exam && <NightCard app={app} exam={app.exam} />}
     <Ready key={app.sub} app={app} />
     <Plan key={app.plan ? 'on' : 'off'} app={app} days={exam ? Math.max(1, Math.floor((at(exam) - Date.now()) / 864e5)) : 0} />
+    {app.sub === 'db1' && <button className="card row cover" onClick={() => go('tables')} style={{ gap: 16, width: '100%' }}><span style={{ color: 'var(--pri)' }}><Icon n="list" s={30} /></span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>تيبلز</strong><span className="mut">قدامك الجدول وانت تكتب أوامر SQL</span></span></button>}
     {(me.admin || data.lessons?.open) && <button className="card row cover" onClick={() => go('lessons')} style={{ gap: 16, width: '100%' }}><span style={{ color: 'var(--pri)' }}><Icon n="book" s={30} /></span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>شرح المادة</strong><span className="mut">السلايد نفسه، وترجمته، والشرح في نقط</span></span>{!data.lessons?.open && <span className="chip"><Icon n="lock" s={16} />للأدمن بس</span>}</button>}
     <EasyCard app={app} />
     <SearchBar app={app} />
