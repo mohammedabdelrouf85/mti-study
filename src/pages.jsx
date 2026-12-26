@@ -5,6 +5,7 @@ import { Ready } from './ready.jsx';
 import { Send } from './notify.jsx';
 import { Topics } from './topic.jsx';
 import { Art, Looks } from './looks.jsx';
+import { Intro } from './intro.jsx';
 import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
 import { SearchBar } from './search.jsx';
@@ -43,7 +44,7 @@ export function Home({ app }) {
       <span style={{ display: 'block', width: '100%', height: s ? 190 : 156, background: `var(--c-${k},${c})`, borderInlineStart: '20px solid rgba(0,0,0,.28)', padding: 18, position: 'relative' }}><span style={{ display: 'block', background: '#fffef8', color: '#17224d', borderRadius: 4, padding: '10px 14px', width: '62%', position: 'relative', zIndex: 1 }}><strong className="en" style={{ display: 'block', fontSize: 16, lineHeight: 1.35, textAlign: 'right', fontWeight: 700, borderBottom: '1px solid #c3d2ea', paddingBottom: 6 }}>{en}</strong><span style={{ fontSize: 13 }}>{when(d)}</span></span><svg viewBox="0 0 120 80" aria-hidden="true" style={{ position: 'absolute', insetInlineEnd: 10, bottom: 10, width: 96 }} fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d={art} /></svg></span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 18px', width: '100%' }}>{!s ? <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span> : <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s)}%</span></span><Meter p={progress(s)} /></>}</span></button>; })}</div></section>
     <section className="g2"><div className="card"><div className="row sp"><h2>أوائل النهارده</h2><button onClick={() => go('board')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>الترتيب كله</button></div>{!top ? <p className="mut">ثواني...</p> : top.rows.length ? top.rows.slice(0, 5).map(p => <Row key={p.r} p={p} see={app.see} />) : <p className="mut" style={{ padding: '12px 0' }}>لسه محدش جمع نقط النهارده. ابدأ انت.</p>}</div>
-      <div className="card col"><h2>بتاخد نقط على إيه</h2><Rules /><button className="btn gh" onClick={() => setModal('intro')}>الموقع بيشتغل إزاي</button></div></section>
+      <div className="card col"><h2>بتاخد نقط على إيه</h2><Rules /><button className="btn gh" onClick={() => setModal('intro')}>خد جولة في الموقع</button></div></section>
   </>;
 }
 export const Rules = () => <ul style={{ margin: 0, paddingInlineStart: 20, display: 'grid', gap: 6 }}>
@@ -129,11 +130,10 @@ export function Admin({ app }) {
 
 export function Modal({ app, kind }) {
   const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(kind === 'intro' && app.noCode ? 'code' : ''); };
-  useEffect(() => { const k = e => e.key === 'Escape' && close(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  const intro = [['cards', 'فلاش كاردز وكويز', 'بعد كل 10 كروت كويز صغير يثبّت نقطك.'], ['list', 'أسئلة MCQ', 'من الأهم للأقل. أول إجابة صح بس هي اللي عليها نقط.'], ['check', 'صح وغلط', 'جمل من الأهم للأقل، ومع كل جملة غلط تصحيحها.'], ['bolt', 'لعبة الأسرع', '10 أسئلة، و20 ثانية للسؤال. الأسرع بياخد نقط أكتر، والجوائز قريبًا.'], ['duo', 'تحدي اتنين', 'نفس الأسئلة ليك ولصاحبك، والأصح والأسرع يكسب.'], ['cup', 'الترتيب', 'يوم وأسبوع وشهر، ومين أونلاين دلوقتي. للموقع بس.'], ['clock', 'وقتك عليه نقط', '20 نقطة في الساعة وانت بتذاكر بجد، وزيادة لو جيت كل يوم.'], ['paper', 'امتحانات ومقالي', '10 امتحانات شاملة لكل مادة، والمقالي بتحله في ورقة وتصوّره.']];
+  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && close();   /* the tour has its own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  if (kind === 'intro') return <Intro app={app} close={close} />;
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,10,.72)', display: 'flex', padding: 16, overflowY: 'auto', zIndex: 9 }} onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" className="card col" style={{ margin: 'auto', maxWidth: 540, width: '100%', padding: '28px 26px', gap: 16 }}>
-    {kind === 'intro' ? <><div className="row sp"><h2 className="ruq" style={{ fontSize: 34 }}>أهلًا بيك في MTI-Study</h2><button onClick={close} aria-label="اقفل" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="x" s={22} /></button></div><p>هنا بنذاكر مع بعض قبل الفاينل، وكل حاجة مترتبة من الأهم للأقل.</p><div>{intro.map(([i, t, d]) => <div key={t} className="row line" style={{ alignItems: 'flex-start', gap: 16 }}><span style={{ color: 'var(--pri)', marginTop: 2 }}><Icon n={i} s={28} /></span><div><strong style={{ fontWeight: 600 }}>{t}</strong><p className="mut">{d}</p></div></div>)}</div><button className="btn" autoFocus onClick={close}>يلا نبدأ</button></>
-      : kind === 'look' ? <Looks app={app} close={close} />
+    {kind === 'look' ? <Looks app={app} close={close} />
       : kind === 'code' ? <Code app={app} close={close} hold={x => { held.current = x; }} />
       : <><h2>تمسح حسابك نهائي؟</h2><p>هتروح نقطك وتقدمك ورقمك، ومش هينفع ترجّعهم.</p><div className="row wrap"><button className="btn" disabled={busy} onClick={() => act(() => removeAccount(me), setBusy)} style={{ background: '#b9271b', color: '#fff' }}>امسح الحساب</button><button className="btn gh" autoFocus onClick={close}>سيبه</button></div></>}
   </div></div>;

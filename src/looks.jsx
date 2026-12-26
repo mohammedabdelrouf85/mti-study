@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { Icon, Seg } from './ui.jsx';
 
 // The looks. "def" is the blackboard in style.css; the others are in looks.css, and their fonts load only when they are chosen.
-const LOOKS = { def: ['السبورة'], pitch: ['الملعب', 'm', () => import('./looks/pitch.js')], arcade: ['الأركيد', 'm', () => import('./looks/arcade.js')], race: ['السباق', 'm', () => import('./looks/race.js')], ward: ['الورد', 'f', () => import('./looks/ward.js')], bow: ['الفيونكة والقطة', 'f', () => import('./looks/bow.js')], moon: ['القمر', 'f', () => import('./looks/moon.js')] };
+export const LOOKS = { def: ['السبورة'], pitch: ['الملعب', 'm', () => import('./looks/pitch.js')], arcade: ['الأركيد', 'm', () => import('./looks/arcade.js')], race: ['السباق', 'm', () => import('./looks/race.js')], ward: ['الورد', 'f', () => import('./looks/ward.js')], bow: ['الفيونكة والقطة', 'f', () => import('./looks/bow.js')], moon: ['القمر', 'f', () => import('./looks/moon.js')] };
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 export const Look = createContext('def');
 
