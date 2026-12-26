@@ -1,3 +1,4 @@
+import { I3 } from './fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
 import { SUBJECTS } from './pages.jsx';
@@ -43,7 +44,7 @@ export function Bell({ me, setMe, go, load: again }) {
     const key = e => e.key === 'Escape' && close(), out = e => !box.current?.contains(e.target) && !btn.current?.contains(e.target) && setOn(false);
     addEventListener('keydown', key); addEventListener('pointerdown', out); return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', out); };
   }, [on]);
-  return <><button ref={btn} onClick={() => on ? close() : open()} aria-expanded={on} aria-label={n ? `الإشعارات، ${n} جديد` : 'الإشعارات'} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', position: 'relative' }}><Icon n="bell" s={23} />{n > 0 && <span className="badge en" aria-hidden="true">{n > 9 ? '9+' : n}</span>}</button>
+  return <><button ref={btn} className="ring3" onClick={() => on ? close() : open()} aria-expanded={on} aria-label={n ? `الإشعارات، ${n} جديد` : 'الإشعارات'} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', position: 'relative' }}><I3 n="bell" />{n > 0 && <span className="badge en" aria-hidden="true">{n > 9 ? '9+' : n}</span>}</button>
     {on && <section ref={box} tabIndex={-1} role="dialog" aria-label="الإشعارات" className="card panel pop"><div className="row sp"><h2>الإشعارات</h2><button onClick={close} aria-label="اقفل" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="x" s={20} /></button></div>
       <div className="scroll">{!v ? bad ? <p style={{ padding: '14px 0' }}>النت فصل. <button onClick={load} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5, fontWeight: 600 }}>جرّب تاني</button></p> : <p className="mut" style={{ padding: '14px 0' }}>ثواني...</p> : v.list.length ? v.list.map(x => <Item key={x.id} x={x} fresh={x.id > v.seen} go={visit} />) : <p className="mut" style={{ padding: '14px 0' }}>لسه مفيش إشعارات. أول ما تدخل في أول 10 أو توصل 100 نقطة هتلاقيها هنا.</p>}</div></section>}
     {pop && !on && <button className="card popup pop" role="status" onClick={open}><Item x={pop} fresh /></button>}</>;

@@ -33,7 +33,8 @@ const STEPS = [
   [null, 'القهوة جاهزة. وانت؟', 'مزيكا هادية في الخلفية، وشكل الموقع على مزاجك. اختار اللي يفتح نفسك، وابدأ.']];
 const LAST = STEPS.length - 1;
 
-function Glass({ n }) {
+export function Glass({ n: at }) {
+  const n = Math.min(at, LAST);
   const y = 158 - 86 * n / LAST;
   return <svg className={`glass ${n ? '' : 'first'}`} viewBox="0 0 220 240" aria-hidden="true">
     <defs><linearGradient id="cof" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#7a4322" /><stop offset=".35" stopColor="#4a2413" /><stop offset="1" stopColor="#2a120a" /></linearGradient><clipPath id="in"><path d="M46 52h108l-11 134q-1 10-11 10H68q-10 0-11-10z" /></clipPath></defs>
