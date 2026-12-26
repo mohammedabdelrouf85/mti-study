@@ -22,6 +22,7 @@ import { Support, Reports, ReportBox } from './support.jsx';
 import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { Night, NightBar, useNight, running } from './night.jsx';
 import { Story } from './story.jsx';
+import { toured } from './intro.jsx';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Account, Admin, Modal } from './pages.jsx';
 
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
@@ -50,7 +51,7 @@ function App() {
     setLost(false);
     try {
       await savePicked(); const m = await rpc('home_state'), k = subRef.current; setNeed(false); setMe(k ? { ...m, ...await subjectState(k) } : m);
-      if (fresh.current) { fresh.current = false; setModal('intro'); }
+      if (fresh.current || (pageRef.current === 'home' && !toured(m.id) && !read('join', ''))) { fresh.current = false; setModal('intro'); }   // new students, and once for everyone else after the tour changed
     } catch (e) { if (e.message === 'no_profile' && (await sb.auth.getUser()).data?.user?.app_metadata?.providers?.includes('google')) setNeed(true); else if (e.message === 'no_profile' || e.status === 'PGRST301' || e.status === 'PGRST303') await sb.auth.signOut({ scope: 'local' }); else setLost(true); }
   }, []);
   const open = async (k, to = 'subject', about = '', one = '') => {
@@ -124,7 +125,7 @@ function App() {
     {calm && <Online app={app} />}
     {import.meta.env.MODE !== 'one' && <Music />}
     <div className="tabs" role="navigation" aria-label="الصفحات">{tabs.map(([k, n, i, on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><Icon n={i} s={22} />{n}</button>)}</div>
-  </div>{find && <Search app={app} close={() => setFind(false)} />}{modal && <Modal app={app} kind={modal} />}{rep && <ReportBox app={app} item={rep} close={() => setRep(null)} />}{toast && <div className="toast" role="alert">{toast}</div>}</div></Look.Provider></Reports.Provider>;
+  </div>{find && <Search app={app} close={() => setFind(false)} />}{modal && <Modal key={modal} app={app} kind={modal} />}{rep && <ReportBox app={app} item={rep} close={() => setRep(null)} />}{toast && <div className="toast" role="alert">{toast}</div>}</div></Look.Provider></Reports.Provider>;
 }
 // another site must not show this one inside a frame
 if (window.top === window.self) createRoot(document.getElementById('root')).render(<App />);
