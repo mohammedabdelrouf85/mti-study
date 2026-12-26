@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
 import { ICONS } from './icons.js';
+import { roll } from './motion.js';
 import { EN, setLang } from './lang.js';
 export const Icon = ({ n, s = 20 }) => <svg viewBox="0 0 24 24" width={s} height={s} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', ...(EN && n === 'back' && { transform: 'scaleX(-1)' }) }}><path d={ICONS[n]} /></svg>;
 const TONES = ['#e9b44c', '#7fb7a3', '#d98c7a', '#9db4d8', '#c9c2ae', '#b98fb3', '#8fc1d4', '#d9b48c'];
@@ -13,9 +15,20 @@ export const main = t => t[EN ? 0 : 1];
 // the button that opens the site in the other language
 export const Lang = p => <button lang={EN ? 'ar' : 'en'} aria-label={EN ? '\u0639\u0631\u0628\u064a' : 'English'} onClick={() => setLang(EN ? 'ar' : 'en')} {...p}>{EN ? '\u0639\u0631\u0628\u064a' : 'English'}</button>;
 // Html: h always comes from format.js, which escapes it
-export const Meter = ({ p, ...x }) => <span className="meter" style={{ display: 'block', width: '100%' }} {...x}><i style={{ width: `${p}%` }} /></span>;
+export const Meter = ({ p, ...x }) => <span className="meter" style={{ display: 'block', width: '100%' }} {...x}><i style={{ '--p': p }} /></span>;
 export const Seg = ({ items, v, set }) => <div className="seg">{items.map(([k, n]) => <button key={k} aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</div>;
 export const num = n => (n || 0).toLocaleString('en');
+// a number that runs to its new value. The first seconds of a visit only bring the page up to date, so nothing is shown as earned then
+export function Count({ n = 0 }) {
+  const el = useRef(null), was = useRef(n);
+  useLayoutEffect(() => { const from = was.current; was.current = n; if (from !== n) return roll(el.current, from, n, num, performance.now() > 9000); }, [n]);
+  return <span className="num en"><span ref={el}>{num(n)}</span></span>;
+}
+// the shape of what is coming, while it is on its way
+// bad: why it did not come. again: asks for it once more
+export const Wait = ({ say = 'ثواني...', n = 4, bad, again }) => bad ? <div className="row wrap" role="alert"><p>{bad}</p>{again && <button className="btn gh" onClick={again}>جرّب تاني</button>}</div> : <div className="bones" role="status" aria-label={say}>{Array.from({ length: n }, (_, i) => <div key={i} className="bone" style={{ width: `${[62, 100, 88, 74][i % 4]}%`, height: i ? 18 : 30 }} />)}</div>;
+// the time left of a question. left: seconds at the start of it, held: it was answered
+export const Drain = ({ left, of, low, held }) => <div className={`drain ${low ? 'low' : ''} ${held ? 'held' : ''}`} aria-hidden="true"><i style={{ '--left': `${left}s`, '--gone': `${100 - 100 * Math.min(left, of) / of}%` }} /></div>;
 export const pts = n => `${num(n)} ${n > 2 && n < 11 ? 'نقط' : 'نقطة'}`;
 export function ago(s) {
   if (s < 120) return 'أونلاين';

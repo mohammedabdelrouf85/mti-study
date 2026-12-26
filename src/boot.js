@@ -4,3 +4,5 @@ try { const u = new URL(location), l = u.searchParams.get('lang'); if (l === 'en
 if (EN) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
 const start = async () => { if (EN) learn((await import('./en.js')).default); await import('./main.jsx'); };
 start();
+// keeps the site's files on the device (scripts/sw.js): the next opening does not wait for the net
+if (import.meta.env.PROD && import.meta.env.MODE !== 'one' && window.top === window.self && 'serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => { /* the site works without it */ }), 3000));

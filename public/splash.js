@@ -74,10 +74,10 @@
   // the pen: its point is at 0,0. In Arabic it is turned back, so it always leans to the right hand
   var pen = '<g class="pen"><g><g transform="' + (rtl ? 'scale(-1 1) ' : '') + 'rotate(38)"><path d="M0 0l-4.500-11h9z" fill="#f3d9b1"/><path d="M0 0l-1.700-4.200h3.400z" fill="var(--ink)"/><path d="M-4.500-11h9v-42h-9z" fill="var(--pen)"/><path d="M1.500-11h3v-42h-3z" fill="#0003"/><path d="M-4.500-53h9v-4h-9z" fill="#c9ced6"/><path d="M-4.500-57h9v-4a4.500 4.500 0 0 0-9 0z" fill="var(--edge)"/><path d="M0 0l-4.500-11v-50a4.500 4.500 0 0 1 9 0v50z" fill="none" stroke="#0006" stroke-width=".8" stroke-linejoin="round"/></g></g></g>';
   el.innerHTML = '<style>' + css + '</style><div class="zoom"><div class="flip"><div class="book"><div class="back"></div><div class="page"></div><div class="cover"><div class="out"><svg viewBox="0 0 64 64">' + SIGNS[look] + '</svg></div><div class="in"><i></i></div></div><svg class="ink" viewBox="0 0 100 136"><g class="t">' + lines + '</g>' + pen + '</svg><div class="fill"></div></div></div></div>';
-  document.body.appendChild(el); root.style.background = c[0];
+  document.body.appendChild(el); root.classList.add('opening'); root.style.background = c[0];
 
   var ready = false, gone = false, timer;
-  var go = function () { if (gone) return; gone = true; clearTimeout(timer); el.classList.add('go'); setTimeout(function () { el.remove(); root.style.background = ''; }, LEAVE); };
+  var go = function () { if (gone) return; gone = true; clearTimeout(timer); el.classList.add('go'); setTimeout(function () { root.classList.remove('opening'); }, LEAVE - 380); setTimeout(function () { el.remove(); root.style.background = ''; }, LEAVE); };
   window.splashReady = function () { if (ready) return; ready = true; setTimeout(go, Math.max(0, TOTAL - LEAVE - (performance.now() - start))); };
   timer = setTimeout(go, WAIT);   // never keep a student out: without an answer the page behind shows what it has
 })();

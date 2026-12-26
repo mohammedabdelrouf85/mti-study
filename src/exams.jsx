@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc, subjectState } from './api.js';
-import { Icon, Html, pts, num, dur, failText } from './ui.jsx';
+import { Icon, Drain, Wait, Html, pts, num, dur, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
-import { Back, Question, Tables } from './study.jsx';
+import { Back, Question, Tables, tick } from './study.jsx';
 import { Flag } from './support.jsx';
 import { Asked } from './why.jsx';
 
@@ -27,7 +27,7 @@ export function Exams({ app }) {
     <div className="row wrap" style={{ gap: 8 }}><button className={`btn ${e.tries && !on ? 'gh' : ''}`} disabled={lock || busy || (l.open && !on)} onClick={() => on ? start(e) : setAsk(e)}>{on ? 'كمّل الامتحان' : e.tries ? 'امتحن تاني' : 'ابدأ'}</button>{e.last && <button disabled={busy} onClick={() => review(e.last)} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>راجع آخر ورقة</button>}</div></div>; };
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(230px,100%),1fr))', gap: 14 };
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>الامتحانات</h1></div>
-    {!l ? <p className="mut">{bad || 'ثواني...'}</p> : <>
+    {!l ? <Wait bad={bad} again={load} /> : <>
       {l.open && <div className="card row sp wrap" style={{ borderColor: 'var(--pri)' }}><div style={{ flex: '1 1 260px' }}><h2>عندك امتحان مفتوح والوقت شغال</h2><p className="mut">{NAME[l.open.kind]} {l.open.n}{here ? '' : ' في مادة تانية'}. كمّله أو سلّمه قبل ما تبدأ غيره.</p></div><button className="btn" disabled={busy} onClick={() => act(async () => { const r = await rpc('exam_state', { p_try: l.open.id }); if (here || r.done) setX(r); else app.open(l.open.subject, 'exams'); }, setBusy)}>كمّل</button></div>}
       <section className="col"><div><h2>10 امتحانات شاملة</h2><p className="mut">من الأكتر توقعًا للأقل، وكل امتحان بيغطي المادة كلها. أول مرة تجيب 50% أو أكتر بتاخد نقطة عن كل درجة.</p></div><div style={grid}>{full.map(e => <Tile key={e.id} e={e} />)}</div></section>
       <section className="col"><div><h2>5 امتحانات للأوائل</h2><p className="mut">{l.avg >= l.need ? 'مفتوحة ليك. أسئلة صعبة، وكل ما تجاوب أسرع نقطك تزيد.' : `بتفتح لما متوسطك في العشرة يوصل ${l.need}%. متوسطك دلوقتي ${l.avg}%، والامتحان اللي ماحلتوش بصفر.`}</p></div>{top.length ? <div style={grid}>{top.map(e => <Tile key={e.id} e={e} lock={l.avg < l.need} />)}</div> : <p className="card mut">بنجهز أسئلة الأوائل للمادة دي.</p>}</section></>}
@@ -41,7 +41,7 @@ export function Exams({ app }) {
 const Written = ({ w, i, data, exam }) => <div className="card col" style={{ gap: 12 }}><div className="row sp"><strong>مقالي {i + 1}</strong>{w.secs && <span className="chip"><Icon n="clock" s={15} />وقته {long(w.secs)}</span>}<Flag k="written" id={`${exam}:${i}`} /></div><Html className="q" lang="en" h={fmt(w.q[0], 1)} /><Html lang="ar" h={fmt(w.q[1])} />{w.db && <Tables t={data.extra.tables?.[w.db]} />}
   {(w.s || w.a) && <details><summary>الإجابة النموذجية</summary>{w.s ? <pre className="code" style={{ marginTop: 10 }}>{w.s}</pre> : <div className="col" style={{ paddingTop: 10 }}><Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(w.a[0], 1)} /><Html lang="ar" h={body(w.a[1])} /></div>}</details>}</div>;
 
-const useClock = until => { const [now, setNow] = useState(Date.now()); useEffect(() => { const i = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(i); }, []); return Math.max(0, (until - now) / 1000); };
+const useClock = until => { const [now, setNow] = useState(Date.now()); useEffect(() => { const i = setInterval(() => setNow(v => tick(until, v)), 250); return () => clearInterval(i); }, []); return Math.max(0, (until - now) / 1000); };
 
 function Full({ app, x, setX }) {
   const { data, act, setMe } = app, [until] = useState(() => Date.now() + x.left * 1000), left = useClock(until), [items, setItems] = useState(x.items), [at, setAt] = useState(() => Math.max(0, x.items.findIndex(i => i.choice === null))), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [unsaved, setUnsaved] = useState({});
@@ -81,10 +81,10 @@ function Top({ app, x, setX }) {
   useEffect(() => { next(); }, []);
   const pick = c => { if (sent.current) return; sent.current = true; setChoice(c); act(async () => { const r = await rpc('answer_top', { p_try: x.id, p_pos: it.pos, p_choice: c }); setRes(r); setSum(s => s + r.pts); }, setBusy).then(ok => { if (!ok) sent.current = false; }); };
   useEffect(() => { if (it && !res && Date.now() >= it.until) pick(-1); }, [it, res, Math.ceil(left)]);
-  if (!it) return <div className="col" style={{ maxWidth: 760, width: '100%', margin: '0 auto' }}><p className="mut">ثواني...</p>{!busy && <button className="btn" onClick={next}>جرّب تاني</button>}</div>;
+  if (!it) return <div className="col" style={{ maxWidth: 760, width: '100%', margin: '0 auto' }}>{busy && <Wait />}{!busy && <button className="btn" onClick={next}>جرّب تاني</button>}</div>;
   return <div style={{ maxWidth: 760, width: '100%', margin: '0 auto' }} className="col">
     <div className="row sp"><strong>{NAME.top} {x.n}: سؤال {it.pos} من {x.count}</strong><strong>{pts(sum)}</strong></div>
-    <div className="row" style={{ gap: 12 }}><div style={{ flex: 1, height: 12, borderRadius: 6, background: 'var(--soft)', overflow: 'hidden' }} aria-hidden="true"><div style={{ width: `${left / it.secs * 100}%`, height: '100%', background: left < 15 ? 'var(--red)' : 'var(--pri)' }} /></div><strong role="timer" style={{ minWidth: 52, textAlign: 'center', fontSize: 22, lineHeight: 1 }}>{clock(left)}</strong></div>
+    <div className="row" style={{ gap: 12 }}><Drain key={it.pos} left={it.left} of={it.secs} low={left < 15} held={!!res} /><strong role="timer" style={{ minWidth: 52, textAlign: 'center', fontSize: 22, lineHeight: 1 }}>{clock(left)}</strong></div>
     <Question key={it.pos} q={q(it)} data={data} timed busy={busy} res={res} choice={choice} pick={pick} next={next} on={!res ? '' : res.ok ? `صح في ${res.secs} ث، +${res.pts}` : choice < 0 ? 'الوقت خلص' : 'غلط'} cta={it.pos < x.count ? 'السؤال اللي بعده' : 'شوف النتيجة'} />
   </div>;
 }

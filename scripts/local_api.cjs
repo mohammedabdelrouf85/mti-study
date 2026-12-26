@@ -4,7 +4,7 @@ const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), token = u
 const user = async (w, v) => { const u = (await db.query(`select u.id, u.email, exists(select 1 from auth.identities i where i.user_id=u.id) g from auth.users u where ${w}`, [v])).rows[0]; return u && { id: u.id, email: u.email, aud: 'authenticated', app_metadata: { providers: [u.g ? 'google' : 'email'] }, user_metadata: {} }; };
 const session = u => ({ access_token: token(u), token_type: 'bearer', expires_in: 9e5, expires_at: 4e9, refresh_token: 'r' + u.id, user: u });
 http.createServer(async (q, r) => {
-  let b = ''; for await (const x of q) b += x; const u = new URL(q.url, 'http://x'), p = u.pathname, say = (o, s = 200) => { r.writeHead(s, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }); r.end(JSON.stringify(o ?? null)); };
+  let b = ''; for await (const x of q) b += x; const u = new URL(q.url, 'http://x'), p = u.pathname, say = (o, s = 200) => { r.writeHead(s, { 'content-type': 'application/json', 'content-encoding': 'gzip', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-max-age': '3600' }); r.end(require('zlib').gzipSync(JSON.stringify(o ?? null))); };
   if (q.method === 'OPTIONS') return say({}); try { b = JSON.parse(b || '{}'); } catch { b = {}; } const me = who(q.headers.authorization || '');
   try {
     if (p === '/auth/v1/settings') return say({ external: { google: true } });
