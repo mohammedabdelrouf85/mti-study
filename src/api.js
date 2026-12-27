@@ -14,7 +14,7 @@ const LIVE = new Set(['touch', 'rate_card', 'save_exam', 'exam_answer']);   // s
 export const writes = { n: 0 };   // goes up with every change, so an older answer is not put over a newer one
 async function call(name, args, again = true) {
   const { data: { session } } = await sb.auth.getSession(); if (!session && savedUser()) throw net();   // the key could not be renewed: the line, not the student
-  const read = READS.has(name) || name.startsWith('admin_') && !args; if (!read && name !== 'touch') writes.n++;
+  const read = READS.has(name) || name.startsWith('admin_') && !args; if (!read && !['touch', 'saw_slide', 'my_goal'].includes(name)) writes.n++;
   const r = await send(`${URL_}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(session && { authorization: `Bearer ${session.access_token}` }) }, body: JSON.stringify(args || {}), keepalive: LIVE.has(name) }, { tries: read ? 3 : 1, ms: name === 'show' || name.startsWith('admin_') ? 90000 : 25000 });
   let x = null; try { x = r.text ? JSON.parse(r.text) : null; } catch { throw net(); }
   if (r.ok) return x;

@@ -62,6 +62,8 @@ function Lesson({ app, id, only, start, next, open, close }) {
 // one slide: its picture, the explanation, the exam tip and the translation
 export function Slide({ p, zoom: z, setZoom: set }) {
   const own = useState(false), zoom = set ? z : own[0], setZoom = set || own[1];
+  // for today's goal: a slide counts after it stayed in front for 10 seconds. The server says whether it does
+  useEffect(() => { let t; const wait = () => { clearTimeout(t); if (!document.hidden) t = setTimeout(() => rpc('saw_slide', { p_pic: p.pic }).catch(() => {}), 10000); }; wait(); document.addEventListener('visibilitychange', wait); return () => { clearTimeout(t); document.removeEventListener('visibilitychange', wait); }; }, [p.pic]);
   return <><div className="lesson">
         <figure><button onClick={() => setZoom(true)} aria-label="كبّر السلايد" className="slide"><Pic p={p} /></button><figcaption className="mut">من ملف <bdi className="en">{p.src[0]}</bdi>، صفحة {num(p.src[1])}. دوس على الصورة تكبر.</figcaption><Show key={p.pic} id={p.pic} /><div className="row"><Flag k="slide" id={p.pic} /></div></figure>
         <div className="col" style={{ gap: 18 }}>
