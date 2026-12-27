@@ -20,7 +20,7 @@ import { Support, Reports, ReportBox } from './support.jsx';
 import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { Night, NightBar, useNight, running } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
-import { toured } from './intro.jsx';
+import { popup, stillHere } from './popups.js';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Account, Admin, Modal } from './pages.jsx';
 
 // pages that are not needed to start: each one is its own small file, brought when the site is calm or when it is opened
@@ -43,7 +43,7 @@ function AskGender({ app }) {
 
 function App() {
   const [user, setUser] = useState(() => savedUser() || undefined), [me, setMe] = useState(lastHome), [data, setData] = useState(null), [sub, setSub] = useState(''), [need, setNeed] = useState(false), [page, setPage] = useState('home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(0), [noCode, setNoCode] = useState(false);
-  const want = useRef(''), topic = useRef(''), first = useRef(''), [find, setFind] = useState(false), fresh = useRef(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
+  const want = useRef(''), topic = useRef(''), first = useRef(''), [find, setFind] = useState(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
   const [look, setLook] = useLook(user, !!me && me.name !== 'no', theme);
   useEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); write('theme', theme); }, [theme]);
   useEffect(() => { const { data: { subscription } } = sb.auth.onAuthStateChange((e, s) => setUser(s?.user?.id || (e === 'INITIAL_SESSION' && savedUser()) || null));   /* the first answer is empty when the net is down, and that is not a sign-out */ return () => subscription.unsubscribe(); }, []);
@@ -52,7 +52,6 @@ function App() {
   const load = useCallback(async () => {
     try {
       await savePicked(); const m = await rpc('home_state'), k = subRef.current; setLost(0); setNeed(false); keepHome(m); setMe(k ? { ...m, ...await subjectState(k) } : m);
-      if (fresh.current || (pageRef.current === 'home' && !toured(m.id) && !read('join', ''))) { fresh.current = false; setModal('intro'); }   // new students, and once for everyone else after the tour changed
     } catch (e) { if (e.message === 'no_profile' && (await sb.auth.getUser()).data?.user?.app_metadata?.providers?.includes('google')) setNeed(true); else if (e.message === 'no_profile' || e.status === 'PGRST301' || e.status === 'PGRST303') await sb.auth.signOut({ scope: 'local' }); else setLost(n => n + 1); }
   }, []);
   // no answer from the server: the page keeps trying by itself, and at once when the net is back
@@ -80,13 +79,17 @@ function App() {
   useEffect(() => {
     if (!id) return; touch(true); last.current = Date.now();
     const hit = () => { const idle = Date.now() - last.current > 120000; last.current = Date.now(); if (idle) touch(false); };
-    const i = setInterval(() => { if (!document.hidden && Date.now() - last.current < 120000 || spent.current.n) touch(false); }, 60000), s = setInterval(lap, 1000), hide = () => { if (document.hidden && spent.current.n) touch(false); };
+    const i = setInterval(() => { if (!document.hidden) stillHere(id); if (!document.hidden && Date.now() - last.current < 120000 || spent.current.n) touch(false); }, 60000), s = setInterval(lap, 1000), hide = () => { if (document.hidden) stillHere(id); if (document.hidden && spent.current.n) touch(false); };
     document.addEventListener('visibilitychange', hide);
     const ev = ['pointerdown', 'pointermove', 'keydown', 'scroll']; ev.forEach(e => addEventListener(e, hit, { passive: true })); return () => { clearInterval(i); clearInterval(s); document.removeEventListener('visibilitychange', hide); ev.forEach(e => removeEventListener(e, hit)); };
   }, [id, touch, lap]);
 
-  // a student with a password and no recovery code is asked to make one: once a day by itself, and always from the line on the home page
-  useEffect(() => { setNoCode(false); if (id) rpc('my_code').then(ok => { if (ok) return; setNoCode(true); const k = `code:${id}`, d = new Date().toDateString(); if (read(k, '') !== d) { write(k, d); setModal(m => m || (pageRef.current === 'home' ? 'code' : '')); } }).catch(() => {}); }, [id]);
+  // a student with a password and no recovery code is asked to make one: from the line on the home page, and by a popup (popups.js)
+  useEffect(() => { setNoCode(false); if (id) rpc('my_code').then(ok => ok || setNoCode(true)).catch(() => {}); }, [id]);
+
+  // one popup per visit, on the home page, and never over a challenge link
+  const modalRef = useRef(modal); modalRef.current = modal;
+  useEffect(() => { if (id && page === 'home' && me.name !== 'no') popup(me, () => pageRef.current === 'home' && !modalRef.current && !read('join', '')).then(k => k && setModal(m => m || k)); }, [id, page]);
 
   // mistake reports: told remembers what was sent since the page opened, for the written questions of an exam
   const [rep, setRep] = useState(null), [told, setTold] = useState([]), sent = k => told.includes(k) || !!me?.support?.refs.includes(k), reports = { sent, open: x => setRep({ ...x, again: sent(`${x.k}:${x.id}`), done: () => setTold(l => [...l, `${x.k}:${x.id}`]) }) };
@@ -115,8 +118,8 @@ function App() {
   const cls = `app ${theme === 'light' ? 'light' : ''}`, skin = look === 'def' ? cls : `${cls} look ${look}`;
 
   if (user === undefined) return <div className={skin} />;
-  if (!user) return <div className={skin}><Auth onNew={x => { fresh.current = x; }} /></div>;
-  if (need) return <div className={skin}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={() => { fresh.current = true; load(); }} /></div>;
+  if (!user) return <div className={skin}><Auth /></div>;
+  if (need) return <div className={skin}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={load} /></div>;
   if (!me) return <div className={skin} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
 
   if (me.name === 'no') return <div className={skin}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
