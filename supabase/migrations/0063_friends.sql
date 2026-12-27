@@ -184,7 +184,7 @@ declare p app.profiles := app.me_locked(); n app.student_notes; t text; i bigint
   perform app.ticket_limit(p.id);
   t := btrim(n.title || E'\n' || n.body, E' \n\r\t');
   insert into app.tickets (user_id, kind) values (p.id, 'support') returning id into i;
-  insert into app.ticket_msgs (ticket_id, why, body) select i, 'other', 'بلاغ عن نوتة شاركها ' || username from app.profiles where id = n.user_id;
+  insert into app.ticket_msgs (ticket_id, why, body) select i, 'other', 'بلاغ عن نوتة شاركها ' || app.shown(f.id, f.username, f.name_state, p.id) from app.profiles f where f.id = n.user_id;   -- the one who reports reads this too
   insert into app.ticket_msgs (ticket_id, body) select i, x from (select k, btrim(substr(t, k, 1000), E' \n\r\t') x from generate_series(1, length(t), 1000) k) y where x <> '' order by k;
   delete from app.note_shares where note_id = n.id and friend_id = p.id;
   perform app.ticket_bell();
