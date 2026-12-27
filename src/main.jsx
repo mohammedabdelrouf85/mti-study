@@ -18,9 +18,9 @@ import { Part } from './topic.jsx';
 import { Search, TopSearch, useHot } from './search.jsx';
 import { Look, LookCard, useLook } from './looks.jsx';
 import { Support, Reports, ReportBox } from './support.jsx';
-import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
+import { PlanBar, STEP, count, full, nextStep, usePlan, sendPlan } from './plan.jsx';
 import { Clock, useTimer, focused } from './timer.jsx';
-import { Night, NightBar, useNight, running, syncNight, kept } from './night.jsx';
+import { Night, NightBar, useNight, running, sendNight } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
 import { spot, place, leave, forget, keepScroll } from './spot.js';
 import { popup, stillHere } from './popups.js';
@@ -123,16 +123,15 @@ function App() {
     if (page !== was.page || sub !== (inSub ? was.sub : '')) return;   // the student already went somewhere else
     if (inSub ? !me.subs[sub]?.version : STUDY.includes(page) || ['admin', 'stats'].includes(page) && !me.admin) { leave(); setSub(''); setPage('home'); } else if (inSub && !data) bring(sub, page);
   }, [back, live, me]);
-  // the running study plan of the open subject, kept on this device
-  const key = id && sub ? `plan:${id}:${sub}` : '', [plan, putPlan] = useState(null);
-  useEffect(() => { let p = null; try { p = key && JSON.parse(read(key, 'null')); } catch { /* start again */ } putPlan(p?.steps?.[p.i] && p.steps.every(s => STEP[s.k]) ? p : null); }, [key]);
-  const setPlan = f => { if (f === null && timer?.sub === sub) setTimer(null);   /* a plan that is closed takes its timer with it */ putPlan(o => { const n = typeof f === 'function' ? f(o) : f; write(key, JSON.stringify(n)); return n; }); };
+  // the running study plan of the open subject, kept on this device and on the account
+  const [plan, putPlan, pullPlan] = usePlan(id && sub ? `plan:${id}:${sub}` : '', read, write);
+  const setPlan = f => { if (f === null && timer?.sub === sub) setTimer(null);   /* a plan that is closed takes its timer with it */ putPlan(f); };
   const did = (k, d = 1) => { if (k === 'exam') setNight(x => running(x) && x.steps[x.i].k === 'exam' ? { ...x, at: 1 } : x); setPlan(p => p && !p.end && p.steps[p.i].k === k ? { ...p, steps: p.steps.map((s, i) => i === p.i ? { ...s, done: Math.max(0, s.done + d) } : s) } : p); };
   const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
   const advance = () => { const i = nextStep(plan, { me, data }); if (i < 0) { setPlan({ ...plan, end: true }); go('subject'); } else runPlan(plan, i); };
   const [night, setNight, pullNight, nightReady] = useNight(id && sub ? `night:${id}:${sub}` : '', read, write);   // the exam-night map of the open subject
-  useEffect(() => { if (id && (page === 'night' || page === 'subject')) pullNight(); }, [page]);
-  useEffect(() => { if (id) SUBJECTS.forEach(s => { const k = `night:${id}:${s[4]}`; if (kept(read, k)?.dirty) syncNight(k, read, write); }); }, [id]);   // maps still only on this device
+  useEffect(() => { if (!id) return; if (page === 'night' || page === 'subject') pullNight(); if (page === 'subject') pullPlan(); }, [page]);
+  useEffect(() => { if (id) SUBJECTS.forEach(s => { sendNight(`night:${id}:${s[4]}`, read, write); sendPlan(`plan:${id}:${s[4]}`, read, write); }); }, [id]);   // maps and plans still only on this device
   const missed = (q, r) => setNight(x => running(x) && !r.ok ? { ...x, bad: { ...x.bad, [q]: { right: r.right, why: r.why } } } : x);
   const refresh = useCallback(() => rpc('home_state').then(m => { keepHome(m); setMe(x => x && x.id === m.id ? { ...x, ...m } : x); }).catch(() => {}), []);
   useEffect(() => { if (id && ['account', 'home', 'subject', 'profile', 'support', 'duels'].includes(page)) flush().then(refresh); }, [page]);
