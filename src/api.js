@@ -9,7 +9,7 @@ export const savedUser = () => { try { return JSON.parse(localStorage.getItem('d
 const email = u => `${u.trim().toLowerCase()}@users.invalid`;
 
 // calls that only read: a lost answer is asked for again. All others change something, so they are sent once
-const READS = new Set('bell board content duel_view duels easy_list english essay_list essay_state exam_ask exam_list exam_state game_board hardest home_state hot lesson lesson_list lesson_pic my_code my_misses my_notes my_progress my_support notices parts profile readiness search show show_list subject_state why_wrong'.split(' '));
+const READS = new Set('bell board content duel_view duels easy_list english essay_list essay_state exam_ask exam_list exam_state explain game_board hardest home_state hot lesson lesson_list lesson_pic my_code my_misses my_notes my_progress my_support notices parts pictures profile readiness search show show_list subject_state why_wrong'.split(' '));
 const LIVE = new Set(['touch', 'rate_card', 'save_exam', 'exam_answer']);   // still sent when the page closes right after them
 export const writes = { n: 0 };   // goes up with every change, so an older answer is not put over a newer one
 async function call(name, args, again = true) {
@@ -58,6 +58,7 @@ async function signup(body) {
 // boy or girl. A new account can only be told after it is signed in, so the choice waits here until the first load
 let picked = null;
 export const setGender = g => rpc('set_gender', { p_gender: g });
+export const setPicture = k => rpc('set_picture', { p_pic: k });
 export async function savePicked() { if (picked) { const g = picked; picked = null; await setGender(g).catch(() => { /* the home page asks again */ }); } }
 export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); picked = f.gender; await login(f.username, f.password); }
 // Google shows only when it is switched on in Supabase and the page has a real address to come back to
