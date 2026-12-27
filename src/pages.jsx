@@ -14,7 +14,7 @@ import { AfterExam, AfterAnswers } from './after.jsx';
 import { HoursAsk, HourAnswers } from './hours.jsx';
 import { ResultAsk, ResultsAdmin } from './goal.jsx';
 import { ClosingCard, ClosingPopup, ClosingPreview } from './closing.jsx';
-import { InviteCard, SourceAsk, Invites } from './invite.jsx';
+import { SourceAsk, Invites } from './invite.jsx';
 import { Tip } from './tips.jsx';
 import { Film } from './film.jsx';
 import { NightCard, nightOpen } from './night.jsx';
@@ -29,7 +29,6 @@ import { MyNotes } from './mynotes.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
 import { useKept } from './spot.js';
-import { EN, setLang } from './lang.js';
 import { up, Icon, Wait, Avatar, Meter, Seg, num, pts, ago, dur, FAIL } from './ui.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -45,7 +44,6 @@ export const SUBJECTS = [
 export const at = (d = '') => new Date((d.includes('T') ? d : d + 'T10:00') + ':00+02:00'), when = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', ...(d.includes('T') && { hour: 'numeric', minute: '2-digit' }), timeZone: 'Africa/Cairo' }).format(at(d));
 const days = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} ${n < 11 ? 'أيام' : 'يوم'}`;
 // days in a row, and what is missing for today
-export const Streak = ({ s }) => { const ok = s.secs >= s.need, left = Math.ceil((s.need - s.secs) / 60); return <>{s.n ? <>بقالك <strong>{days(s.n)}</strong> ورا بعض. </> : ''}{ok ? `تعالى بكرة تاخد ${pts(s.next)}.` : s.next ? `ذاكر ${left} ${left > 2 && left < 11 ? 'دقايق' : 'دقيقة'} كمان النهارده تاخد ${pts(s.next)}.` : `ذاكر ${left} ${left > 2 && left < 11 ? 'دقايق' : 'دقيقة'} النهارده يتحسبلك أول يوم، ومن بكرة فيه نقط زيادة.`}</>; };
 const progress = s => pct(s.known + s.ok, s.cards + s.qs);
 
 const MAJORS = [['mis', 'MIS'], ['acc', 'Accounting']];
@@ -135,21 +133,6 @@ export const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الك
 export const Dot = ({ on }) => <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: on ? 'var(--ok)' : '#8b8f9c' }} />;
 
 export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحديات', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي' };
-export function Account({ app }) {
-  const { me, setModal, out } = app;
-  const d = me.today - me.yesterday, S = Object.values(me.subs), sum = k => S.reduce((a, s) => a + s[k], 0), right = sum('ok'), n = sum('done'), day = sum('secs_today'), studied = SUBJECTS.filter(s => me.subs[s[4]]);
-  const box = [['نقطك', num(me.total), `المركز ${me.rank} من ${me.people}`], [up('النهارده'), num(me.today), d === 0 ? 'زي امبارح' : <><span className="en">{num(Math.abs(d))}</span> {d > 0 ? 'أكتر من امبارح' : 'أقل من امبارح'}</>], ['كروت حفظتها', num(sum('known')), `من ${num(sum('seen'))} شفتهم`], ['أسئلة صح', num(right), n ? `${pct(right, n)}% من اللي حليته` : 'لسه ماحلتش']];
-  return <><div className="row" style={{ gap: 16 }}><Avatar u={me.username} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{me.username}</h1><div className="row wrap" style={{ gap: '0 20px' }}><button onClick={() => app.see('')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>افتح بروفايلك وتحليل وقتك</button><button onClick={() => app.go('progress')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>شوف تقدمك ساعة بساعة</button></div></div></div>
-    <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{box.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 34, lineHeight: 1.3 }}>{b}</strong><div className="mut">{c}</div></div>)}</div>
-    <section className="card"><div className="row sp wrap"><h2>وقت المذاكرة</h2><span className="mut">النهارده {dur(day)}، وامبارح {dur(me.secs_yesterday)}</span></div>{studied.map(([en, , , , k]) => <div key={k} className="row line sp wrap"><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><span>{dur(me.subs[k].secs)}{me.subs[k].secs_today > 0 && <span className="mut">، منهم {dur(me.subs[k].secs_today)} النهارده</span>}</span></div>)}<p className="mut">بيتعد وانت بتذاكر فعلًا، ويقف لو سبت الموقع دقيقة من غير ما تلمسه.</p></section>
-    <section className="card"><h2>نقطك جت منين</h2><p style={{ paddingBottom: 6 }}><Streak s={me.streak} /></p>{Object.entries(FROM).filter(([k]) => me.from[k]).sort((x, y) => me.from[y[0]] - me.from[x[0]]).map(([k, n]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{n}</span><strong className="en">{num(me.from[k])}</strong></div>)}{!me.total && <p className="mut">لسه مفيش نقط. ابدأ بأي مادة.</p>}</section>
-    <InviteCard />
-    <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>الدعم والتقييم</h3><p className="mut">ابعت للأدمن مشكلة أو اقتراح، وشوف الرد على بلاغاتك، وقيّم الموقع.</p></div><button className="btn gh" onClick={() => app.go('support')}><Icon n="mail" />افتح الدعم</button></section>
-    <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>شكل الموقع</h3><p className="mut">اختار الثيم اللي يعجبك، دارك أو لايت.</p></div><button className="btn gh" onClick={() => setModal('look')}><Icon n="brush" />غيّر الثيم</button></section>
-    <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>لغة الموقع</h3><p className="mut">نفس حسابك ونقطك في النسختين، وتقدر ترجع في أي وقت.</p></div><Seg v={EN ? 'en' : 'ar'} set={l => l !== (EN ? 'en' : 'ar') && setLang(l)} items={[['ar', '\u0639\u0631\u0628\u064a'], ['en', 'English']]} /></section>
-    <section className="card row sp wrap"><div><h3>حسابي</h3><p className="mut">رقم الواتساب <span className="en">{me.phone}</span>، والأدمن بس بيشوفه.</p></div><div className="row wrap">{!me.google && <button className="btn gh" onClick={() => setModal('code')}><Icon n="lock" />{app.noCode ? 'اعمل كود رجوع الباسورد' : 'كود رجوع جديد'}</button>}<button className="btn gh" onClick={out}>تسجيل الخروج</button>{!me.admin && <button className="btn gh" onClick={() => setModal('del')} style={{ color: 'var(--red)', borderColor: 'var(--red)' }}><Icon n="trash" />امسح حسابي</button>}</div></section></>;
-}
-
 const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
 // in its own file: only the admin ever needs it
 const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1);
