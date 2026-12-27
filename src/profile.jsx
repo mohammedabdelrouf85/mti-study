@@ -6,6 +6,7 @@ import { SUBJECTS, FROM, Streak } from './pages.jsx';
 import { SignIn } from './reset.jsx';
 import { MyNotes } from './mynotes.jsx';
 import { StreakCard } from './streak.jsx';
+import { Badges } from './badges.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
 const date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
@@ -22,6 +23,7 @@ export function Profile({ app }) {
   return <>{back}
     <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
     {!v.me && <button className="btn" onClick={() => app.dare(v.u)} style={{ alignSelf: 'flex-start' }}><Icon n="duo" />اتحداه</button>}
+    <Badges who={v.me ? '' : v.u} />
     {v.me && <Pictures app={app} />}
     {v.me && <EditName app={app} />}
     {v.me && <SignIn app={app} />}
