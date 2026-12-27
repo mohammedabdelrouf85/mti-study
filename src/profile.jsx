@@ -19,11 +19,13 @@ export function Profile({ app }) {
   const back = <button onClick={() => go('board')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />الترتيب</button>;
   if (!v) return <>{back}<Wait bad={bad} again={() => setAgain(again + 1)} /></>;
   const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), u = v.me ? app.me.username : v.u, most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
+  const about = [v.nat && (v.nat === 'eg' ? 'الجنسية: مصري' : 'الجنسية: أجنبي'), v.year && YEARS[v.year - 1]].filter(Boolean);
   return <>{back}
-    <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
+    <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}{about.length > 0 && <div className="row wrap" style={{ gap: 8, paddingTop: 6 }}>{about.map(x => <span key={x} className="chip">{x}</span>)}</div>}</div></div>
     {!v.me && <button className="btn" onClick={() => app.dare(v.u)} style={{ alignSelf: 'flex-start' }}><Icon n="duo" />اتحداه</button>}
     {v.me && <Pictures app={app} />}
     {v.me && <EditName app={app} />}
+    {v.me && <About v={v} save={x => setV(o => ({ ...o, ...x }))} />}
     {v.me && <SignIn app={app} />}
     <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${Object.keys(app.me.subs).length} مواد`]]} />
     <section className="card"><h2>{v.me ? 'نقطك في كل مادة' : 'النقط في كل مادة'}</h2>{v.me && <p className="mut">الجزء ده زمايلك بيشوفوه لما يدوسوا على اسمك.</p>}
@@ -33,6 +35,19 @@ export function Profile({ app }) {
     {v.me && <StreakCard s={app.me.streak} />}
     {v.me && <MyNotes app={app} />}
     {v.mine && <Mine v={v} me={app.me} />}</>;
+}
+
+const YEARS = ['سنة أولى', 'سنة تانية', 'سنة تالتة', 'سنة رابعة'];
+
+// optional, and seen by everyone. Pressing the chosen answer again takes it back
+function About({ v, save }) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), nat = v.nat || null, year = v.year || null;
+  const set = async (n, y) => { if (busy) return; setBusy(true); setErr(''); try { await rpc('set_about', { p_nationality: n, p_year: y }); save({ nat: n, year: y }); } catch (x) { setErr(failText(x)); } setBusy(false); };
+  const seg = (label, cur, items, pick) => <div className="col" style={{ gap: 6 }}><strong style={{ fontWeight: 600 }}>{label}</strong><div className="seg" role="group" aria-label={label} style={{ flexWrap: 'wrap' }}>{items.map(([k, n]) => <button key={k} type="button" aria-pressed={cur === k} disabled={busy} onClick={() => pick(cur === k ? null : k)} style={{ flex: '1 1 110px' }}>{n}</button>)}</div></div>;
+  return <section className="card col"><div><h2>الجنسية وسنة الدراسة</h2><p className="mut">اختياري. اللي تختاره بيظهر لكل الطلاب في بروفايلك، ودوس عليه تاني لو عايز تشيله.</p></div>
+    {seg('الجنسية', nat, [['eg', 'مصري'], ['foreign', 'أجنبي']], n => set(n, year))}
+    {seg('سنة الدراسة', year, YEARS.map((n, i) => [i + 1, n]), y => set(nat, y))}
+    {err && <p className="err" role="alert">{err}</p>}</section>;
 }
 
 // six cartoon pictures to choose from. Photos are not allowed
