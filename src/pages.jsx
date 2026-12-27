@@ -15,6 +15,7 @@ import { HoursAsk, HourAnswers } from './hours.jsx';
 import { ResultAsk, ResultsAdmin } from './goal.jsx';
 import { ClosingCard, ClosingPopup, ClosingPreview } from './closing.jsx';
 import { InviteCard, SourceAsk, Invites } from './invite.jsx';
+import { Tip } from './tips.jsx';
 import { Film } from './film.jsx';
 import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
@@ -191,6 +192,7 @@ export function Modal({ app, kind }) {
   if (kind === 'intro') return <Intro app={app} close={close} />;
   if (kind === 'closing') return <ClosingPopup app={app} close={close} />;
   if (kind === 'source') return <SourceAsk close={close} />;
+  if (kind === 'tip') return <Tip close={close} />;
   if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
   if (kind.startsWith('hours:')) return <HoursAsk mark={+kind.slice(6)} close={close} />;
   if (kind.startsWith('result:')) return <ResultAsk me={me.id} subject={kind.slice(7)} close={close} />;

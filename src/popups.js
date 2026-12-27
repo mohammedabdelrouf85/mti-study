@@ -16,6 +16,7 @@ const POPUPS = [
   async () => { const h = await rpc('hour_ask'); return h && `hours:${h}`; },                 // 10, 50 or 100 study hours: what helps you study
   async () => await rpc('source_ask') && 'source',                                           // where they heard about the site, once
   async me => !await rpc('my_code') && once(`code:${me.id}`, new Date().toDateString()) && 'code',   // a password account without a recovery code: once a day
+  me => once(`tip:${me.id}`, new Date().toDateString()) && 'tip',                                 // the tip of the day, the least important
 ];
 
 // A visit is one tab, until it is left for half an hour. A refresh is the same visit.
