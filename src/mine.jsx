@@ -2,24 +2,18 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Icon, Html, Wait, Meter, num, failText } from './ui.jsx';
 import { fmt } from './format.js';
-import { SUBJECTS } from './pages.jsx';
 
 // The student's own mistakes in one subject: how often, the one missed most, the topic missed most and what to work on.
 // Only the signed-in student's come from the server, and no answer is shown: solving again shows it.
 export const MineCard = ({ app }) => <button className="card row cover" onClick={() => app.go('mine')} style={{ gap: 16, width: '100%' }}><span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>📌</span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>الحاجات اللي انت وقعت فيها</strong><span className="mut">بتظهر لك انت بس، وتركز على إيه</span></span></button>;
 
-// "ثبّت معلوماتك": the wrong questions that are back today. On a subject page it opens them; on the home page it lists the subjects that have some.
+// "ثبّت معلوماتك", on every subject page: the wrong questions that are back today, those on the way, or what it is for.
 const Redo = ({ children }) => <><span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>🔁</span><span style={{ flex: 1, textAlign: 'right' }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>ثبّت معلوماتك</strong><span className="mut">{children}</span></span></>;
 const WRAP = { gap: 16, width: '100%', borderColor: 'var(--pri)' };
 export function RedoCard({ app }) {
   const n = Object.keys(app.me.redo || {}).length, later = app.me.subs[app.sub].later || 0;
   if (n) return <button className="card row cover" onClick={() => app.go('again', 'redo')} style={WRAP}><Redo>أسئلة غلطت فيها ورجعتلك النهارده: <strong>{num(n)}</strong>. حلها دلوقتي.</Redo></button>;
-  return later > 0 ? <div className="card row" style={{ gap: 16 }}><Redo>أسئلة غلطت فيها وهترجعلك الأيام الجاية: <strong>{num(later)}</strong>.</Redo></div> : null;
-}
-export function RedoHome({ app }) {
-  const list = SUBJECTS.filter(s => app.me.subs[s[4]]?.redo > 0);
-  return list.length > 0 && <section className="card col" style={{ gap: 12, borderColor: 'var(--pri)' }}><div className="row" style={{ gap: 16 }}><Redo>أسئلة غلطت فيها ورجعتلك النهارده. دوس على المادة وحلها.</Redo></div>
-    <div className="row wrap" style={{ gap: 8 }}>{list.map(([en, , , , k]) => <button key={k} className="btn gh" onClick={() => app.open(k, 'again')}><span className="en">{en}</span><strong>{num(app.me.subs[k].redo)}</strong></button>)}</div></section>;
+  return <div className="card row" style={{ gap: 16 }}><Redo>{later > 0 ? <>أسئلة غلطت فيها وهترجعلك الأيام الجاية: <strong>{num(later)}</strong>.</> : 'السؤال اللي تغلط فيه هيرجعلك هنا بعد يوم.'}</Redo></div>;
 }
 
 const times = n => `${num(n)} ${n > 2 && n < 11 ? 'مرات' : 'مرة'}`;

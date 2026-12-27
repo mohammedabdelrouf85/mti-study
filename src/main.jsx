@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import '@fontsource-variable/alexandria'; import '@fontsource/aref-ruqaa/arabic-700.css'; import '@fontsource/aref-ruqaa/latin-700.css'; import '@fontsource/caveat/latin-500.css'; import './style.css'; import './looks.css'; import './motion.css';
 import { sb, rpc, content, warm, subjectState, savePicked, setGender, savedUser, lastHome, keepHome, writes } from './api.js';
+import { askPic } from './pics.js';
 import { Icon, Gender, Count, Wait, num, failText } from './ui.jsx';
 import { later, Safe, Lost, idle } from './load.jsx';
 import { reveal, watch } from './motion.js';
@@ -18,6 +19,7 @@ import { Search, TopSearch, useHot } from './search.jsx';
 import { Look, LookCard, useLook } from './looks.jsx';
 import { Support, Reports, ReportBox } from './support.jsx';
 import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
+import { Clock, useTimer } from './timer.jsx';
 import { Night, NightBar, useNight, running } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
 import { spot, place, leave, forget, keepScroll } from './spot.js';
@@ -39,7 +41,7 @@ try { const u = new URL(location), c = u.searchParams.get('join'); if (c) { u.se
 // for the accounts made before the question was in the sign-up. "Not now" is kept on this device
 function AskGender({ app }) {
   const k = `gender-later:${app.me.id}`, [off, setOff] = useState(read(k, '')), [busy, setBusy] = useState(false); if (off) return null;
-  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>ولد ولا بنت؟</h2><p className="mut">زمايلك مش بيشوفوا اختيارك، وتقدر تغيّره من بروفايلك.</p></div><div style={{ flex: '0 1 240px' }}><Gender busy={busy} set={g => app.act(async () => { await setGender(g); app.setMe(m => ({ ...m, gender: g })); }, setBusy)} /></div><button onClick={() => { write(k, '1'); setOff('1'); }} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>مش دلوقتي</button></section>;
+  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>ولد ولا بنت؟</h2><p className="mut">على أساسه بتتحدد صورة حسابك لو ما اخترتش، وتقدر تغيّره من بروفايلك.</p></div><div style={{ flex: '0 1 240px' }}><Gender busy={busy} set={g => app.act(async () => { await setGender(g); askPic(app.me.username); app.setMe(m => ({ ...m, gender: g })); }, setBusy)} /></div><button onClick={() => { write(k, '1'); setOff('1'); }} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>مش دلوقتي</button></section>;
 }
 
 function App() {
@@ -61,7 +63,7 @@ function App() {
   useEffect(() => { if (!user || !lost) return; const t = setTimeout(load, Math.min(30000, 1500 * 2 ** lost)); addEventListener('online', load); return () => { clearTimeout(t); removeEventListener('online', load); }; }, [lost, user, load]);
   const asked = useRef(0);   // the last subject that was asked for: a late answer for another one is dropped
   const open = async (k, to = 'subject', about = '', one = '') => {
-    if (!me.subs[k]?.version) return; leave(); want.current = to === 'again' ? 'redo' : ''; topic.current = about; first.current = one; setTurn(x => x + 1); scrollTo(0, 0); await bring(k, to);
+    if (!me.subs[k]?.version) return; leave(); want.current = ''; topic.current = about; first.current = one; setTurn(x => x + 1); scrollTo(0, 0); await bring(k, to);
   };
   const bring = async (k, to) => {
     const v = me.subs[k].version, mine = ++asked.current, n = writes.n;
@@ -115,7 +117,8 @@ function App() {
   // the running study plan of the open subject, kept on this device
   const key = id && sub ? `plan:${id}:${sub}` : '', [plan, putPlan] = useState(null);
   useEffect(() => { let p = null; try { p = key && JSON.parse(read(key, 'null')); } catch { /* start again */ } putPlan(p?.steps?.[p.i] && p.steps.every(s => STEP[s.k]) ? p : null); }, [key]);
-  const setPlan = f => putPlan(o => { const n = typeof f === 'function' ? f(o) : f; write(key, JSON.stringify(n)); return n; });
+  const [timer, setTimer] = useTimer(id);
+  const setPlan = f => { if (f === null && timer?.sub === sub) setTimer(null);   /* a plan that is closed takes its timer with it */ putPlan(o => { const n = typeof f === 'function' ? f(o) : f; write(key, JSON.stringify(n)); return n; }); };
   const did = (k, d = 1) => { if (k === 'exam') setNight(x => running(x) && x.steps[x.i].k === 'exam' ? { ...x, at: 1 } : x); setPlan(p => p && !p.end && p.steps[p.i].k === k ? { ...p, steps: p.steps.map((s, i) => i === p.i ? { ...s, done: Math.max(0, s.done + d) } : s) } : p); };
   const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
   const advance = () => { const i = nextStep(plan, { me, data }); if (i < 0) { setPlan({ ...plan, end: true }); go('subject'); } else runPlan(plan, i); };
@@ -138,7 +141,7 @@ function App() {
 
   if (me.name === 'no') return <div className={skin}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
-  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook: l => reveal(() => flushSync(() => setLook(l))), theme, setTheme: t => reveal(() => flushSync(() => setTheme(t))), noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
+  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook: l => reveal(() => flushSync(() => setLook(l))), theme, setTheme: t => reveal(() => flushSync(() => setTheme(t))), noCode, setNoCode, plan, setPlan, runPlan, advance, timer, setTimer, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
   const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duels', 'duel', 'easy', 'mine', 'hard']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <Reports.Provider value={reports}><Look.Provider value={look}><div className={skin}><div className="cq">
     <header className="top"><div className="barin">
@@ -149,6 +152,7 @@ function App() {
     </div></header>
     <main className="page">{lost > 0 && <Lost again={load} />}{me.name === 'wait' && <p className="card" role="status">اسمك لسه بيتراجع. زمايلك هيشوفوه أول ما يتوافق عليه، ونقطك بتتحسب عادي.</p>}{noCode && ['home', 'account'].includes(page) && <button className="card row sp" onClick={() => setModal('code')} style={{ textAlign: 'right' }}><span style={{ flex: 1, minWidth: 0 }}>حسابك مالوش كود رجوع. اعمله عشان لو نسيت الباسورد ترجع لنقطك.</span><strong style={{ flex: 'none' }}>اعمله</strong></button>}{me.names > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin')} style={{ textAlign: 'right' }}><span>{me.names === 1 ? 'في اسم مستني مراجعتك' : me.names === 2 ? 'في اسمين مستنيين مراجعتك' : `في ${me.names} ${me.names < 11 ? 'أسماء مستنية' : 'اسم مستني'} مراجعتك`}</span><strong>راجعهم</strong></button>}{me.support?.wait > 0 && page !== 'admin' && <button className="card row sp" onClick={() => go('admin', 'inbox')} style={{ textAlign: 'right' }}><span>{me.support.wait === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `البلاغات والرسايل اللي مستنية ردك: ${me.support.wait}`}</span><strong>رد عليهم</strong></button>}{page === 'home' && !me.gender && <AskGender app={app} />}{page === 'home' && <LookCard app={app} />}{page !== 'home' && <Banner key={'fx' + page} page={page} app={app} />}{STUDY.includes(page) && !(data && me.cards) ? <Wait say="بنجهز الكروت والأسئلة..." /> : <>{STUDY.includes(page) && page !== 'subject' && page !== 'night' && page !== 'duel' && (running(night) && !night.off ? <NightBar app={app} page={page} /> : <PlanBar app={app} page={page} />)}<Safe at={page + turn}><Suspense fallback={<Wait />}><Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '') + (BY.includes(page) ? ':' + turn : '')} app={app} /></Suspense></Safe></>}{['home', 'subject', 'board', 'profile'].includes(page) && <button onClick={() => go('support')} className="row wrap" style={{ minHeight: 44, gap: 6, alignSelf: 'center', justifyContent: 'center' }}><span className="mut">عندك مشكلة أو اقتراح؟</span><strong style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>كلّم الأدمن أو قيّم الموقع</strong></button>}</main>
     {calm && <Online app={app} />}
+    <Clock app={app} />
     {import.meta.env.MODE !== 'one' && <Music />}
     <div className="tabs" role="navigation" aria-label="الصفحات">{tabs.map(([k, n, i, on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><I3 n={PIC3[k]} />{n}</button>)}</div>
   </div>{find && <Search app={app} close={() => setFind(false)} />}{modal && <Modal key={modal} app={app} kind={modal} />}{rep && <ReportBox app={app} item={rep} close={() => setRep(null)} />}{toast && <div className="toast" role="alert">{toast}</div>}</div></Look.Provider></Reports.Provider>;
