@@ -16,7 +16,7 @@ import { SearchBar } from './search.jsx';
 import { Inbox, Ratings } from './support.jsx';
 import { EasyCard } from './easy.jsx';
 import { HardCard } from './hard.jsx';
-import { MineCard, RedoCard, RedoHome } from './mine.jsx';
+import { MineCard, RedoCard } from './mine.jsx';
 import { Notes } from './notes.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
@@ -56,7 +56,6 @@ export function Home({ app }) {
   return <>
     <section className="board hiboard"><div className="col" style={{ gap: 12 }}><h1>كل مواد الفاينل<br />في مكان واحد</h1><p style={{ fontSize: 17 }}>لطلبة الجامعة الحديثة للتكنولوجيا والمعلومات، MTI.</p>
       <div className="nums">{[[Object.keys(me.subs).length, 'مواد'], [mine('cards'), 'فلاش كارد'], [mine('qs'), 'سؤال بإجابته']].map(([v, t]) => <span key={t}><b>{num(v)}</b>{t}</span>)}</div></div><Scene /></section>
-    <RedoHome app={app} />
     <section className="col"><h2>التخصص</h2><div className="picks">{MAJORS.map(([k, n]) => <button key={k} className="pic" aria-pressed={major === k} onClick={() => setMajor(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{n}</strong><span className="mut">{k === 'mis' ? 'نظم المعلومات الإدارية' : 'المحاسبة'}</span></span></button>)}</div></section>
     <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s)}%</span></span><Meter p={progress(s)} /></> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
     <button className="card row cover" onClick={() => app.dare()} style={{ gap: 16, width: '100%', ...(me.duels > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!me.duels ? 'اتحدى صاحبك' : me.duels === 1 ? 'عندك تحدي مستنيك' : me.duels === 2 ? 'عندك تحديين مستنيينك' : `عندك ${me.duels} تحديات مستنياك`}</strong><span className="mut">نفس الأسئلة، والأسرع يكسب.</span></span></button>
