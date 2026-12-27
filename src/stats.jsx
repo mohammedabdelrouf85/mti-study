@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useKept } from './spot.js';
 import { rpc } from './api.js';
 import { Wait, Icon, Html, Meter, Seg, num, dur, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
@@ -24,7 +25,7 @@ export function useAsk(f, args) {
 }
 
 export function Stats() {
-  const [tab, setTab] = useState('sums'), [admins, setAdmins] = useState(false);
+  const [tab, setTab] = useKept('stats.tab', 'sums'), [admins, setAdmins] = useKept('stats.admins', false);
   return <><div className="row sp wrap"><h1>تحليل الموقع</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
     <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg v={tab} set={setTab} items={[['sums', 'الإجماليات'], ['people', 'كل طالب'], ['days', 'كل يوم'], ['study', 'أيام المذاكرة'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه']]} /></div>
       <label className="row" style={{ gap: 8, minHeight: 44, cursor: 'var(--cur-on, pointer)' }}><input type="checkbox" checked={admins} onChange={e => setAdmins(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--pri)' }} />احسب الأدمن معاهم</label></div>

@@ -17,6 +17,7 @@ import { MineCard } from './mine.jsx';
 import { Notes } from './notes.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
+import { useKept } from './spot.js';
 import { EN, setLang } from './lang.js';
 import { up, Icon, Wait, Avatar, Meter, Seg, num, pts, ago, dur, FAIL } from './ui.jsx';
 
@@ -88,9 +89,9 @@ export function Subject({ app }) {
 }
 
 export function Board({ app }) {
-  const { people, me } = app, [span, setSpan] = useState('day'), [b, setB] = useState(null), [bad, setBad] = useState(false);
+  const { people, me } = app, [span, setSpan] = useKept('board.span', 'day'), [b, setB] = useState(null), [bad, setBad] = useState(false);
   // a list of its own for the site, for each major and for each subject
-  const [kind, setKind] = useState('site'), [major, setMajor] = useState(() => { try { return localStorage.getItem('major') === 'acc' ? 'acc' : 'mis'; } catch { return 'mis'; } }), [sub, setSub] = useState(null);
+  const [kind, setKind] = useKept('board.kind', 'site'), [major, setMajor] = useKept('board.major', () => { try { return localStorage.getItem('major') === 'acc' ? 'acc' : 'mis'; } catch { return 'mis'; } }), [sub, setSub] = useKept('board.sub', null);
   const subs = SUBJECTS.filter(x => me.subs[x[4]]), subject = subs.find(x => x[4] === sub) || subs.find(x => (x[5] || 'mis') === major) || subs[0], scope = kind === 'major' ? major : kind === 'sub' ? subject?.[4] : null;
   useEffect(() => { let on = true; setB(null); setBad(false); const load = () => rpc('board', { p_span: span, ...(scope && { p_scope: scope }) }).then(x => on && (setB(x), setBad(false))).catch(() => on && setBad(true)); load(); const i = setInterval(() => !document.hidden && load(), 60000); return () => { on = false; clearInterval(i); }; }, [span, scope]);
   const top3 = b?.rows.slice(0, 3) || [], top = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3, NAME = { day: 'أوائل النهارده', week: 'أوائل الأسبوع', month: 'أوائل الشهر', all: 'الأوائل لحد آخر امتحان' }, H = [176, 146, 126, 104];
@@ -132,7 +133,7 @@ export function Account({ app }) {
 
 const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
 export function Admin({ app }) {
-  const [v, setV] = useState(null), [busy, setBusy] = useState(false), again = useRef(() => {}), [to, setTo] = useState(''), area = useRef(null), [tab, setTab] = useState('home'), [view, setView] = useState('recent'), write = useRef(false);
+  const [v, setV] = useState(null), [busy, setBusy] = useState(false), again = useRef(() => {}), [to, setTo] = useState(''), area = useRef(null), [tab, setTab] = useKept('admin.tab', 'home'), [view, setView] = useKept('admin.view', 'recent'), write = useRef(false);
   useEffect(() => { if (app.want === 'inbox') setTab('home'); }, [app.want]);
   useEffect(() => { if (tab === 'home' && write.current && area.current) { write.current = false; area.current.scrollIntoView({ behavior: 'smooth' }); } }, [tab]);
   useEffect(() => { let on = true; const load = () => rpc('admin_view').then(x => on && setV(x)).catch(() => {}); load(); again.current = load; const i = setInterval(() => !document.hidden && load(), 30000); return () => { on = false; clearInterval(i); }; }, []);
