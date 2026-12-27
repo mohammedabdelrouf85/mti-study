@@ -119,8 +119,13 @@ body{margin:0;background:#17382f}html.light body{background:#fffef8}
 .app .tools{display:flex;align-items:center;gap:10px;margin-inline-start:auto;flex:none}.app .tools .chip{font-size:14px;padding:6px 14px}
 /* the search fills what is between the pages and the points. Where that is narrow it is only its icon */
 .app .findwrap{flex:1 1 0;min-width:44px;container-type:inline-size;display:flex;justify-content:flex-end}.app .findwrap .find{flex:1 1 100%;color:var(--mut);background:var(--bg)}
+.app .find .lbl{display:none}
 .app .eg{display:flex;gap:5px;overflow:hidden;white-space:nowrap;flex:1}.app .eg>span{flex:none}.app .eg bdi{overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:500}.app .findbar .say1{flex:none}
 @container (max-width:190px){.app .findwrap .eg>span{display:none}}@container (max-width:140px){.app .findwrap .eg{display:none}.app .findwrap .find{flex:none;padding:4px 11px}}
+/* on a phone the search fills the space between the name and the tools. Where an example does not fit, one word takes its place */
+@media (max-width:820px){.app .barin .findwrap{margin-inline:4px;justify-content:center}.app .barin .findwrap .find{flex:1 1 100%;justify-content:center;padding:4px 8px;gap:6px}}
+@media (max-width:820px){@container (max-width:140px){.app .findwrap .find .lbl{display:inline;white-space:nowrap}}@container (max-width:71px){.app .findwrap .find .lbl{display:none}}@container (max-width:104px){[dir=ltr] .app .findwrap .find .lbl{display:none}}}
+@media (max-width:440px){.app .barin .findwrap{margin-inline:2px}}
 @media (prefers-reduced-motion:no-preference){.app .eg bdi{animation:eg .45s cubic-bezier(.2,.8,.3,1)}@keyframes eg{from{opacity:0;transform:translateY(12px)}}}
 .app .mebox{position:relative}.app .mebtn{display:flex;align-items:center;gap:4px;min-height:44px;border-radius:99px}
 .app .memenu{position:absolute;inset-inline-end:0;top:54px;z-index:8;width:max-content;min-width:220px;max-width:300px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.3);display:grid}
