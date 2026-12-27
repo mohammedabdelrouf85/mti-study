@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import '@fontsource-variable/alexandria'; import '@fontsource/aref-ruqaa/arabic-700.css'; import '@fontsource/aref-ruqaa/latin-700.css'; import '@fontsource/caveat/latin-500.css'; import './style.css'; import './looks.css'; import './motion.css';
 import { sb, rpc, content, warm, subjectState, savePicked, setGender, savedUser, lastHome, keepHome, writes } from './api.js';
+import { askPic } from './pics.js';
 import { Icon, Gender, Count, Wait, num, failText } from './ui.jsx';
 import { later, Safe, Lost, idle } from './load.jsx';
 import { reveal, watch } from './motion.js';
@@ -38,7 +39,7 @@ try { const u = new URL(location), c = u.searchParams.get('join'); if (c) { u.se
 // for the accounts made before the question was in the sign-up. "Not now" is kept on this device
 function AskGender({ app }) {
   const k = `gender-later:${app.me.id}`, [off, setOff] = useState(read(k, '')), [busy, setBusy] = useState(false); if (off) return null;
-  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>ولد ولا بنت؟</h2><p className="mut">زمايلك مش بيشوفوا اختيارك، وتقدر تغيّره من بروفايلك.</p></div><div style={{ flex: '0 1 240px' }}><Gender busy={busy} set={g => app.act(async () => { await setGender(g); app.setMe(m => ({ ...m, gender: g })); }, setBusy)} /></div><button onClick={() => { write(k, '1'); setOff('1'); }} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>مش دلوقتي</button></section>;
+  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>ولد ولا بنت؟</h2><p className="mut">على أساسه بتتحدد صورة حسابك لو ما اخترتش، وتقدر تغيّره من بروفايلك.</p></div><div style={{ flex: '0 1 240px' }}><Gender busy={busy} set={g => app.act(async () => { await setGender(g); askPic(app.me.username); app.setMe(m => ({ ...m, gender: g })); }, setBusy)} /></div><button onClick={() => { write(k, '1'); setOff('1'); }} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>مش دلوقتي</button></section>;
 }
 
 function App() {
