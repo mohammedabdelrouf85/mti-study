@@ -22,6 +22,7 @@ import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { Clock, useTimer, focused } from './timer.jsx';
 import { Night, NightBar, useNight, running, syncNight, kept } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
+import { spot, place, leave, forget, keepScroll } from './spot.js';
 import { popup, stillHere } from './popups.js';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Account, Admin, Modal } from './pages.jsx';
 
@@ -38,6 +39,9 @@ const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { re
 // a challenge link: the code is kept until the student is signed in
 try { const u = new URL(location), c = u.searchParams.get('join'); if (c) { u.searchParams.delete('join'); history.replaceState(null, '', u); write('join', c.slice(0, 8)); } } catch { /* a file on the device */ }
 
+// an invite link: kept until the student is signed in, also through the sign-in with Google
+try { const u = new URL(location), r = u.searchParams.get('ref'); if (r) { u.searchParams.delete('ref'); history.replaceState(null, '', u); write('ref', r.slice(0, 8)); } } catch { /* a file on the device */ }
+
 // for the accounts made before the question was in the sign-up. "Not now" is kept on this device
 function AskGender({ app }) {
   const k = `gender-later:${app.me.id}`, [off, setOff] = useState(read(k, '')), [busy, setBusy] = useState(false); if (off) return null;
@@ -45,8 +49,10 @@ function AskGender({ app }) {
 }
 
 function App() {
-  const [user, setUser] = useState(() => savedUser() || undefined), [me, setMe] = useState(lastHome), [data, setData] = useState(null), [sub, setSub] = useState(''), [need, setNeed] = useState(false), [page, setPage] = useState('home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(0), [noCode, setNoCode] = useState(false);
-  const want = useRef(''), topic = useRef(''), first = useRef(''), [find, setFind] = useState(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
+  // the place this tab was at before a refresh, if it is the same student
+  const [was] = useState(() => { const s = spot(); if (s.id && s.id === savedUser() && PAGES[s.page]) return s; forget(); return {}; }), inSub = STUDY.includes(was.page) && !!was.sub;
+  const [user, setUser] = useState(() => savedUser() || undefined), [me, setMe] = useState(lastHome), [data, setData] = useState(null), [sub, setSub] = useState(inSub ? was.sub : ''), [need, setNeed] = useState(false), [page, setPage] = useState(was.page || 'home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(0), [noCode, setNoCode] = useState(false);
+  const want = useRef(was.y && ['inbox', 'mine'].includes(was.want) ? '' : was.want || ''), topic = useRef(was.about || ''), first = useRef(was.first || ''), [live, setLive] = useState(false), [back, setBack] = useState(!!was.page), [find, setFind] = useState(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
   const [look, setLook] = useLook(user, !!me && me.name !== 'no', theme);
   useEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); write('theme', theme); }, [theme]);
   useEffect(() => { const { data: { subscription } } = sb.auth.onAuthStateChange((e, s) => setUser(s?.user?.id || (e === 'INITIAL_SESSION' && savedUser()) || null));   /* the first answer is empty when the net is down, and that is not a sign-out */ return () => subscription.unsubscribe(); }, []);
@@ -54,20 +60,23 @@ function App() {
 
   const load = useCallback(async () => {
     try {
-      await savePicked(); const m = await rpc('home_state'), k = subRef.current; setLost(0); setNeed(false); keepHome(m); setMe(k ? { ...m, ...await subjectState(k) } : m);
+      await savePicked(); const m = await rpc('home_state'), k = subRef.current; setLost(0); setNeed(false); keepHome(m); setMe(k && m.subs[k] ? { ...m, ...await subjectState(k) } : m); setLive(true);
     } catch (e) { if (e.message === 'no_profile' && (await sb.auth.getUser()).data?.user?.app_metadata?.providers?.includes('google')) setNeed(true); else if (e.message === 'no_profile' || e.status === 'PGRST301' || e.status === 'PGRST303') await sb.auth.signOut({ scope: 'local' }); else setLost(n => n + 1); }
   }, []);
   // no answer from the server: the page keeps trying by itself, and at once when the net is back
   useEffect(() => { if (!user || !lost) return; const t = setTimeout(load, Math.min(30000, 1500 * 2 ** lost)); addEventListener('online', load); return () => { clearTimeout(t); removeEventListener('online', load); }; }, [lost, user, load]);
   const asked = useRef(0);   // the last subject that was asked for: a late answer for another one is dropped
   const open = async (k, to = 'subject', about = '', one = '') => {
-    const v = me.subs[k]?.version; if (!v) return; want.current = ''; topic.current = about; first.current = one; const mine = ++asked.current, n = writes.n; setTurn(x => x + 1); scrollTo(0, 0);
+    if (!me.subs[k]?.version) return; leave(); want.current = ''; topic.current = about; first.current = one; setTurn(x => x + 1); scrollTo(0, 0); await bring(k, to);
+  };
+  const bring = async (k, to) => {
+    const v = me.subs[k].version, mine = ++asked.current, n = writes.n;
     // the subject that is already here opens at once, and what changed on another device comes after it
     if (k === subRef.current && data?.version === v && me.cards) { setPage(to); subjectState(k).then(s => asked.current === mine && writes.n === n && setMe(m => ({ ...m, ...s }))).catch(() => {}); return; }
     setSub(k); setData(null); setPage(to);
-    try { const [d, s, lessons, parts] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null), rpc('parts', { p_subject: k }).catch(() => [])]);   /* no lessons: they are closed to this student */ if (asked.current !== mine) return; const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, lessons, parts, all: d.qs, qs: d.qs.filter(q => !q.tf), tf: d.qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { if (asked.current !== mine) return; setSub(''); setPage('home'); setToast(failText(e)); }
+    try { const [d, s, lessons, parts] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null), rpc('parts', { p_subject: k }).catch(() => [])]);   /* no lessons: they are closed to this student */ if (asked.current !== mine) return; const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, lessons, parts, all: d.qs, qs: d.qs.filter(q => !q.tf), tf: d.qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { if (asked.current !== mine) return; leave(); setSub(''); setPage('home'); setToast(failText(e)); }
   };
-  useEffect(() => { if (user) load(); else { if (user === null) keepHome(null); asked.current++; setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
+  useEffect(() => { if (user) load(); else { if (user === null) { keepHome(null); forget(); } asked.current++; setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
 
   // someone counts as online only while they are using the page
   const touch = useCallback(open => { const { k, n } = spent.current; spent.current = { k, n: 0 }; return rpc('touch', { p_device: device(), p_opening: open, p_doing: DOES[pageRef.current] || 'home', p_subject: k || null, p_secs: n }).then(r => { setPeople(r); if (r.bell) setMe(m => m && { ...m, bell: r.bell }); if (r.got) setMe(m => m && { ...m, total: r.total, today: m.today + r.got }); }).catch(() => { if (spent.current.k === k) spent.current.n += n; }); }, []);
@@ -99,12 +108,22 @@ function App() {
   useEffect(() => { if (id && page === 'home' && me.name !== 'no' && !focus) popup(me, () => pageRef.current === 'home' && !modalRef.current && !focusRef.current && !read('join', '')).then(k => k && setModal(m => m || k)); }, [id, page, focus]);
 
   // mistake reports: told remembers what was sent since the page opened, for the written questions of an exam
+  useEffect(() => { const r = id && read('ref', ''); if (r) rpc('claim_invite', { p_code: r }).then(() => write('ref', '')).catch(() => { /* asked again at the next opening */ }); }, [id]);
+
   const [rep, setRep] = useState(null), [told, setTold] = useState([]), sent = k => told.includes(k) || !!me?.support?.refs.includes(k), reports = { sent, open: x => setRep({ ...x, again: sent(`${x.k}:${x.id}`), done: () => setTold(l => [...l, `${x.k}:${x.id}`]) }) };
-  const [who, setWho] = useState(''), see = u => { setWho(u); go('profile'); };   // whose profile is open. Empty is mine
+  const [who, setWho] = useState(was.who || ''), see = u => { setWho(u); go('profile'); };   // whose profile is open. Empty is mine
   // challenges between two students. foe: the name to start with. fight opens one
-  const [duel, setDuel] = useState(''), [foe, setFoe] = useState(''), dare = (u = '') => { setFoe(u); go('duels'); }, fight = d => { setDuel(d.id); return open(d.s, 'duel'); }, join = async c => fight(await rpc('duel_join', { p_code: c.trim() }));
+  const [duel, setDuel] = useState(was.duel || ''), [foe, setFoe] = useState(''), dare = (u = '') => { setFoe(u); go('duels'); }, fight = d => { setDuel(d.id); return open(d.s, 'duel'); }, join = async c => fight(await rpc('duel_join', { p_code: c.trim() }));
   useEffect(() => { const c = id && read('join', ''); if (c) { write('join', ''); act(() => join(c)); } }, [id]);
-  const [turn, setTurn] = useState(0), go = (p, pile = '', about = '', one = '') => { want.current = pile; topic.current = about; first.current = one; setPage(p); setTurn(n => n + 1); scrollTo(0, 0); };   // pile: the questions to start with. about: a topic, a part (p:id) or a lesson (l:id). one: the card, question or slide to start at
+  const [turn, setTurn] = useState(0), go = (p, pile = '', about = '', one = '') => { leave(); want.current = pile; topic.current = about; first.current = one; setPage(p); setTurn(n => n + 1); scrollTo(0, 0); };   // pile: the questions to start with. about: a topic, a part (p:id) or a lesson (l:id). one: the card, question or slide to start at
+  // where this tab is, for the next refresh
+  useEffect(() => { if (user) place({ id: user, page, sub, about: topic.current, first: first.current, want: want.current, who, duel }); }, [user, page, sub, turn, who, duel]);
+  // back after a refresh: a page inside a subject needs the subject again. It waits for the fresh answer of the server (new content has a new version); with the net down it waits on the same page
+  useEffect(() => {
+    if (!back || !me || !live) return; setBack(false);
+    if (page !== was.page || sub !== (inSub ? was.sub : '')) return;   // the student already went somewhere else
+    if (inSub ? !me.subs[sub]?.version : STUDY.includes(page) || ['admin', 'stats'].includes(page) && !me.admin) { leave(); setSub(''); setPage('home'); } else if (inSub && !data) bring(sub, page);
+  }, [back, live, me]);
   // the running study plan of the open subject, kept on this device
   const key = id && sub ? `plan:${id}:${sub}` : '', [plan, putPlan] = useState(null);
   useEffect(() => { let p = null; try { p = key && JSON.parse(read(key, 'null')); } catch { /* start again */ } putPlan(p?.steps?.[p.i] && p.steps.every(s => STEP[s.k]) ? p : null); }, [key]);
@@ -150,5 +169,5 @@ function App() {
   </div>{find && <Search app={app} close={() => setFind(false)} />}{modal && <Modal key={modal} app={app} kind={modal} />}{rep && <ReportBox app={app} item={rep} close={() => setRep(null)} />}{toast && <div className="toast" role="alert">{toast}</div>}</div></Look.Provider></Reports.Provider>;
 }
 // another site must not show this one inside a frame
-if (window.top === window.self) { createRoot(document.getElementById('root')).render(<Safe whole><App /></Safe>); watch(document.getElementById('root')); }
+if (window.top === window.self) { keepScroll(); createRoot(document.getElementById('root')).render(<Safe whole><App /></Safe>); watch(document.getElementById('root')); }
 else document.body.textContent = 'افتح الموقع من اللينك بتاعه.';
