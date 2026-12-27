@@ -43,6 +43,18 @@ export async function login(username, password) {
   const { error } = await sb.auth.signInWithPassword({ email: email(username), password });
   if (error) throw new Error(error.status === 400 ? 'wrong' : error.status === 429 ? 'slow' : 'net');
 }
+// the address this account signs in with. For a username account it is made from the name, and only Google's is a real one
+export const myEmail = async () => (await sb.auth.getSession()).data.session?.user.email || '';
+// A new password from inside the site. The current one is asked for first, so an open phone in another hand is not enough.
+// Signing in with it again also gives the fresh session that Supabase may want for this. Other devices are then signed out.
+export async function changePassword(current, password) {
+  const bad = (error, wrong) => new Error(error.status === 400 && wrong ? wrong : error.status === 429 ? 'slow' : 'net');
+  const who = await myEmail(); if (!who) throw new Error('no_session');
+  const a = await sb.auth.signInWithPassword({ email: who, password: current }); if (a.error) throw bad(a.error, 'wrong_now');
+  const b = await sb.auth.updateUser({ password, current_password: current });
+  if (b.error) throw b.error.code === 'same_password' ? new Error('same_password') : b.error.code === 'weak_password' ? new Error('weak') : bad(b.error);
+  await sb.auth.signOut({ scope: 'others' }).catch(() => { /* the password did change */ });
+}
 // the recovery code of a forgotten password
 export async function setPassword(username, code, password) {
   let r; try { r = await (await timed(75000)(`${URL_}/functions/v1/reset`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ username, code, password }) })).json(); } catch { throw new Error('net'); }
