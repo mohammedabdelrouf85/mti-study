@@ -25,5 +25,5 @@ self.addEventListener('fetch', e => {
   }
   if (u.pathname.includes('/assets/')) { e.respondWith((async () => { const c = await caches.match(q); if (c) return c; const r = await fetch(q); if (r.ok) e.waitUntil(put(q, r.clone()).catch(() => {})); return r; })()); return; }
   // icons, the opening screen and the like: what is kept, and the new one for the next time
-  if (/\.(js|png|svg|webmanifest)$/.test(u.pathname) && !u.pathname.endsWith('/sw.js')) { const fresh = fetch(q).then(r => { e.waitUntil(put(q, r.clone()).catch(() => {})); return r; }); e.waitUntil(fresh.catch(() => {})); e.respondWith(caches.match(q).then(c => c || fresh)); }
+  if (/\.(js|png|svg|webp|webmanifest)$/.test(u.pathname) && !u.pathname.endsWith('/sw.js')) { const fresh = fetch(q).then(r => { e.waitUntil(put(q, r.clone()).catch(() => {})); return r; }); e.waitUntil(fresh.catch(() => {})); e.respondWith(caches.match(q).then(c => c || fresh)); }
 });
