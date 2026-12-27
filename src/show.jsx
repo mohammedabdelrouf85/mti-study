@@ -19,7 +19,7 @@ export function Show({ id }) {
   const open = st !== 'off' && st !== 'load';
   useEffect(() => {
     if (!open) return;
-    const fit = () => { const w = box.current.clientWidth; stage.current.style.transform = `scale(${w / 1280})`; setSmall(!full && w < 700); }, turn = () => { const p = innerHeight > innerWidth, r = root.current.style; r.setProperty('--w', `${Math.max(innerWidth, innerHeight)}px`); r.setProperty('--hh', `${Math.min(innerWidth, innerHeight)}px`); r.setProperty('--turn', p && innerWidth < 700 ? '90deg' : '0deg'); if (p && innerWidth >= 700) { r.setProperty('--w', `${innerWidth}px`); r.setProperty('--hh', `${innerHeight}px`); } };
+    const fit = () => { if (!box.current) return; const w = box.current.clientWidth; stage.current.style.transform = `scale(${w / 1280})`; setSmall(!full && w < 700); }, turn = () => { const p = innerHeight > innerWidth, r = root.current.style; r.setProperty('--w', `${Math.max(innerWidth, innerHeight)}px`); r.setProperty('--hh', `${Math.min(innerWidth, innerHeight)}px`); r.setProperty('--turn', p && innerWidth < 700 ? '90deg' : '0deg'); if (p && innerWidth >= 700) { r.setProperty('--w', `${innerWidth}px`); r.setProperty('--hh', `${innerHeight}px`); } };
     turn(); fit(); const o = new ResizeObserver(fit); o.observe(box.current); addEventListener('resize', turn);
     const key = e => { if (e.key === 'Escape') setFull(false); }; if (full) { addEventListener('keydown', key); document.body.style.overflow = 'hidden'; }
     return () => { o.disconnect(); removeEventListener('resize', turn); removeEventListener('keydown', key); if (full) document.body.style.overflow = ''; };
