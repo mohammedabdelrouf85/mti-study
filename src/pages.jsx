@@ -3,12 +3,14 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { later } from './load.jsx';
 import { rpc, removeAccount } from './api.js';
 import { Plan } from './plan.jsx';
+import { Countdown } from './countdown.jsx';
 import { Ready } from './ready.jsx';
 import { Send } from './notify.jsx';
 import { Topics, slides } from './topic.jsx';
 import { Art, Looks } from './looks.jsx';
 import { Intro } from './intro.jsx';
 import { AfterExam, AfterAnswers } from './after.jsx';
+import { ResultAsk, ResultsAdmin } from './goal.jsx';
 import { Film } from './film.jsx';
 import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
@@ -18,6 +20,7 @@ import { EasyCard } from './easy.jsx';
 import { HardCard } from './hard.jsx';
 import { MineCard, RedoCard } from './mine.jsx';
 import { Notes } from './notes.jsx';
+import { MyNotes } from './mynotes.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
 import { useKept } from './spot.js';
@@ -59,7 +62,7 @@ export function Home({ app }) {
       <div className="nums">{[[Object.keys(me.subs).length, 'مواد'], [mine('cards'), 'فلاش كارد'], [mine('qs'), 'سؤال بإجابته']].map(([v, t]) => <span key={t}><b>{num(v)}</b>{t}</span>)}</div></div><Scene /></section>
     <section className="col"><h2>التخصص</h2><div className="picks">{MAJORS.map(([k, n]) => <button key={k} className="pic" aria-pressed={major === k} onClick={() => setMajor(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{n}</strong><span className="mut">{k === 'mis' ? 'نظم المعلومات الإدارية' : 'المحاسبة'}</span></span></button>)}</div></section>
     <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s)}%</span></span><Meter p={progress(s)} /></> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
-    <button className="card row cover" onClick={() => app.dare()} style={{ gap: 16, width: '100%', ...(me.duels > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!me.duels ? 'اتحدى صاحبك' : me.duels === 1 ? 'عندك تحدي مستنيك' : me.duels === 2 ? 'عندك تحديين مستنيينك' : `عندك ${me.duels} تحديات مستنياك`}</strong><span className="mut">نفس الأسئلة، والأسرع يكسب.</span></span></button>
+    {!(app.focus && me.duels > 0) && <button className="card row cover" onClick={() => app.dare()} style={{ gap: 16, width: '100%', ...(me.duels > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!me.duels ? 'اتحدى صاحبك' : me.duels === 1 ? 'عندك تحدي مستنيك' : me.duels === 2 ? 'عندك تحديين مستنيينك' : `عندك ${me.duels} تحديات مستنياك`}</strong><span className="mut">نفس الأسئلة، والأسرع يكسب.</span></span></button>}
     <section className="col wide"><h2 style={{ fontSize: 28 }}>إزاي تستخدم الموقع</h2><Film /></section>
     <section className="card"><div className="row sp"><h2>أوائل النهارده</h2><button onClick={() => go('board')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>الترتيب كله</button></div>{!top ? <div style={{ paddingTop: 12 }}><Wait /></div> : top.rows.length ? top.rows.slice(0, 5).map(p => <Row key={p.r} p={p} see={app.see} />) : <p className="mut" style={{ padding: '12px 0' }}>لسه محدش جمع نقط النهارده. ابدأ انت.</p>}</section>
   </>;
@@ -79,7 +82,7 @@ export function Subject({ app }) {
   const read = data.lessons?.open, pages = (data.lessons?.list || []).reduce((n, l) => n + l.n, 0);
   const kinds = [...(read || me.admin ? [['book', 'شرح المادة', null, 'السلايد نفسه، وترجمته، والشرح في نقط', null, read ? slides(pages) : 'للأدمن بس', 'lessons']] : []), ['cards', 'فلاش كاردز', data.cards.length, 'كويز بعد كل 10 كروت', pct(known, data.cards.length), `حفظت ${num(known)}، شفت ${num(seen)}`, 'flash'], ['list', 'أسئلة MCQ', data.qs.length, 'من الأهم للأقل، والشرح بعد كل سؤال', pct(ok, data.qs.length), `جاوبت ${num(ok)} صح`, 'mcq'], ...(data.tf.length ? [['check', 'صح وغلط', data.tf.length, 'من الأهم للأقل، ومع كل جملة غلط تصحيحها', pct(tf, data.tf.length), `جاوبت ${num(tf)} صح`, 'tf']] : []), ['bolt', 'لعبة الأسرع', '10', '10 أسئلة بالوقت. كل ما تجاوب أسرع نقطك تزيد', null, 'الجوائز قريبًا', 'game'], ['duo', 'تحدي اتنين', '10', 'انت وصاحبك نفس الأسئلة، والأصح والأسرع يكسب', null, 'الجوائز قريبًا', 'duels'], ['paper', 'امتحانات شاملة', 'x10', 'بتغطي المادة كلها بوقت محدد، ومعاهم 5 للأوائل', null, 'من الأكتر توقعًا للأقل', 'exams'], ['pen', 'مقالي بالكاميرا', app.sub === 'db1' ? 'x60' : 'x40', app.sub === 'db1' ? 'منهم 20 سؤال جداول. حل في ورقة وصوّرها، وتتصحح من 10' : 'حل في ورقة وصوّرها، وتتصحح من 10', null, 'تصحيح بالذكاء الاصطناعي', 'essay']];
   const tile = ([ic, n, c, d, p, f, to]) => <button key={n} className={`card col ${to ? 'cover' : ''}`} disabled={!to} onClick={() => to === 'duels' ? app.dare() : go(to)} style={{ gap: 10 }}><span className="row sp" style={{ width: '100%', color: 'var(--pri)' }}><Icon n={ic} s={30} />{to ? c !== null && <strong style={{ fontSize: 26, lineHeight: 1.2, color: 'var(--ink)' }}>{c === '10' ? '20 ث' : String(c)[0] === 'x' ? c.slice(1) : num(c)}</strong> : <span className="chip" style={{ color: 'var(--ink)' }}>قريب</span>}</span><strong style={{ fontSize: 18, fontWeight: 600 }}>{n}</strong><span className="mut" style={{ flex: 1 }}>{d}</span>{to && <>{p !== null && <Meter p={p} />}<span className="mut">{f}</span></>}</button>;
-  return <><div className="col" style={{ gap: 8 }}><button onClick={() => go('home')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل المواد</button><div className="row sp wrap"><h1 className="en">{app.name}</h1>{exam && <span className="chip" style={{ fontSize: 14 }}><Icon n="clock" s={16} />الامتحان {when(exam)}</span>}</div><p>وقت مذاكرتك هنا: <strong>{dur(s.secs)}</strong>، منهم النهارده <strong>{dur(s.secs_today)}</strong>. <span className="mut">بيتحسب وانت بتستخدم المادة بس، ويقف لو سبتها دقيقة.</span></p>{s.due > 0 && <p>رجعلك <strong>{num(s.due)}</strong> سؤال النهارده. <button onClick={() => { go('again', 'due'); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>حلهم</button></p>}</div>
+  return <><div className="col" style={{ gap: 8 }}><button onClick={() => go('home')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل المواد</button><div className="row sp wrap"><h1 className="en">{app.name}</h1></div>{exam && <Countdown start={at(exam)} date={when(exam)} />}<p>وقت مذاكرتك هنا: <strong>{dur(s.secs)}</strong>، منهم النهارده <strong>{dur(s.secs_today)}</strong>. <span className="mut">بيتحسب وانت بتستخدم المادة بس، ويقف لو سبتها دقيقة.</span></p>{s.due > 0 && <p>رجعلك <strong>{num(s.due)}</strong> سؤال النهارده. <button onClick={() => { go('again', 'due'); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>حلهم</button></p>}</div>
     {exam && <NightCard app={app} exam={app.exam} />}
     <RedoCard app={app} />
     <Ready key={app.sub} app={app} />
@@ -90,6 +93,7 @@ export function Subject({ app }) {
     <HardCard key={'hard' + app.sub} app={app} />
     <EasyCard app={app} />
     <MineCard app={app} />
+    <MyNotes key={'n' + app.sub} app={app} subject={app.sub} />
     <Topics app={app} /></>;
 }
 
@@ -112,7 +116,7 @@ export function Board({ app }) {
         <div style={{ marginTop: 8, width: '100%', minHeight: H[i], background: c, color: '#23260c', borderRadius: '8px 8px 0 0', padding: '12px 6px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}><span className="medal">{e && <i aria-hidden="true">{e}</i>}<b style={{ background: c, marginTop: 4 }}>{l}</b></span><span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.5 }}>جمع نقط {p.n} {p.n > 1 && p.n < 11 ? 'مرات' : 'مرة'}</span>{!scope && span === 'day' && p.pts >= b.min && <span style={{ fontSize: 14, fontWeight: 700 }}>+{b.bonus[i]} لو فضل هنا</span>}</div></button>; })}</div> : <p style={{ padding: '30px 0 50px', textAlign: 'center' }}>لسه محدش جمع نقط هنا. المركز الأول مستنيك.</p>}</section>
     {b && !scope && <section className="card col" style={{ gap: 10 }}><h2>نقط زيادة لأول 10 كل يوم</h2><div className="ex" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(58px,1fr))', gap: 8 }}>{b.bonus.map((x, i) => <div key={i} style={{ textAlign: 'center', borderRadius: 10, padding: '8px 4px', background: MEDALS[i]?.[2] || 'var(--soft)', color: i < 4 ? '#23260c' : 'var(--ink)' }}><div style={{ fontSize: 13 }}>المركز {i + 1}</div><strong className="en" style={{ fontSize: 20 }}>+{x}</strong></div>)}</div><p className="mut">بتتحسب الساعة 12 بالليل، ولازم تكون جمعت {b.min} نقطة في اليوم. بتدخل في الترتيب الكلي بس، عشان كل يوم وأسبوع وشهر يبدأ والكل زي بعض.</p></section>}
     <div className="g2"><section className="card" style={{ padding: '8px 20px' }}>{b?.rows.slice(3).map(p => <Row key={p.u} p={p} see={app.see} />)}{b && (b.me.pts > 0 ? b.me.r > 50 && <Row p={{ ...b.me, u: app.me.username, a: app.me.avatar, me: true }} see={app.see} /> : <p className="mut" style={{ padding: '12px 0' }}>ملكش نقط في الفترة دي لسه.</p>)}{b && b.rows.length <= 3 && b.me.pts > 0 && <p className="mut" style={{ padding: '12px 0' }}>لسه مفيش حد بعد الأول 3.</p>}</section>
-      <Here people={people} see={app.see} /></div></>;
+      {!app.focus && <Here people={people} see={app.see} />}</div></>;
 }
 function Here({ people, see }) {
   const [open, setOpen] = useState(false), rest = people.list.length - 5;
@@ -160,6 +164,7 @@ export function Admin({ app }) {
     {tab === 'home' && <><div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => { const to = OPENS[i], Box = to ? 'button' : 'div'; return <Box key={a} {...(to && { onClick: () => { setTab(to[0]); if (to[1]) setView(to[1]); scrollTo(0, 0); }, style: { textAlign: 'start', display: 'flex', flexDirection: 'column' } })}><div className="mut" style={to && { textDecoration: 'underline', textUnderlineOffset: 5 }}>{a}</div><strong style={{ display: 'block', fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></Box>; })}</div>
     <Notes />
     <AfterAnswers />
+    <ResultsAdmin />
     <Inbox app={app} />
     {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
     {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
@@ -170,9 +175,10 @@ export function Admin({ app }) {
 
 export function Modal({ app, kind }) {
   const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(''); };
-  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && !kind.startsWith('after:') && close();   /* the tour and the exam question have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && !/^(after|result):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   if (kind === 'intro') return <Intro app={app} close={close} />;
   if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
+  if (kind.startsWith('result:')) return <ResultAsk me={me.id} subject={kind.slice(7)} close={close} />;
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,10,.72)', display: 'flex', padding: 16, overflowY: 'auto', zIndex: 9 }} className="scrim" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" className="card col" style={{ margin: 'auto', maxWidth: 540, width: '100%', padding: '28px 26px', gap: 16 }}>
     {kind === 'look' ? <Looks app={app} close={close} />
       : kind === 'code' ? <Code app={app} close={close} hold={x => { held.current = x; }} />
