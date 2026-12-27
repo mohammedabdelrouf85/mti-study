@@ -261,4 +261,8 @@ export default {
 
   // countdown.jsx
   'امتحان المادة دي خلص': 'This exam is over', 'الامتحان شغال دلوقتي. بالتوفيق!': 'The exam is on now. Good luck!', 'فاضل على الامتحان': 'Time left to the exam',
+
+  // mynotes.jsx
+  'ملخصاتي ونوتاتي': 'My summaries and notes', 'اكتب ملخص أو ملاحظة للمادة دي، وهتلاقيها هنا وفي بروفايلك.': 'Write a summary or a note for this subject. You will find it here and on your profile.', 'كل اللي كتبته في كل المواد.': 'Everything you wrote, in all subjects.', 'اكتب نوتة جديدة': 'Write a new note', 'لسه ماكتبتش حاجة.': 'You have not written anything yet.', 'اكتب الملخص أو الملاحظة هنا': 'Write your summary or note here', 'احفظ': 'Save', 'تلغي اللي كتبته؟': 'Throw away what you wrote?', 'تمسحها خالص؟': 'Delete it for good?', 'امسحها': 'Delete it', 'خليها': 'Keep it', 'عدّل': 'Edit',
+  'اكتب النوتة الأول، وماتزيدش عن 5000 حرف.': 'Write the note first, up to 5000 characters.', 'وصلت لـ 100 نوتة. امسح حاجة قديمة الأول.': 'You have reached 100 notes. Delete an old one first.',
 };
