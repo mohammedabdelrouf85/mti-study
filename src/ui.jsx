@@ -16,7 +16,7 @@ export const main = t => t[EN ? 0 : 1];
 export const Lang = p => <button lang={EN ? 'ar' : 'en'} aria-label={EN ? '\u0639\u0631\u0628\u064a' : 'English'} onClick={() => setLang(EN ? 'ar' : 'en')} {...p}>{EN ? '\u0639\u0631\u0628\u064a' : 'English'}</button>;
 // Html: h always comes from format.js, which escapes it
 export const Meter = ({ p, ...x }) => <span className="meter" style={{ display: 'block', width: '100%' }} {...x}><i style={{ '--p': p }} /></span>;
-export const Seg = ({ items, v, set }) => <div className="seg">{items.map(([k, n]) => <button key={k} aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</div>;
+export const Seg = ({ items, v, set, wrap }) => <div className={wrap ? 'seg wrap' : 'seg'}>{items.map(([k, n]) => <button key={k} aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</div>;
 export const num = n => (n || 0).toLocaleString('en');
 // a number that runs to its new value. The first seconds of a visit only bring the page up to date, so nothing is shown as earned then
 export function Count({ n = 0 }) {

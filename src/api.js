@@ -9,7 +9,7 @@ export const savedUser = () => { try { return JSON.parse(localStorage.getItem('d
 const email = u => `${u.trim().toLowerCase()}@users.invalid`;
 
 // calls that only read: a lost answer is asked for again. All others change something, so they are sent once
-const READS = new Set('bell board content duel_view duels easy_list english essay_list essay_state exam_list exam_state game_board home_state hot lesson lesson_list lesson_pic my_code my_misses my_progress my_support notices parts profile readiness search show show_list subject_state why_wrong explain'.split(' '));
+const READS = new Set('bell board content duel_view duels easy_list english essay_list essay_state exam_list exam_state explain game_board hardest home_state hot lesson lesson_list lesson_pic my_code my_misses my_progress my_support notices parts profile readiness search show show_list subject_state why_wrong'.split(' '));
 const LIVE = new Set(['touch', 'rate_card', 'save_exam']);   // still sent when the page closes right after them
 export const writes = { n: 0 };   // goes up with every change, so an older answer is not put over a newer one
 async function call(name, args, again = true) {
