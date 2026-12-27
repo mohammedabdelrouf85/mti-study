@@ -1,6 +1,7 @@
 // The English of every text in src/, by its Arabic. {0} is the part that changes; a function gets those parts. "file.jsx|text" is for one file only.
 // New Arabic text in a page needs a line here. "npm run english" lists the ones that are missing; until then the page shows them in Arabic.
 export default {
+  'الموقع كله': 'Whole site', 'كل تخصص': 'By major', 'هنا نقط مواد التخصص ده بس.': 'Only points from the subjects of this major count here.', 'هنا نقط المادة دي بس.': 'Only points from this subject count here.', 'نقط الوقت والأيام ورا بعض وأول 10 بتتحسب في ترتيب الموقع كله.': 'Points for time, daily streaks and the daily top 10 count in the whole site ranking.', 'قوائم أوائل لكل تخصص ولكل مادة': 'Rankings for each major and each subject',
   // dates and shared words
   'ar-EG-u-nu-latn': 'en-US', '، ': ', ', '، و': ' and ',
   'ثواني...': 'One moment...', 'جرّب تاني': 'Try again', 'مش دلوقتي': 'Not now', 'كمّل': 'Continue', 'ابدأ': 'Start', 'إلغاء': 'Cancel', 'اقفل': 'Close', 'ليك انت بس': 'Only you can see this', 'للأدمن بس': 'Admins only',
