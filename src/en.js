@@ -261,4 +261,5 @@ export default {
 
   // countdown.jsx
   'امتحان المادة دي خلص': 'This exam is over', 'الامتحان شغال دلوقتي. بالتوفيق!': 'The exam is on now. Good luck!', 'فاضل على الامتحان': 'Time left to the exam',
+  'دوّر': 'Search',
 };
