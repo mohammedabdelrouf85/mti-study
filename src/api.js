@@ -9,7 +9,7 @@ export const savedUser = () => { try { return JSON.parse(localStorage.getItem('d
 const email = u => `${u.trim().toLowerCase()}@users.invalid`;
 
 // calls that only read: a lost answer is asked for again. All others change something, so they are sent once
-const READS = new Set('admin_confused bell board content duel_view duels easy_list english essay_list essay_state exam_ask exam_list exam_state explain explain_why game_board goals hardest home_state hot lesson lesson_list lesson_pic my_code my_misses my_notes my_progress my_support notices parts pictures profile readiness result_ask search show show_list subject_state why_wrong'.split(' '));
+const READS = new Set('admin_confused bell board closing_ask content duel_view duels easy_list english essay_list essay_state exam_ask exam_list exam_state explain explain_why game_board goals hardest home_state hot lesson lesson_list lesson_pic my_closing my_code my_misses my_notes my_progress my_support notices parts pictures profile readiness result_ask search show show_list source_ask subject_state why_wrong'.split(' '));
 const LIVE = new Set(['touch', 'rate_card', 'save_exam', 'exam_answer', 'night_sync', 'plan_sync']);   // still sent when the page closes right after them
 export const writes = { n: 0 };   // goes up with every change, so an older answer is not put over a newer one
 async function call(name, args, again = true) {
@@ -42,6 +42,18 @@ export async function subjectState(k) { const s = await rpc('subject_state', { p
 export async function login(username, password) {
   const { error } = await sb.auth.signInWithPassword({ email: email(username), password });
   if (error) throw new Error(error.status === 400 ? 'wrong' : error.status === 429 ? 'slow' : 'net');
+}
+// the address this account signs in with. For a username account it is made from the name, and only Google's is a real one
+export const myEmail = async () => (await sb.auth.getSession()).data.session?.user.email || '';
+// A new password from inside the site. The current one is asked for first, so an open phone in another hand is not enough.
+// Signing in with it again also gives the fresh session that Supabase may want for this. Other devices are then signed out.
+export async function changePassword(current, password) {
+  const bad = (error, wrong) => new Error(error.status === 400 && wrong ? wrong : error.status === 429 ? 'slow' : 'net');
+  const who = await myEmail(); if (!who) throw new Error('no_session');
+  const a = await sb.auth.signInWithPassword({ email: who, password: current }); if (a.error) throw bad(a.error, 'wrong_now');
+  const b = await sb.auth.updateUser({ password, current_password: current });
+  if (b.error) throw b.error.code === 'same_password' ? new Error('same_password') : b.error.code === 'weak_password' ? new Error('weak') : bad(b.error);
+  await sb.auth.signOut({ scope: 'others' }).catch(() => { /* the password did change */ });
 }
 // the recovery code of a forgotten password
 export async function setPassword(username, code, password) {

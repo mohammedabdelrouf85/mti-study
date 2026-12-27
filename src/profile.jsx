@@ -3,7 +3,9 @@ import { rpc, rename, setGender, setPicture } from './api.js';
 import { PICS, picFile, usePic, setPic, askPic } from './pics.js';
 import { Wait, Icon, Avatar, Meter, num, dur, FAIL, Gender, failText } from './ui.jsx';
 import { SUBJECTS, FROM, Streak } from './pages.jsx';
+import { SignIn } from './reset.jsx';
 import { MyNotes } from './mynotes.jsx';
+import { StreakCard } from './streak.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
 const date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
@@ -22,11 +24,13 @@ export function Profile({ app }) {
     {!v.me && <button className="btn" onClick={() => app.dare(v.u)} style={{ alignSelf: 'flex-start' }}><Icon n="duo" />اتحداه</button>}
     {v.me && <Pictures app={app} />}
     {v.me && <EditName app={app} />}
+    {v.me && <SignIn app={app} />}
     <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${Object.keys(app.me.subs).length} مواد`]]} />
     <section className="card"><h2>{v.me ? 'نقطك في كل مادة' : 'النقط في كل مادة'}</h2>{v.me && <p className="mut">الجزء ده زمايلك بيشوفوه لما يدوسوا على اسمك.</p>}
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
       {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>
+    {v.me && <StreakCard s={app.me.streak} />}
     {v.me && <MyNotes app={app} />}
     {v.mine && <Mine v={v} me={app.me} />}</>;
 }

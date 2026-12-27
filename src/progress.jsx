@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useKept } from './spot.js';
 import { rpc } from './api.js';
 import { Wait, Icon, Meter, Seg, num, pts, dur, failText } from './ui.jsx';
 import { SUBJECTS, FROM } from './pages.jsx';
@@ -13,7 +14,7 @@ const SPANS = [['h1', 'آخر ساعة', 'الساعة اللي قبلها'], ['
 const questions = n => some(n, 'سؤال واحد', 'سؤالين', 'أسئلة', 'سؤال'), cards = n => some(n, 'كارت واحد', 'كارتين', 'كروت', 'كارت');
 
 export function Progress({ app }) {
-  const [v, setV] = useState(null), [bad, setBad] = useState(''), [k, setK] = useState('h1'), { flush } = app;
+  const [v, setV] = useState(null), [bad, setBad] = useState(''), [k, setK] = useKept('progress.k', 'h1'), { flush } = app;
   useEffect(() => {
     let on = true; const load = () => flush().then(() => rpc('my_progress')).then(x => { if (on) { setV(x); setBad(''); } }).catch(e => on && setBad(failText(e)));
     load(); const i = setInterval(() => !document.hidden && load(), 60000), back = () => !document.hidden && load(); document.addEventListener('visibilitychange', back);

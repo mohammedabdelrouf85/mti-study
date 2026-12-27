@@ -10,6 +10,7 @@ import { scope, isPart, back as goBack } from './topic.jsx';
 import { Flag } from './support.jsx';
 import { Asked } from './why.jsx';
 import { inTurn } from './ready.jsx';
+import { useKept, recall, keep } from './spot.js';
 
 export const Back = ({ go, children }) => <button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{children}</button>;
 const Fig = ({ n }) => n && DRAW[n] ? <Html className="fig" h={DRAW[n]()} /> : null;
@@ -22,10 +23,11 @@ const lead = (list, id) => id && list.some(x => x.id === id) ? [list.find(x => x
 const told = { line: Promise.resolve(), n: 0 };   // the cards that were judged and not confirmed yet
 // ids: the cards of an exam-night stop, in place of the piles
 export function Flash({ app, ids, at, onAt }) {
-  const { data, me, go, act, setMe } = app, [pile, setPile] = useState(app.first ? me.cards[app.first] === undefined ? 'new' : me.cards[app.first] ? 'known' : 'learn' : app.step?.k === 'learn' ? 'learn' : 'new'), [topic, setTopic] = useState(app.topic || 'all'), [skip, setSkip] = useState([]), [back, setBack] = useState(false), [busy, setBusy] = useState(false);
-  const inTopic = useMemo(() => lead(data.cards.filter(scope(data, topic).has), app.first), [data, topic]), of = k => inTopic.filter(c => k === 'new' ? me.cards[c.id] === undefined : me.cards[c.id] === (k === 'known' ? 1 : 0));
+  const { data, me, go, act, setMe } = app, k = v => !ids && `flash.${v}`, [pile, setPile] = useKept(k('pile'), () => app.first ? me.cards[app.first] === undefined ? 'new' : me.cards[app.first] ? 'known' : 'learn' : app.step?.k === 'learn' ? 'learn' : 'new'), [topic, setTopic] = useKept(k('topic'), app.topic || 'all'), [skip, setSkip] = useKept(k('skip'), []), [back, setBack] = useKept(k('back'), false), [busy, setBusy] = useState(false), [here] = useState(() => recall(k('card')));   // here: the card that was up before a refresh
+  const inTopic = useMemo(() => lead(lead(data.cards.filter(scope(data, topic).has), app.first), here), [data, topic]), of = k => inTopic.filter(c => k === 'new' ? me.cards[c.id] === undefined : me.cards[c.id] === (k === 'known' ? 1 : 0));
   const left = ids ? ids.slice(at).map(id => data.cards.find(c => c.id === id)).filter(Boolean) : of(pile).filter(c => !skip.includes(c.id)), c = left[0], w = me.waiting, due = w.n >= 10 || !!me.quiz, over = !ids && !due && !isPart(topic) && app.step && STEP[app.step.k].page === 'flash' && full(app.step);
   const change = f => v => { f(v); setSkip([]); setBack(false); };
+  useEffect(() => { if (c) keep(k('card'), c.id); }, [c?.id]);
   // the next card comes at once, and the server is told behind it, one card after the other. If it could not be told, the card comes back
   const paper = useRef(null), last = useRef(''), how = useMemo(() => last.current === c?.id ? 'turn' : 'deal', [c?.id, back]), turning = useRef(false); useEffect(() => { last.current = c?.id; }, [c?.id]);
   const flip = async () => { if (turning.current) return; turning.current = true; await half(paper.current); turning.current = false; setBack(b => !b); };
@@ -81,7 +83,8 @@ export function Question({ q, data, res, pick, busy, choice, on, next, cta, chip
 }
 
 export function Quiz({ app }) {
-  const { data, me, go, act, setMe, addPts } = app, [z, setZ] = useState(me.quiz), first = z ? z.items.findIndex(i => i.choice === null) : -1, [at, setAt] = useState(Math.max(first, 0)), [busy, setBusy] = useState(false), [choice, setChoice] = useState(-1);
+  const { data, me, go, act, setMe, addPts } = app, [z, setZ] = useState(me.quiz), first = z ? z.items.findIndex(i => i.choice === null) : -1, [at, setAt] = useState(() => { const w = recall('quiz.at'); return w && w.id === z?.id ? w.at : Math.max(first, 0); }), [busy, setBusy] = useState(false), [choice, setChoice] = useState(-1);
+  useEffect(() => { if (z) keep('quiz.at', { id: z.id, at }); }, [at]);
   const qs = useMemo(() => new Map(data.all.map(q => [q.id, q])), [data]);
   const night = app.night && !app.night.end && !app.night.off, home = night ? 'night' : 'flash';
   useEffect(() => { if (!z) go(home); }, []);
@@ -117,10 +120,14 @@ export const Hard = ({ app }) => { const [list, setList] = useState(null), [bad,
 export const Weak = ({ app }) => { const [list] = useState(() => inTurn(app.data.all, [].concat(app.topic || []))); return <Bank app={{ ...app, topic: '' }} kind="weak" list0={list} title="أضعف مواضيعك" />; };
 // ids: the questions of an exam-night step. from: how many of them are done
 export function Bank({ app, kind, list0, title, ids, from = 0, onAt, onEnd }) {
-  const { data, me, go, act, setMe, addPts } = app, [pool, setPool] = useState(app.want || (kind === 'weak' && !list0.some(q => me.qs[q.id] === undefined) ? 'wrong' : (app.first ? me.qs[app.first] === undefined ? 'new' : 'all' : '') || (kind !== 'again' ? 'new' : app.step?.k === 'wrong' ? 'wrong' : app.step?.k !== 'due' && Object.keys(me.redo || {}).length ? 'redo' : 'due'))), [topic, setTopic] = useState(app.topic || 'all'), [list, setList] = useState([]), [at, setAt] = useState(0), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [run, setRun] = useState({ n: 0, ok: 0, pts: 0 });
+  const { data, me, go, act, setMe, addPts } = app, k = v => !ids && `${kind}.${v}`, [here] = useState(() => recall(k('q'))), used = useRef(false), [pool, setPool] = useKept(k('pool'), () => app.want || (kind === 'weak' && !list0.some(q => me.qs[q.id] === undefined) ? 'wrong' : (app.first ? me.qs[app.first] === undefined ? 'new' : 'all' : '') || (kind !== 'again' ? 'new' : app.step?.k === 'wrong' ? 'wrong' : app.step?.k !== 'due' && Object.keys(me.redo || {}).length ? 'redo' : 'due'))), [topic, setTopic] = useKept(k('topic'), app.topic || 'all'), [list, setList] = useState([]), [at, setAt] = useState(0), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [run, setRun] = useKept(k('run'), { n: 0, ok: 0, pts: 0 });
   const inTopic = lead(list0.filter(scope(data, topic).has), app.first), of = k => inTopic.filter(q => k === 'all' || (k === 'redo' ? me.redo?.[q.id] !== undefined : k === 'due' ? me.due[q.id] !== undefined : k === 'new' ? me.qs[q.id] === undefined : me.qs[q.id] === 0));
-  useEffect(() => { if (ids) { setList(ids.map(id => list0.find(q => q.id === id)).filter(Boolean)); setAt(from); return; } const l = of(pool); setList(pool === 'wrong' ? [...l.filter(q => ready(me.fix?.[q.id])), ...l.filter(q => !ready(me.fix?.[q.id]))] : l); setAt(0); setRes(null); setChoice(-1); }, [pool, topic]);   // the list stays still while answering
+  useEffect(() => { if (ids) { setList(ids.map(id => list0.find(q => q.id === id)).filter(Boolean)); setAt(from); return; } const l = of(pool), out = pool === 'wrong' ? [...l.filter(q => ready(me.fix?.[q.id])), ...l.filter(q => !ready(me.fix?.[q.id]))] : l; let i = 0, shown = null;
+    // the first list after a refresh opens on the same question, with its answer if it had one
+    if (here && !used.current) { const p = inTopic.findIndex(q => q.id === here.id), after = () => out.findIndex(q => inTopic.indexOf(q) > p); if (here.res && p >= 0 && !out.some(q => q.id === here.id)) out.splice(after() < 0 ? out.length : after(), 0, inTopic[p]); i = out.findIndex(q => q.id === here.id); if (i < 0) i = Math.max(0, after()); else if (here.res) shown = here; }
+    used.current = true; setList(out); setAt(i); setRes(shown?.res || null); setChoice(shown ? shown.choice : -1); }, [pool, topic]);   // the list stays still while answering
   const q = list[at], { fresh, soon, worth } = q ? worthOf(me, q) : {};
+  useEffect(() => { if (q) keep(k('q'), { id: q.id, res, choice }); }, [q?.id, res]);
   const pick = i => { setChoice(i); act(async () => {
     const r = await rpc('answer_question', { p_q: q.id, p_choice: i }); setRes({ ...r, worth, soon, redo: me.redo?.[q.id] !== undefined }); addPts(r.pts); setRun(x => ({ n: x.n + 1, ok: x.ok + r.ok, pts: x.pts + r.pts }));
     setMe(m => answered(m, q, r)); app.missed(q.id, r); if (ids) onAt(at + 1); else if (pool === 'wrong' || pool === 'due') app.did(pool); else if (pool === 'redo') app.did('wrong'); else if (fresh) app.did(q.tf ? 'tf' : 'mcq');

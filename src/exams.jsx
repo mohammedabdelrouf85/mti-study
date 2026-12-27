@@ -5,6 +5,7 @@ import { fmt, body } from './format.js';
 import { Back, Question, Tables, tick } from './study.jsx';
 import { Flag } from './support.jsx';
 import { Asked } from './why.jsx';
+import { recall, keep } from './spot.js';
 
 const NAME = { full: 'امتحان شامل', top: 'امتحان الأوائل' };
 const clock = s => { const t = Math.max(0, Math.ceil(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -14,12 +15,16 @@ const Center = ({ children }) => <div className="card col" style={{ alignItems: 
 const q = i => ({ ...i.d, id: i.id, m: i.m, t: i.t });
 
 export function Exams({ app }) {
-  const { sub, name, go, act } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [x, setX] = useState(null), [ask, setAsk] = useState(null), [busy, setBusy] = useState(false);
+  const { sub, name, go, act } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [x, setX] = useState(null), [ask, setAsk] = useState(null), [busy, setBusy] = useState(false), [coming, setComing] = useState(() => !!recall('exam'));
+  // a refresh in the middle of a paper opens the same paper again
+  useEffect(() => { if (coming) rpc('exam_state', { p_try: recall('exam') }).then(setX).catch(() => {}).finally(() => setComing(false)); }, []);
+  useEffect(() => { if (x) keep('exam', x.id); }, [x]);
   const load = () => rpc('exam_list', { p_subject: sub }).then(r => { setL(r); setBad(''); }).catch(e => setBad(failText(e)));
   useEffect(() => { if (!x) load(); }, [x]);
   const start = e => act(async () => { const r = await rpc('start_exam', { p_exam: e.id }); setAsk(null); setX(r); scrollTo(0, 0); }, setBusy), review = id => act(async () => { setX(await rpc('exam_state', { p_try: id })); scrollTo(0, 0); }, setBusy);
-  const close = () => { setX(null); scrollTo(0, 0); };
+  const close = () => { keep('exam', null); setX(null); scrollTo(0, 0); };
   if (x) return x.done ? <Paper app={app} x={x} close={close} /> : x.kind === 'top' ? <Top app={app} x={x} setX={setX} /> : <Full app={app} x={x} setX={setX} />;
+  if (coming) return <Wait />;
   const full = l?.list.filter(e => e.kind === 'full') || [], top = l?.list.filter(e => e.kind === 'top') || [], here = l?.open?.subject === sub;
   const Tile = ({ e, lock }) => { const on = l.open?.exam === e.id; return <div className="card col" style={{ gap: 10, opacity: lock ? .72 : 1, borderColor: on ? 'var(--pri)' : undefined }}>
     <div className="row sp"><h3>{e.kind === 'full' ? 'امتحان' : 'الأوائل'} {e.n}</h3>{e.best !== null ? <strong className="en" style={{ fontSize: 24, lineHeight: 1.2, color: e.best >= l.need ? 'var(--ok)' : 'var(--ink)' }}>{e.best}%</strong> : lock ? <Icon n="lock" s={20} /> : <span className="chip">{e.tries ? 'اتحل' : 'جديد'}</span>}</div>
@@ -44,7 +49,8 @@ const Written = ({ w, i, data, exam }) => <div className="card col" style={{ gap
 const useClock = until => { const [now, setNow] = useState(Date.now()); useEffect(() => { const i = setInterval(() => setNow(v => tick(until, v)), 250); return () => clearInterval(i); }, []); return Math.max(0, (until - now) / 1000); };
 
 function Full({ app, x, setX }) {
-  const { data, act, setMe } = app, [until] = useState(() => Date.now() + x.left * 1000), left = useClock(until), [items, setItems] = useState(x.items), [at, setAt] = useState(() => Math.max(0, x.items.findIndex(i => i.choice === null))), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [unsaved, setUnsaved] = useState({});
+  const { data, act, setMe } = app, [until] = useState(() => Date.now() + x.left * 1000), left = useClock(until), [items, setItems] = useState(x.items), [at, setAt] = useState(() => { const w = recall('exam.at'); return w && w.id === x.id ? w.at : Math.max(0, x.items.findIndex(i => i.choice === null)); }), [sure, setSure] = useState(false), [busy, setBusy] = useState(false), [unsaved, setUnsaved] = useState({});
+  useEffect(() => keep('exam.at', { id: x.id, at }), [at]);
   const it = items[at], n = items.filter(i => i.choice !== null).length, waiting = useRef({}), sending = useRef(false), ended = useRef(false);
   // every pick is sent at once; one that fails is sent again until it is saved
   const flush = async () => {
@@ -72,7 +78,8 @@ function Full({ app, x, setX }) {
 }
 
 function Top({ app, x, setX }) {
-  const { data, act, setMe } = app, [it, setIt] = useState(null), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [sum, setSum] = useState(0), sent = useRef(false), left = useClock(it?.until || 0);
+  const { data, act, setMe } = app, [it, setIt] = useState(null), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [sum, setSum] = useState(() => { const w = recall('exam.sum'); return w && w.id === x.id ? w.sum : 0; }), sent = useRef(false), left = useClock(it?.until || 0);
+  useEffect(() => keep('exam.sum', { id: x.id, sum }), [sum]);
   const next = () => act(async () => {
     const r = await rpc('next_top', { p_try: x.id }); scrollTo(0, 0);
     if (r.end) { const z = await rpc('finish_exam', { p_try: x.id }); setMe(m => ({ ...m, total: z.total })); app.addPts(z.paid); setX(z); return; }
