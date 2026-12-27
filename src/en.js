@@ -2,6 +2,8 @@
 // New Arabic text in a page needs a line here. "npm run english" lists the ones that are missing; until then the page shows them in Arabic.
 export default {
   'الموقع كله': 'Whole site', 'كل تخصص': 'By major', 'هنا نقط مواد التخصص ده بس.': 'Only points from the subjects of this major count here.', 'هنا نقط المادة دي بس.': 'Only points from this subject count here.', 'نقط الوقت والأيام ورا بعض وأول 10 بتتحسب في ترتيب الموقع كله.': 'Points for time, daily streaks and the daily top 10 count in the whole site ranking.', 'قوائم أوائل لكل تخصص ولكل مادة': 'Rankings for each major and each subject',
+  // the updates log
+  'التحديثات': 'Updates', 'كل التحديثات': 'All updates', 'أول نزول للموقع': 'First published', 'آخر تحديث': 'Last update', 'الأحدث فوق. المواعيد بتوقيت القاهرة.': 'Newest first. Times are Cairo time.', 'لسه مانزلش': 'Not published yet', 'log.jsx|تحديث': 'updates', 'log.jsx|جديد': 'New', 'log.jsx|تحسين': 'Better', 'log.jsx|إصلاح': 'Fix', 'log.jsx|محتوى': 'Content',
   // dates and shared words
   'ar-EG-u-nu-latn': 'en-US', '، ': ', ', '، و': ' and ',
   'ثواني...': 'One moment...', 'جرّب تاني': 'Try again', 'مش دلوقتي': 'Not now', 'كمّل': 'Continue', 'ابدأ': 'Start', 'إلغاء': 'Cancel', 'اقفل': 'Close', 'ليك انت بس': 'Only you can see this', 'للأدمن بس': 'Admins only',
