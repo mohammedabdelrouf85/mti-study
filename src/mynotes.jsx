@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Icon, Wait, num, failText } from './ui.jsx';
 import { SUBJECTS } from './pages.jsx';
+import { Share } from './friends.jsx';
 
-// The student's own summaries and notes: of one subject, or of all of them on their profile (no subject). Only they can read them.
+// The student's own summaries and notes: of one subject, or of all of them on their profile (no subject). Only they can read them, and the friends they pick for a note.
 // What is being written is kept on the device until it is saved, so a refresh or a press elsewhere does not lose it.
 const MAX = 5000, link = { minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 };
 const day = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(t));
@@ -21,11 +22,11 @@ export function MyNotes({ app, subject }) {
   const saved = n => { setList(l => [n, ...(l || []).filter(x => x.id !== n.id)]); setEdit(null); };
   const gone = id => setList(l => l.filter(x => x.id !== id));
   return <section className="card col" style={{ gap: 12 }}>
-    <div className="row sp wrap"><h2>ملخصاتي ونوتاتي</h2><span className="chip"><Icon n="lock" s={15} />ليك انت بس</span></div>
+    <div className="row sp wrap"><h2>ملخصاتي ونوتاتي</h2><span className="chip"><Icon n="lock" s={15} />ليك انت، إلا لو شاركت</span></div>
     {!edit && <><p className="mut">{subject ? 'اكتب ملخص أو ملاحظة للمادة دي، وهتلاقيها هنا وفي بروفايلك.' : 'كل اللي كتبته في كل المواد.'}</p><button className="btn" onClick={() => write()} style={{ alignSelf: 'flex-start' }}><Icon n="pen" />اكتب نوتة جديدة</button></>}
     {edit && <Editor edit={edit} setEdit={setEdit} subs={subject ? null : subs} done={saved} />}
     {!list ? <Wait bad={bad} again={load} n={2} /> : !list.length ? <p className="mut">لسه ماكتبتش حاجة.</p> : <div>
-      {list.slice(0, more).map(n => <Note key={n.id} n={n} subject={subject} edit={() => write(n)} busy={!!edit} gone={gone} />)}
+      {list.slice(0, more).map(n => <Note key={n.id} n={n} subject={subject} edit={() => write(n)} busy={!!edit} gone={gone} put={n => setList(l => l.map(x => x.id === n.id ? n : x))} />)}
       {list.length > more && <button className="btn gh" onClick={() => setMore(more + 10)} style={{ marginTop: 12 }}>اعرض كمان</button>}</div>}
   </section>;
 }
@@ -44,13 +45,13 @@ function Editor({ edit, setEdit, subs, done }) {
   </form>;
 }
 
-function Note({ n, subject, edit, busy, gone }) {
-  const [ask, setAsk] = useState(false), [wait, setWait] = useState(false), [err, setErr] = useState('');
+function Note({ n, subject, edit, busy, gone, put }) {
+  const [share, setShare] = useState(false), [ask, setAsk] = useState(false), [wait, setWait] = useState(false), [err, setErr] = useState('');
   const remove = async () => { setWait(true); setErr(''); try { await rpc('note_delete', { p_id: n.id }); gone(n.id); } catch (x) { setErr(failText(x)); setWait(false); } };
-  return <details className="line mynote"><summary><span className="col" style={{ gap: 2, flex: 1 }}><strong dir="auto" className="one">{n.t || n.b.split('\n')[0]}</strong><span className="mut">{!subject && <><span className="en">{subjectName(n.s)}</span> · </>}{day(n.at)}</span></span><span className="chev"><Icon n="back" s={18} /></span></summary>
+  return <details className="line mynote"><summary><span className="col" style={{ gap: 2, flex: 1 }}><strong dir="auto" className="one">{n.t || n.b.split('\n')[0]}</strong><span className="mut">{!subject && <><span className="en">{subjectName(n.s)}</span> · </>}{day(n.at)}{n.w?.length > 0 && <> · {`مشتركة مع ${n.w.length}`}</>}</span></span><span className="chev"><Icon n="back" s={18} /></span></summary>
     <p dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', paddingBlock: 8 }}>{n.b}</p>
-    {ask ? <div className="row wrap" style={{ gap: 16 }}><span>تمسحها خالص؟</span><button disabled={wait} onClick={remove} style={{ ...link, color: 'var(--red)' }}>امسحها</button><button disabled={wait} onClick={() => setAsk(false)} style={link}>خليها</button></div>
-      : <div className="row" style={{ gap: 20 }}><button disabled={busy} onClick={edit} style={link}>عدّل</button><button onClick={() => setAsk(true)} style={link}>امسح</button></div>}
+    {share ? <Share n={n} close={() => setShare(false)} done={x => { put(x); setShare(false); }} /> : ask ? <div className="row wrap" style={{ gap: 16 }}><span>تمسحها خالص؟</span><button disabled={wait} onClick={remove} style={{ ...link, color: 'var(--red)' }}>امسحها</button><button disabled={wait} onClick={() => setAsk(false)} style={link}>خليها</button></div>
+      : <div className="row wrap" style={{ gap: '0 20px' }}><button disabled={busy} onClick={edit} style={link}>عدّل</button><button onClick={() => setShare(true)} style={link}>شارك مع أصحابك</button><button onClick={() => setAsk(true)} style={link}>امسح</button></div>}
     {err && <p className="err" role="alert">{err}</p>}
   </details>;
 }

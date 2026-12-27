@@ -6,6 +6,7 @@ import { SUBJECTS, FROM, Streak } from './pages.jsx';
 import { SignIn } from './reset.jsx';
 import { MyNotes } from './mynotes.jsx';
 import { StreakCard } from './streak.jsx';
+import { FriendButton } from './friends.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
 const date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
@@ -16,12 +17,12 @@ const Boxes = ({ list }) => <div className="card" style={{ display: 'grid', grid
 export function Profile({ app }) {
   const { go, who } = app, [v, setV] = useState(null), [bad, setBad] = useState(''), [again, setAgain] = useState(0);
   useEffect(() => { let on = true; setV(null); setBad(''); rpc('profile', { p_name: who || null }).then(x => on && setV(x)).catch(e => on && setBad(e.message === 'no_student' ? 'البروفايل ده مش موجود. ممكن يكون اسمه اتغير أو مسح حسابه.' : failText(e))); return () => { on = false; }; }, [who, again]);
-  const back = <button onClick={() => go('board')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />الترتيب</button>;
+  const pal = v?.friend === 'yes', back = <button onClick={() => go(pal ? 'friends' : 'board')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />{pal ? 'أصحابي' : 'الترتيب'}</button>;
   if (!v) return <>{back}<Wait bad={bad} again={() => setAgain(again + 1)} /></>;
   const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), u = v.me ? app.me.username : v.u, most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
   return <>{back}
     <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
-    {!v.me && <button className="btn" onClick={() => app.dare(v.u)} style={{ alignSelf: 'flex-start' }}><Icon n="duo" />اتحداه</button>}
+    {!v.me && <div className="row wrap" style={{ gap: 14 }}><button className="btn" onClick={() => app.dare(v.u)}><Icon n="duo" />اتحداه</button><FriendButton key={v.u} app={app} u={v.u} s={v.friend} /></div>}
     {v.me && <Pictures app={app} />}
     {v.me && <EditName app={app} />}
     {v.me && <SignIn app={app} />}

@@ -26,6 +26,7 @@ import { HardCard } from './hard.jsx';
 import { MineCard, RedoCard } from './mine.jsx';
 import { Notes } from './notes.jsx';
 import { MyNotes } from './mynotes.jsx';
+import { FriendNotes } from './friends.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
 import { useKept } from './spot.js';
@@ -70,10 +71,13 @@ export function Home({ app }) {
     <section className="col"><h2>التخصص</h2><div className="picks">{MAJORS.map(([k, n]) => <button key={k} className="pic" aria-pressed={major === k} onClick={() => setMajor(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{n}</strong><span className="mut">{k === 'mis' ? 'نظم المعلومات الإدارية' : 'المحاسبة'}</span></span></button>)}</div></section>
     <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s)}%</span></span><Meter p={progress(s)} /></> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
     {!(app.focus && me.duels > 0) && <button className="card row cover" onClick={() => app.dare()} style={{ gap: 16, width: '100%', ...(me.duels > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!me.duels ? 'اتحدى صاحبك' : me.duels === 1 ? 'عندك تحدي مستنيك' : me.duels === 2 ? 'عندك تحديين مستنيينك' : `عندك ${me.duels} تحديات مستنياك`}</strong><span className="mut">نفس الأسئلة، والأسرع يكسب.</span></span></button>}
+    <FriendsCard app={app} />
     <section className="col wide"><h2 style={{ fontSize: 28 }}>إزاي تستخدم الموقع</h2><Film /></section>
     <section className="card"><div className="row sp"><h2>أوائل النهارده</h2><button onClick={() => go('board')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>الترتيب كله</button></div>{!top ? <div style={{ paddingTop: 12 }}><Wait /></div> : top.rows.length ? top.rows.slice(0, 5).map(p => <Row key={p.r} p={p} see={app.see} />) : <p className="mut" style={{ padding: '12px 0' }}>لسه محدش جمع نقط النهارده. ابدأ انت.</p>}</section>
   </>;
 }
+// the way to the friends page, from the home page and the rankings. What waits for an answer stays out of it in focus mode
+const FriendsCard = ({ app }) => { const n = app.focus ? 0 : app.me.friend_asks || 0; return <button className="card row cover" onClick={() => app.go('friends')} style={{ gap: 16, width: '100%', ...(n > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="cup" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!n ? 'أصحابي' : n === 1 ? 'عندك طلب صداقة مستني ردك' : n === 2 ? 'عندك طلبين صداقة مستنيين ردك' : `عندك ${n} طلبات صداقة مستنية ردك`}</strong><span className="mut">ضيف أصحابك، وشوف ترتيبك بينهم وإزاي تبقى الأول.</span></span></button>; };
 export const Rules = () => <ul style={{ margin: 0, paddingInlineStart: 20, display: 'grid', gap: 6 }}>
   <li><strong>الوقت:</strong> 20 نقطة في الساعة وانت بتحل أو بتقلب كروت. لو وقفت مفيش نقط.</li>
   <li><strong>كل يوم:</strong> لو ذاكرت 10 دقايق كل يوم بتاخد 5 نقط تاني يوم، وبتزيد 5 كل يوم لحد 30.</li>
@@ -101,6 +105,7 @@ export function Subject({ app }) {
     <EasyCard app={app} />
     <MineCard app={app} />
     <MyNotes key={'n' + app.sub} app={app} subject={app.sub} />
+    <FriendNotes key={'f' + app.sub} app={app} subject={app.sub} />
     <Topics app={app} /></>;
 }
 
@@ -114,6 +119,7 @@ export function Board({ app }) {
   return <><div className="row sp wrap"><h1>لوحة الشرف</h1><span className="mut">الترتيب ده للموقع بس، مالوش علاقة بالجامعة. دوس على أي اسم تفتح بروفايله</span></div>
     <Seg v={by} set={v => { if (v !== by) { setB(null); setBy(v); } }} items={[['pts', 'بالنقط'], ['study', 'بوقت المذاكرة']]} />
     {study && <p className="mut">الترتيب هنا بوقت المذاكرة الفعلي مش بعدد الأسئلة. بيتحسب وانت بتحل أسئلة أو بتقلّب كروت، ووقت الخمول مايتحسبش، وبحد أقصى 10 ساعات في اليوم.</p>}
+    <FriendsCard app={app} />
     <div className="col" style={{ gap: 8 }}><Seg v={kind} set={setKind} items={[['site', 'الموقع كله'], ['major', 'كل تخصص'], ['sub', 'كل مادة']]} />
       {kind === 'major' && <Seg v={major} set={setMajor} items={MAJORS.map(([k, n]) => [k, <span className="en">{n}</span>])} />}
       {kind === 'sub' && <div role="group" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 8 }}>{subs.map(([en, , , , k]) => <button key={k} className={`btn en ${k === subject[4] ? '' : 'gh'}`} aria-pressed={k === subject[4]} onClick={() => setSub(k)} style={{ fontSize: 13, lineHeight: 1.35, padding: '6px 8px', justifyContent: 'center', textAlign: 'center', whiteSpace: 'normal' }}>{en}</button>)}</div>}
