@@ -148,7 +148,7 @@ export function Admin({ app }) {
   const message = u => { setTo(u); write.current = true; setTab('home'); };
   const save = () => app.act(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })); a.download = `backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, setBusy);
   return <><div className="row sp wrap"><h1>داشبورد الأدمن</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <Seg v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['log', 'التحديثات']]} />
+    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['log', 'التحديثات']]} />
     {tab === 'log' && <Suspense fallback={<Wait />}><UpdatesLog /></Suspense>}
     {tab === 'users' && <People v={v} view={view} setView={setView} message={message} judge={judge} busy={busy} />}
     {tab === 'online' && <Online app={app} v={v} message={message} judge={judge} busy={busy} />}
