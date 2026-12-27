@@ -1,0 +1,28 @@
+// One popup per visit, the most important first. A new popup is one more line in POPUPS, at the place its importance gives it,
+// and one more kind in the Modal of pages.jsx. It must never open by itself from anywhere else.
+// due: gets the student, answers with the kind of the modal to open, or nothing.
+import { rpc } from './api.js';
+import { toured } from './intro.jsx';
+
+const once = (key, value) => { try { if (localStorage.getItem(key) === value) return false; localStorage.setItem(key, value); return true; } catch { return false; } };
+const POPUPS = [
+  me => !toured(me.id) && 'intro',                                                             // the tour of the site
+  async () => { const s = await rpc('exam_ask'); return s && `after:${s}`; },                  // how did the exam go
+  async me => !await rpc('my_code') && once(`code:${me.id}`, new Date().toDateString()) && 'code',   // a password account without a recovery code: once a day
+];
+
+// A visit is one tab, until it is left for half an hour. A refresh is the same visit.
+const K = id => `popup:${id}`, GAP = 30 * 60e3;
+const shown = id => { try { const t = +sessionStorage.getItem(K(id)); return !!t && Date.now() - t < GAP; } catch { return false; } };
+export const stillHere = id => { if (shown(id)) mark(id); };
+const mark = id => { try { sessionStorage.setItem(K(id), Date.now()); } catch { /* private window */ } };
+
+// the popup to open now, or ''. free() says whether the page can still take one when the answer arrives
+export async function popup(me, free) {
+  for (const due of POPUPS) {
+    if (shown(me.id) || !free()) return '';
+    let kind; try { kind = await due(me); } catch { continue; /* the net, or a database that does not have it yet */ }
+    if (kind && !shown(me.id) && free()) { mark(me.id); return kind; }
+  }
+  return '';
+}
