@@ -9,7 +9,7 @@ const digits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)
 const Name = ({ v, put }) => <label className="col" style={{ gap: 6 }}><span>اسم المستخدم</span><input type="text" className="en" name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="menna_ali" value={v} onChange={put} /><span className="mut">اسمك الحقيقي بالإنجليزي. بيتراجع قبل ما يظهر لزمايلك.</span></label>;
 const Phone = ({ v, put }) => <label className="col" style={{ gap: 6 }}><span>رقم الواتساب</span><input type="tel" className="en" name="tel" autoComplete="tel" placeholder="01012345678" value={v} onChange={put} /><span className="mut">مش بيظهر لحد من الطلاب. الأدمن بس بيشوفه.</span></label>;
 
-const Who = ({ v, set }) => <div className="col" style={{ gap: 6 }}><span>ولد ولا بنت؟</span><Gender v={v} set={set} /><span className="mut">زمايلك مش بيشوفوه.</span></div>;
+const Who = ({ v, set }) => <div className="col" style={{ gap: 6 }}><span>ولد ولا بنت؟</span><Gender v={v} set={set} /><span className="mut">على أساسه بتتحدد صورة حسابك، وزمايلك بيشوفوها. تقدر تغيّرها من بروفايلك.</span></div>;
 
 // after the first Google sign-in
 export function Finish({ done, out }) {
