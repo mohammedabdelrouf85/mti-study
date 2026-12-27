@@ -123,7 +123,7 @@ function App() {
   useEffect(() => { if (!id) return; return idle(() => { const s = SUBJECTS.find(s => examAt(s[1]) > Date.now() && me?.subs[s[4]]); if (s) warm(s[4], me.subs[s[4]].version); later.all(me?.admin); }); }, [id]);
   const cls = `app ${theme === 'light' ? 'light' : ''}`, skin = look === 'def' ? cls : `${cls} look ${look}`;
 
-  if (user === undefined) return <div className={skin} />;
+  if (user === undefined) return <div className={skin} style={{ display: 'grid', placeItems: 'center' }}><p className="mut" aria-live="polite">بنجهز الموقع...</p></div>;
   if (!user) return <div className={skin}><Auth /></div>;
   if (need) return <div className={skin}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={load} /></div>;
   if (!me) return <div className={skin} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;

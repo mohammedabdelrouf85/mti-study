@@ -12,6 +12,10 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
+      # a page that a phone kept from before this update still finds its files, for 5 days. Their names have a hash, so they never mix
+      - uses: actions/cache@v4
+        with: { path: kept, key: 'kept-${{ github.run_id }}-${{ github.run_attempt }}', restore-keys: kept- }
+      - run: mkdir -p kept && cp dist/assets/*.js dist/assets/*.css kept/ && find kept -type f -mtime +5 -delete && cp kept/* dist/assets/
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   # a separate job, so a failed deploy can be run again without a second artifact
