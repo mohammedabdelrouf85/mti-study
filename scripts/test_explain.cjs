@@ -15,5 +15,11 @@ const { Client } = require('pg'), assert = require('assert');
   await a.query('insert into app.quiz_items (quiz_id, pos, q_id, card_id) values ($1, 1, $2, $3)', [z, q.id, card]); await no('waiting in a card quiz', as(u, 'explain', [q.id]), /not_answered/); assert((await as(u, 'explain', [q2.id])).page); await a.query('delete from app.quizzes where id = $1', [z]);
   const ex = (await a.query("select id from app.exams where subject = 'db1' and kind = 'full' order by n limit 1")).rows[0]?.id;
   if (ex) { await as(u, 'start_exam', [ex]); await no('during an exam', as(u, 'explain', [q.id]), /exam_open/); await a.query('delete from app.exam_tries where user_id = $1', [u]); }
+  // the press is kept once a question, the reason is the student's own, and only the admin reads the counts
+  const [p] = (await a.query("insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id", ['ex_sara@users.invalid', { username: 'ex_sara', phone: '01012345678' }])).rows, [b] = (await a.query("insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id", ['ex_boss@users.invalid', { username: 'ex_boss', phone: '01012345678' }])).rows;
+  await a.query("delete from app.confused"); await a.query("update app.profiles set role = 'admin' where id = $1", [b.id]);
+  await as(p.id, 'explain', [q.id]); await as(p.id, 'explain', [q.id]); await as(b.id, 'explain', [q.id]); await as(p.id, 'explain_why', [q.id, 'english']);
+  await no('a made-up reason', as(p.id, 'explain_why', [q.id, 'x']), /check/); await no('student reads the counts', as(p.id, 'admin_confused', [null, false]), /not_admin/); await no('visitor gives a reason', as(null, 'explain_why', [q.id, 'english'], 'anon'), /permission denied/);
+  const row = (await as(b.id, 'admin_confused', ['db1', false])).list.find(x => x.id === q.id); assert(row.n === 1 && row.why.english === 1 && row.q, JSON.stringify(row)); assert((await as(b.id, 'admin_confused', [null, true])).list.find(x => x.id === q.id).n === 2); console.log('one student, one reason, admins left out unless ticked');
   await a.query("delete from auth.users where email like 'ex_%'"); await a.end(); console.log('ALL OK');
 })().catch(e => { console.error(e); process.exit(1); });
