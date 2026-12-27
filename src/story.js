@@ -6,11 +6,11 @@ import '@fontsource/rakkas/arabic-400.css'; import '@fontsource/rakkas/latin-400
 import { ART } from './story-art.js';
 import { EN } from './lang.js';
 
-const AL = '"Alexandria Variable"', RQ = '"Aref Ruqaa"', CV = 'Caveat', PP = '"Playpen Sans Arabic"', MS = '"El Messiri"', RK = 'Rakkas';
+export const AL = '"Alexandria Variable"', RQ = '"Aref Ruqaa"', CV = 'Caveat', PP = '"Playpen Sans Arabic"', MS = '"El Messiri"', RK = 'Rakkas';
 export const SITE = 'mohammedabdelrouf85.github.io/mti-study';
-const num = n => n.toLocaleString('en'), few = n => n > 2 && n < 11;
+export const num = n => n.toLocaleString('en'), few = n => n > 2 && n < 11;
 const of = (n, two, some, many, end) => n === 2 ? ['', two, end] : ['', num(n), ` ${few(n) ? some : many}${end}`];   // before, the coloured part, after
-const hours = n => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${num(n)} ${few(n) ? 'ساعات' : 'ساعة'}`, minutes = n => `${n} ${few(n) ? 'دقايق' : 'دقيقة'}`;
+export const hours = n => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${num(n)} ${few(n) ? 'ساعات' : 'ساعة'}`, minutes = n => `${n} ${few(n) ? 'دقايق' : 'دقيقة'}`;
 
 // What the card says, from the numbers that the site already shows to the student. Null when there is nothing to show yet.
 export function facts(me, { name, rank }) {
@@ -23,7 +23,7 @@ export function facts(me, { name, rank }) {
 }
 
 // the canvas helpers: x, top and sizes are those of the 540 by 960 design
-function pen(c) {
+export function pen(c) {
   const css = (size, font, w) => `${w} ${size}px ${font}, "Alexandria Variable", sans-serif`;
   const put = (txt, x, top, size, font, color, { w = 400, lh = 1.3, align = 'center', max = 460, ltr = false } = {}) => {
     c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; c.direction = ltr || EN ? 'ltr' : 'rtl'; c.font = css(size, font, w);
@@ -84,12 +84,13 @@ export const CARDS = {
 
 const RULES = /<path d="M18[67] (588|8V104M)[^>]*>/;   // the lines between three numbers
 const FACES = { board: [[700, RQ], [700, CV]], ward: [[600, PP], [800, PP]], moon: [[700, MS]], bow: [[600, PP], [800, PP]], news: [[400, RK]] };
-const picture = svg => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data:image/svg+xml,' + encodeURIComponent(svg); });
+export const picture = svg => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data:image/svg+xml,' + encodeURIComponent(svg); });
 export async function drawCard(key, d) {
   const k = CARDS[key], tag = key === 'news' ? '<rect x="419" y="236" width="65" height="31" fill="#c8362b"/>' : '';
   let art = ART[key].replace('@', () => k.art ? k.art(d) : ''); if (d.list.length < 3) art = art.replace(RULES, '');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 540 960">${art}${tag}</svg>`;
   const [img] = await Promise.all([picture(svg), ...[...FACES[key], [400, AL], [700, AL]].map(([w, f]) => document.fonts.load(`${w} 40px ${f}`, 'ساعة Aa 14'))]);
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const c = cv.getContext('2d'); c.drawImage(img, 0, 0, 1080, 1920); c.scale(2, 2); k.draw(d, pen(c), c);
-  const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .94)); cv.width = cv.height = 0; if (!blob) throw new Error('picture'); return new File([blob], 'mti-study.jpg', { type: 'image/jpeg' });
+  return photo(cv);
 }
+export async function photo(cv) { const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .94)); cv.width = cv.height = 0; if (!blob) throw new Error('picture'); return new File([blob], 'mti-study.jpg', { type: 'image/jpeg' }); }
