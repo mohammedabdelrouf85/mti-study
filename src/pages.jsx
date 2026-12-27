@@ -1,5 +1,6 @@
 import { Scene, pic, I3 } from './fx.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { later } from './load.jsx';
 import { rpc, removeAccount } from './api.js';
 import { Plan } from './plan.jsx';
 import { Ready } from './ready.jsx';
@@ -7,13 +8,15 @@ import { Send } from './notify.jsx';
 import { Topics, slides } from './topic.jsx';
 import { Art, Looks } from './looks.jsx';
 import { Intro } from './intro.jsx';
+import { AfterExam, AfterAnswers } from './after.jsx';
 import { Film } from './film.jsx';
 import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
 import { SearchBar } from './search.jsx';
 import { Inbox, Ratings } from './support.jsx';
 import { EasyCard } from './easy.jsx';
-import { MineCard } from './mine.jsx';
+import { HardCard } from './hard.jsx';
+import { MineCard, RedoCard, RedoHome } from './mine.jsx';
 import { Notes } from './notes.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
@@ -54,6 +57,7 @@ export function Home({ app }) {
   return <>
     <section className="board hiboard"><div className="col" style={{ gap: 12 }}><h1>كل مواد الفاينل<br />في مكان واحد</h1><p style={{ fontSize: 17 }}>لطلبة الجامعة الحديثة للتكنولوجيا والمعلومات، MTI.</p>
       <div className="nums">{[[Object.keys(me.subs).length, 'مواد'], [mine('cards'), 'فلاش كارد'], [mine('qs'), 'سؤال بإجابته']].map(([v, t]) => <span key={t}><b>{num(v)}</b>{t}</span>)}</div></div><Scene /></section>
+    <RedoHome app={app} />
     <section className="col"><h2>التخصص</h2><div className="picks">{MAJORS.map(([k, n]) => <button key={k} className="pic" aria-pressed={major === k} onClick={() => setMajor(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{n}</strong><span className="mut">{k === 'mis' ? 'نظم المعلومات الإدارية' : 'المحاسبة'}</span></span></button>)}</div></section>
     <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s)}%</span></span><Meter p={progress(s)} /></> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
     <button className="card row cover" onClick={() => app.dare()} style={{ gap: 16, width: '100%', ...(me.duels > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!me.duels ? 'اتحدى صاحبك' : me.duels === 1 ? 'عندك تحدي مستنيك' : me.duels === 2 ? 'عندك تحديين مستنيينك' : `عندك ${me.duels} تحديات مستنياك`}</strong><span className="mut">نفس الأسئلة، والأسرع يكسب.</span></span></button>
@@ -78,11 +82,13 @@ export function Subject({ app }) {
   const tile = ([ic, n, c, d, p, f, to]) => <button key={n} className={`card col ${to ? 'cover' : ''}`} disabled={!to} onClick={() => to === 'duels' ? app.dare() : go(to)} style={{ gap: 10 }}><span className="row sp" style={{ width: '100%', color: 'var(--pri)' }}><Icon n={ic} s={30} />{to ? c !== null && <strong style={{ fontSize: 26, lineHeight: 1.2, color: 'var(--ink)' }}>{c === '10' ? '20 ث' : String(c)[0] === 'x' ? c.slice(1) : num(c)}</strong> : <span className="chip" style={{ color: 'var(--ink)' }}>قريب</span>}</span><strong style={{ fontSize: 18, fontWeight: 600 }}>{n}</strong><span className="mut" style={{ flex: 1 }}>{d}</span>{to && <>{p !== null && <Meter p={p} />}<span className="mut">{f}</span></>}</button>;
   return <><div className="col" style={{ gap: 8 }}><button onClick={() => go('home')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل المواد</button><div className="row sp wrap"><h1 className="en">{app.name}</h1>{exam && <span className="chip" style={{ fontSize: 14 }}><Icon n="clock" s={16} />الامتحان {when(exam)}</span>}</div><p>وقت مذاكرتك هنا: <strong>{dur(s.secs)}</strong>، منهم النهارده <strong>{dur(s.secs_today)}</strong>. <span className="mut">بيتحسب وانت بتستخدم المادة بس، ويقف لو سبتها دقيقة.</span></p>{s.due > 0 && <p>رجعلك <strong>{num(s.due)}</strong> سؤال النهارده. <button onClick={() => { go('again', 'due'); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>حلهم</button></p>}</div>
     {exam && <NightCard app={app} exam={app.exam} />}
+    <RedoCard app={app} />
     <Ready key={app.sub} app={app} />
     <Plan key={app.plan ? 'on' : 'off'} app={app} days={exam ? Math.max(1, Math.floor((at(exam) - Date.now()) / 864e5)) : 0} />
     <SearchBar app={app} />
     <h2>أو ادخل على حاجة معينة</h2>
     <div className="kinds">{kinds.map(tile)}</div>
+    <HardCard key={app.sub} app={app} />
     <EasyCard app={app} />
     <MineCard app={app} />
     <Topics app={app} /></>;
@@ -132,6 +138,8 @@ export function Account({ app }) {
 }
 
 const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
+// in its own file: only the admin ever needs it
+const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1);
 export function Admin({ app }) {
   const [v, setV] = useState(null), [busy, setBusy] = useState(false), again = useRef(() => {}), [to, setTo] = useState(''), area = useRef(null), [tab, setTab] = useKept('admin.tab', 'home'), [view, setView] = useKept('admin.view', 'recent'), write = useRef(false);
   useEffect(() => { if (app.want === 'inbox') setTab('home'); }, [app.want]);
@@ -146,11 +154,13 @@ export function Admin({ app }) {
   const message = u => { setTo(u); write.current = true; setTab('home'); };
   const save = () => app.act(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })); a.download = `backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, setBusy);
   return <><div className="row sp wrap"><h1>داشبورد الأدمن</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <Seg v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`]]} />
+    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['log', 'التحديثات']]} />
+    {tab === 'log' && <Suspense fallback={<Wait />}><UpdatesLog /></Suspense>}
     {tab === 'users' && <People v={v} view={view} setView={setView} message={message} judge={judge} busy={busy} />}
     {tab === 'online' && <Online app={app} v={v} message={message} judge={judge} busy={busy} />}
     {tab === 'home' && <><div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => { const to = OPENS[i], Box = to ? 'button' : 'div'; return <Box key={a} {...(to && { onClick: () => { setTab(to[0]); if (to[1]) setView(to[1]); scrollTo(0, 0); }, style: { textAlign: 'start', display: 'flex', flexDirection: 'column' } })}><div className="mut" style={to && { textDecoration: 'underline', textUnderlineOffset: 5 }}>{a}</div><strong style={{ display: 'block', fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></Box>; })}</div>
     <Notes />
+    <AfterAnswers />
     <Inbox app={app} />
     {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
     {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
@@ -160,9 +170,10 @@ export function Admin({ app }) {
 }
 
 export function Modal({ app, kind }) {
-  const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(kind === 'intro' && app.noCode ? 'code' : ''); };
-  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && close();   /* the tour has its own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(''); };
+  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && !kind.startsWith('after:') && close();   /* the tour and the exam question have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   if (kind === 'intro') return <Intro app={app} close={close} />;
+  if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,10,.72)', display: 'flex', padding: 16, overflowY: 'auto', zIndex: 9 }} className="scrim" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" className="card col" style={{ margin: 'auto', maxWidth: 540, width: '100%', padding: '28px 26px', gap: 16 }}>
     {kind === 'look' ? <Looks app={app} close={close} />
       : kind === 'code' ? <Code app={app} close={close} hold={x => { held.current = x; }} />

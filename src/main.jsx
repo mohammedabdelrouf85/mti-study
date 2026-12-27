@@ -7,7 +7,7 @@ import { Icon, Gender, Count, Wait, num, failText } from './ui.jsx';
 import { later, Safe, Lost, idle } from './load.jsx';
 import { reveal, watch } from './motion.js';
 import Auth, { Finish, Rename } from './auth.jsx';
-import { Flash, Quiz, Mcq, TrueFalse, Again, Weak, Game } from './study.jsx';
+import { Flash, Quiz, Mcq, TrueFalse, Again, Weak, Hard, Game } from './study.jsx';
 import { Essays, TableEssays } from './essay.jsx';
 import { Lessons } from './lessons.jsx';
 import { Bell } from './notify.jsx';
@@ -20,8 +20,8 @@ import { Support, Reports, ReportBox } from './support.jsx';
 import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
 import { Night, NightBar, useNight, running } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
-import { toured } from './intro.jsx';
 import { spot, place, leave, forget, keepScroll } from './spot.js';
+import { popup, stillHere } from './popups.js';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Account, Admin, Modal } from './pages.jsx';
 
 // pages that are not needed to start: each one is its own small file, brought when the site is calm or when it is opened
@@ -29,7 +29,7 @@ const Exams = later(() => import('./exams.jsx'), 'Exams'), Stats = later(() => i
 import { Mine } from './mine.jsx';
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
 const PIC3 = { home: 'home', board: 'cup', progress: 'chart', stats: 'list', admin: 'shield' };
-const STUDY = ['subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duel', 'easy', 'mine'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', weak: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', tables: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, part: Part, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, weak: Weak, game: Game, exams: Exams, essay: Essays, tables: TableEssays, lessons: Lessons, night: Night, duels: Duels, duel: Duel, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress, story: Story, easy: Easy, mine: Mine };
+const STUDY = ['subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duel', 'easy', 'mine', 'hard'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', weak: 'mcq', hard: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', tables: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, part: Part, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, weak: Weak, hard: Hard, game: Game, exams: Exams, essay: Essays, tables: TableEssays, lessons: Lessons, night: Night, duels: Duels, duel: Duel, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress, story: Story, easy: Easy, mine: Mine };
 const BY = ['part', 'lessons', 'flash', 'mcq', 'tf'];   // pages that can be opened again on something else
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
 
@@ -46,7 +46,7 @@ function App() {
   // the place this tab was at before a refresh, if it is the same student
   const [was] = useState(() => { const s = spot(); if (s.id && s.id === savedUser() && PAGES[s.page]) return s; forget(); return {}; }), inSub = STUDY.includes(was.page) && !!was.sub;
   const [user, setUser] = useState(() => savedUser() || undefined), [me, setMe] = useState(lastHome), [data, setData] = useState(null), [sub, setSub] = useState(inSub ? was.sub : ''), [need, setNeed] = useState(false), [page, setPage] = useState(was.page || 'home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(0), [noCode, setNoCode] = useState(false);
-  const want = useRef(was.y && ['inbox', 'mine'].includes(was.want) ? '' : was.want || ''), topic = useRef(was.about || ''), first = useRef(was.first || ''), [live, setLive] = useState(false), [back, setBack] = useState(!!was.page), [find, setFind] = useState(false), fresh = useRef(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
+  const want = useRef(was.y && ['inbox', 'mine'].includes(was.want) ? '' : was.want || ''), topic = useRef(was.about || ''), first = useRef(was.first || ''), [live, setLive] = useState(false), [back, setBack] = useState(!!was.page), [find, setFind] = useState(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
   const [look, setLook] = useLook(user, !!me && me.name !== 'no', theme);
   useEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); write('theme', theme); }, [theme]);
   useEffect(() => { const { data: { subscription } } = sb.auth.onAuthStateChange((e, s) => setUser(s?.user?.id || (e === 'INITIAL_SESSION' && savedUser()) || null));   /* the first answer is empty when the net is down, and that is not a sign-out */ return () => subscription.unsubscribe(); }, []);
@@ -55,14 +55,13 @@ function App() {
   const load = useCallback(async () => {
     try {
       await savePicked(); const m = await rpc('home_state'), k = subRef.current; setLost(0); setNeed(false); keepHome(m); setMe(k && m.subs[k] ? { ...m, ...await subjectState(k) } : m); setLive(true);
-      if (fresh.current || (pageRef.current === 'home' && !toured(m.id) && !read('join', ''))) { fresh.current = false; setModal('intro'); }   // new students, and once for everyone else after the tour changed
     } catch (e) { if (e.message === 'no_profile' && (await sb.auth.getUser()).data?.user?.app_metadata?.providers?.includes('google')) setNeed(true); else if (e.message === 'no_profile' || e.status === 'PGRST301' || e.status === 'PGRST303') await sb.auth.signOut({ scope: 'local' }); else setLost(n => n + 1); }
   }, []);
   // no answer from the server: the page keeps trying by itself, and at once when the net is back
   useEffect(() => { if (!user || !lost) return; const t = setTimeout(load, Math.min(30000, 1500 * 2 ** lost)); addEventListener('online', load); return () => { clearTimeout(t); removeEventListener('online', load); }; }, [lost, user, load]);
   const asked = useRef(0);   // the last subject that was asked for: a late answer for another one is dropped
   const open = async (k, to = 'subject', about = '', one = '') => {
-    if (!me.subs[k]?.version) return; leave(); want.current = ''; topic.current = about; first.current = one; setTurn(x => x + 1); scrollTo(0, 0); await bring(k, to);
+    if (!me.subs[k]?.version) return; leave(); want.current = to === 'again' ? 'redo' : ''; topic.current = about; first.current = one; setTurn(x => x + 1); scrollTo(0, 0); await bring(k, to);
   };
   const bring = async (k, to) => {
     const v = me.subs[k].version, mine = ++asked.current, n = writes.n;
@@ -86,13 +85,17 @@ function App() {
   useEffect(() => {
     if (!id) return; touch(true); last.current = Date.now();
     const hit = () => { const idle = Date.now() - last.current > 120000; last.current = Date.now(); if (idle) touch(false); };
-    const i = setInterval(() => { if (!document.hidden && Date.now() - last.current < 120000 || spent.current.n) touch(false); }, 60000), s = setInterval(lap, 1000), hide = () => { if (document.hidden && spent.current.n) touch(false); };
+    const i = setInterval(() => { if (!document.hidden) stillHere(id); if (!document.hidden && Date.now() - last.current < 120000 || spent.current.n) touch(false); }, 60000), s = setInterval(lap, 1000), hide = () => { if (document.hidden) stillHere(id); if (document.hidden && spent.current.n) touch(false); };
     document.addEventListener('visibilitychange', hide);
     const ev = ['pointerdown', 'pointermove', 'keydown', 'scroll']; ev.forEach(e => addEventListener(e, hit, { passive: true })); return () => { clearInterval(i); clearInterval(s); document.removeEventListener('visibilitychange', hide); ev.forEach(e => removeEventListener(e, hit)); };
   }, [id, touch, lap]);
 
-  // a student with a password and no recovery code is asked to make one: once a day by itself, and always from the line on the home page
-  useEffect(() => { setNoCode(false); if (id) rpc('my_code').then(ok => { if (ok) return; setNoCode(true); const k = `code:${id}`, d = new Date().toDateString(); if (read(k, '') !== d) { write(k, d); setModal(m => m || (pageRef.current === 'home' ? 'code' : '')); } }).catch(() => {}); }, [id]);
+  // a student with a password and no recovery code is asked to make one: from the line on the home page, and by a popup (popups.js)
+  useEffect(() => { setNoCode(false); if (id) rpc('my_code').then(ok => ok || setNoCode(true)).catch(() => {}); }, [id]);
+
+  // one popup per visit, on the home page, and never over a challenge link
+  const modalRef = useRef(modal); modalRef.current = modal;
+  useEffect(() => { if (id && page === 'home' && me.name !== 'no') popup(me, () => pageRef.current === 'home' && !modalRef.current && !read('join', '')).then(k => k && setModal(m => m || k)); }, [id, page]);
 
   // mistake reports: told remembers what was sent since the page opened, for the written questions of an exam
   const [rep, setRep] = useState(null), [told, setTold] = useState([]), sent = k => told.includes(k) || !!me?.support?.refs.includes(k), reports = { sent, open: x => setRep({ ...x, again: sent(`${x.k}:${x.id}`), done: () => setTold(l => [...l, `${x.k}:${x.id}`]) }) };
@@ -129,14 +132,14 @@ function App() {
   const cls = `app ${theme === 'light' ? 'light' : ''}`, skin = look === 'def' ? cls : `${cls} look ${look}`;
 
   if (user === undefined) return <div className={skin} />;
-  if (!user) return <div className={skin}><Auth onNew={x => { fresh.current = x; }} /></div>;
-  if (need) return <div className={skin}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={() => { fresh.current = true; load(); }} /></div>;
+  if (!user) return <div className={skin}><Auth /></div>;
+  if (need) return <div className={skin}><Finish out={() => sb.auth.signOut({ scope: 'local' })} done={load} /></div>;
   if (!me) return <div className={skin} style={{ display: 'grid', placeItems: 'center' }}><div className="col" style={{ alignItems: 'center' }}><div className="en" style={{ fontSize: 40, fontWeight: 700 }}>MTI-Study</div>{lost ? <><p>مش قادر أوصل للسيرفر. اتأكد من النت.</p><button className="btn" onClick={load}>جرّب تاني</button><button onClick={out} style={{ minHeight: 44 }}>تسجيل الخروج</button></> : <p className="mut" aria-live="polite">بنجهز الموقع...</p>}</div></div>;
 
   if (me.name === 'no') return <div className={skin}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
   const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook: l => reveal(() => flushSync(() => setLook(l))), theme, setTheme: t => reveal(() => flushSync(() => setTheme(t))), noCode, setNoCode, plan, setPlan, runPlan, advance, did, night, setNight, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duels', 'duel', 'easy', 'mine']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duels', 'duel', 'easy', 'mine', 'hard']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
   return <Reports.Provider value={reports}><Look.Provider value={look}><div className={skin}><div className="cq">
     <header className="top"><div className="barin">
       <button onClick={() => go('home')} className="en logo">MTI-Study</button>
