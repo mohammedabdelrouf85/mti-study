@@ -37,6 +37,9 @@ const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { re
 // a challenge link: the code is kept until the student is signed in
 try { const u = new URL(location), c = u.searchParams.get('join'); if (c) { u.searchParams.delete('join'); history.replaceState(null, '', u); write('join', c.slice(0, 8)); } } catch { /* a file on the device */ }
 
+// an invite link: kept until the student is signed in, also through the sign-in with Google
+try { const u = new URL(location), r = u.searchParams.get('ref'); if (r) { u.searchParams.delete('ref'); history.replaceState(null, '', u); write('ref', r.slice(0, 8)); } } catch { /* a file on the device */ }
+
 // for the accounts made before the question was in the sign-up. "Not now" is kept on this device
 function AskGender({ app }) {
   const k = `gender-later:${app.me.id}`, [off, setOff] = useState(read(k, '')), [busy, setBusy] = useState(false); if (off) return null;
@@ -98,6 +101,8 @@ function App() {
   useEffect(() => { if (id && page === 'home' && me.name !== 'no' && !focus) popup(me, () => pageRef.current === 'home' && !modalRef.current && !focusRef.current && !read('join', '')).then(k => k && setModal(m => m || k)); }, [id, page, focus]);
 
   // mistake reports: told remembers what was sent since the page opened, for the written questions of an exam
+  useEffect(() => { const r = id && read('ref', ''); if (r) rpc('claim_invite', { p_code: r }).then(() => write('ref', '')).catch(() => { /* asked again at the next opening */ }); }, [id]);
+
   const [rep, setRep] = useState(null), [told, setTold] = useState([]), sent = k => told.includes(k) || !!me?.support?.refs.includes(k), reports = { sent, open: x => setRep({ ...x, again: sent(`${x.k}:${x.id}`), done: () => setTold(l => [...l, `${x.k}:${x.id}`]) }) };
   const [who, setWho] = useState(''), see = u => { setWho(u); go('profile'); };   // whose profile is open. Empty is mine
   // challenges between two students. foe: the name to start with. fight opens one

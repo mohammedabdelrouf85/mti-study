@@ -11,6 +11,7 @@ import { Art, Looks } from './looks.jsx';
 import { Intro } from './intro.jsx';
 import { AfterExam, AfterAnswers } from './after.jsx';
 import { ResultAsk, ResultsAdmin } from './goal.jsx';
+import { InviteCard, SourceAsk, Invites } from './invite.jsx';
 import { Film } from './film.jsx';
 import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
@@ -133,6 +134,7 @@ export function Account({ app }) {
     <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{box.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 34, lineHeight: 1.3 }}>{b}</strong><div className="mut">{c}</div></div>)}</div>
     <section className="card"><div className="row sp wrap"><h2>وقت المذاكرة</h2><span className="mut">النهارده {dur(day)}، وامبارح {dur(me.secs_yesterday)}</span></div>{studied.map(([en, , , , k]) => <div key={k} className="row line sp wrap"><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><span>{dur(me.subs[k].secs)}{me.subs[k].secs_today > 0 && <span className="mut">، منهم {dur(me.subs[k].secs_today)} النهارده</span>}</span></div>)}<p className="mut">بيتعد وانت بتذاكر فعلًا، ويقف لو سبت الموقع دقيقة من غير ما تلمسه.</p></section>
     <section className="card"><h2>نقطك جت منين</h2><p style={{ paddingBottom: 6 }}><Streak s={me.streak} /></p>{Object.entries(FROM).filter(([k]) => me.from[k]).sort((x, y) => me.from[y[0]] - me.from[x[0]]).map(([k, n]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{n}</span><strong className="en">{num(me.from[k])}</strong></div>)}{!me.total && <p className="mut">لسه مفيش نقط. ابدأ بأي مادة.</p>}</section>
+    <InviteCard />
     <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>الدعم والتقييم</h3><p className="mut">ابعت للأدمن مشكلة أو اقتراح، وشوف الرد على بلاغاتك، وقيّم الموقع.</p></div><button className="btn gh" onClick={() => app.go('support')}><Icon n="mail" />افتح الدعم</button></section>
     <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>شكل الموقع</h3><p className="mut">اختار الثيم اللي يعجبك، دارك أو لايت.</p></div><button className="btn gh" onClick={() => setModal('look')}><Icon n="brush" />غيّر الثيم</button></section>
     <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>لغة الموقع</h3><p className="mut">نفس حسابك ونقطك في النسختين، وتقدر ترجع في أي وقت.</p></div><Seg v={EN ? 'en' : 'ar'} set={l => l !== (EN ? 'en' : 'ar') && setLang(l)} items={[['ar', '\u0639\u0631\u0628\u064a'], ['en', 'English']]} /></section>
@@ -156,8 +158,9 @@ export function Admin({ app }) {
   const message = u => { setTo(u); write.current = true; setTab('home'); };
   const save = () => app.act(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })); a.download = `backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, setBusy);
   return <><div className="row sp wrap"><h1>داشبورد الأدمن</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['log', 'التحديثات']]} />
+    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['invite', 'الدعوات'], ['log', 'التحديثات']]} />
     {tab === 'log' && <Suspense fallback={<Wait />}><UpdatesLog /></Suspense>}
+    {tab === 'invite' && <Invites />}
     {tab === 'users' && <People v={v} view={view} setView={setView} message={message} judge={judge} busy={busy} />}
     {tab === 'online' && <Online app={app} v={v} message={message} judge={judge} busy={busy} />}
     {tab === 'home' && <><div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => { const to = OPENS[i], Box = to ? 'button' : 'div'; return <Box key={a} {...(to && { onClick: () => { setTab(to[0]); if (to[1]) setView(to[1]); scrollTo(0, 0); }, style: { textAlign: 'start', display: 'flex', flexDirection: 'column' } })}><div className="mut" style={to && { textDecoration: 'underline', textUnderlineOffset: 5 }}>{a}</div><strong style={{ display: 'block', fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></Box>; })}</div>
@@ -174,8 +177,9 @@ export function Admin({ app }) {
 
 export function Modal({ app, kind }) {
   const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(''); };
-  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && !/^(after|result):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && kind !== 'source' && !/^(after|result):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   if (kind === 'intro') return <Intro app={app} close={close} />;
+  if (kind === 'source') return <SourceAsk close={close} />;
   if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
   if (kind.startsWith('result:')) return <ResultAsk me={me.id} subject={kind.slice(7)} close={close} />;
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,10,.72)', display: 'flex', padding: 16, overflowY: 'auto', zIndex: 9 }} className="scrim" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" className="card col" style={{ margin: 'auto', maxWidth: 540, width: '100%', padding: '28px 26px', gap: 16 }}>
