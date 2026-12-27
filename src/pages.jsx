@@ -86,7 +86,7 @@ export function Subject({ app }) {
     <SearchBar app={app} />
     <h2>أو ادخل على حاجة معينة</h2>
     <div className="kinds">{kinds.map(tile)}</div>
-    <HardCard key={app.sub} app={app} />
+    <HardCard key={'hard' + app.sub} app={app} />
     <EasyCard app={app} />
     <MineCard app={app} />
     <Topics app={app} /></>;
