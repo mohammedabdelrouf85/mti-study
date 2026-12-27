@@ -59,7 +59,7 @@ function App() {
   useEffect(() => { if (!user || !lost) return; const t = setTimeout(load, Math.min(30000, 1500 * 2 ** lost)); addEventListener('online', load); return () => { clearTimeout(t); removeEventListener('online', load); }; }, [lost, user, load]);
   const asked = useRef(0);   // the last subject that was asked for: a late answer for another one is dropped
   const open = async (k, to = 'subject', about = '', one = '') => {
-    const v = me.subs[k]?.version; if (!v) return; want.current = to === 'again' ? 'redo' : ''; topic.current = about; first.current = one; const mine = ++asked.current, n = writes.n; setTurn(x => x + 1); scrollTo(0, 0);
+    const v = me.subs[k]?.version; if (!v) return; want.current = ''; topic.current = about; first.current = one; const mine = ++asked.current, n = writes.n; setTurn(x => x + 1); scrollTo(0, 0);
     // the subject that is already here opens at once, and what changed on another device comes after it
     if (k === subRef.current && data?.version === v && me.cards) { setPage(to); subjectState(k).then(s => asked.current === mine && writes.n === n && setMe(m => ({ ...m, ...s }))).catch(() => {}); return; }
     setSub(k); setData(null); setPage(to);
