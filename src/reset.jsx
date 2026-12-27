@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { rpc, setPassword, login } from './api.js';
+import { useEffect, useState } from 'react';
+import { rpc, setPassword, login, myEmail, changePassword } from './api.js';
 import { Icon, FAIL, failText } from './ui.jsx';
 
 // from the sign-in page: the code that the student kept, and a new password
@@ -21,6 +21,32 @@ export function Forgot({ start, back }) {
     {err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy}>{busy ? 'ثواني...' : 'غيّر الباسورد وادخل'}</button>
     <p className="mut">مش معاك الكود؟ لو الموقع لسه مفتوح عندك على جهاز تاني، اعمل كود جديد من صفحة حسابي. ولو حسابك بجوجل، ادخل بزرار جوجل.</p>
     <button type="button" onClick={back} style={{ minHeight: 44, color: 'var(--mut)' }}>ارجع لتسجيل الدخول</button></form>;
+}
+
+// in the student's own profile: what they sign in with, and a new password. The password itself is never shown, anywhere.
+// A Google account has none here: it shows its email
+export function SignIn({ app }) {
+  const { me, setModal } = app, [mail, setMail] = useState(''), [on, setOn] = useState(false), [f, setF] = useState({ now: '', next: '', again: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
+  useEffect(() => { if (me.google) myEmail().then(setMail).catch(() => {}); }, [me.google]);
+  const put = k => e => { setF({ ...f, [k]: e.target.value }); setErr(''); }, shut = () => { setOn(false); setF({ now: '', next: '', again: '' }); setErr(''); };
+  const go = async e => {
+    e.preventDefault(); if (busy) return;
+    if (!f.now) return setErr('اكتب الباسورد الحالي.');
+    if (f.next.length < 8) return setErr(FAIL.password);
+    if (f.next !== f.again) return setErr('الباسورد الجديد مش زي التأكيد.');
+    setBusy(true); setErr('');
+    try { await changePassword(f.now, f.next); shut(); setDone(true); } catch (x) { setErr(failText(x)); }
+    setBusy(false);
+  };
+  const field = (k, label, auto, hint) => <label className="col" style={{ gap: 6 }}><span>{label}</span><input type="password" name={k} autoComplete={auto} placeholder={hint} maxLength={72} value={f[k]} onChange={put(k)} /></label>;
+  return <section className="card col"><div className="row sp wrap"><div style={{ flex: '1 1 200px', minWidth: 0 }}><h2>بيانات الدخول</h2><p className="mut">{me.google ? 'بتدخل بجوجل بالإيميل ده:' : 'بتدخل باسم المستخدم ده:'}</p><strong className="en" style={{ display: 'block', overflowWrap: 'anywhere', textAlign: 'right' }}>{me.google ? mail : me.username}</strong></div>{!me.google && !on && <button className="btn gh" onClick={() => { setOn(true); setDone(false); }}><Icon n="lock" />غيّر الباسورد</button>}</div>
+    {me.google && <p className="mut">حسابك مالوش باسورد على الموقع. الباسورد بتاعه عند جوجل.</p>}
+    {on && <form className="col" onSubmit={go} noValidate><input type="text" name="username" autoComplete="username" value={me.username} readOnly hidden />
+      {field('now', 'الباسورد الحالي', 'current-password', '')}{field('next', 'الباسورد الجديد', 'new-password', '8 حروف أو أكتر')}{field('again', 'اكتب الباسورد الجديد تاني', 'new-password', '')}
+      {err && <p className="err" role="alert">{err}</p>}
+      <div className="row wrap"><button className="btn" disabled={busy}>{busy ? 'ثواني...' : 'احفظ الباسورد'}</button><button type="button" className="btn gh" disabled={busy} onClick={shut}>إلغاء</button></div>
+      <button type="button" onClick={() => setModal('code')} style={{ minHeight: 44, alignSelf: 'flex-start', textDecoration: 'underline', textUnderlineOffset: 5 }}>مش فاكر الحالي؟ اعمل كود رجوع، وغيّره بيه من «نسيت الباسورد»</button></form>}
+    {done && <p role="status" style={{ color: 'var(--ok)' }}>الباسورد اتغير. لو الحساب مفتوح على جهاز تاني هيطلب يدخل من الأول.</p>}</section>;
 }
 
 // inside the site: makes the code and shows it this once. busy tells the window around it not to close by a stray click
