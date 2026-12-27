@@ -5,9 +5,12 @@ import { rpc } from './api.js';
 import { toured } from './intro.jsx';
 
 const once = (key, value) => { try { if (localStorage.getItem(key) === value) return false; localStorage.setItem(key, value); return true; } catch { return false; } };
+// "not seen it yet" on the result question: not again today
+const later = (id, s) => { try { return localStorage.getItem(`result-later:${id}:${s}`) === new Date().toDateString(); } catch { return false; } };
 const POPUPS = [
   me => !toured(me.id) && 'intro',                                                             // the tour of the site
   async () => { const s = await rpc('exam_ask'); return s && `after:${s}`; },                  // how did the exam go
+  async me => { const s = await rpc('result_ask'); return s && !later(me.id, s) && `result:${s}`; },   // the result is out: what did you get
   async me => !await rpc('my_code') && once(`code:${me.id}`, new Date().toDateString()) && 'code',   // a password account without a recovery code: once a day
 ];
 
