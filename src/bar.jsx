@@ -21,7 +21,6 @@ export function Me({ app }) {
   return <div className="mine mebox" ref={box}><button ref={btn} className="mebtn" onClick={() => set(!on)} aria-expanded={on} aria-label="قايمة حسابي"><I3 n="user" /><Icon n="down" s={16} /></button>
     {on && <div className="memenu pop"><div className="mehead"><strong className="en">{me.username}</strong><span className="mut">{num(me.total)} نقطة</span></div>
       <button onClick={run(() => app.go('account'))}><Icon n="user" />حسابي</button>
-      <button onClick={run(() => app.see(''))}><Icon n="cup" />بروفايلي</button>
       <button onClick={run(() => app.go('friends'))}><Icon n="duo" />أصحابي{me.friend_asks > 0 && !app.focus && <span className="chip en">{num(me.friend_asks)}</span>}</button>
       <button onClick={run(() => app.setModal('look'))}><Icon n="brush" />ثيم الموقع</button>
       <button onClick={run(() => setTheme(theme === 'light' ? 'dark' : 'light'))}><Icon n="sun" />{theme === 'light' ? 'الوضع الغامق' : 'الوضع الفاتح'}</button>

@@ -18,16 +18,16 @@ import { Part } from './topic.jsx';
 import { Search, TopSearch, useHot } from './search.jsx';
 import { Look, LookCard, useLook } from './looks.jsx';
 import { Support, Reports, ReportBox } from './support.jsx';
-import { PlanBar, STEP, count, full, nextStep } from './plan.jsx';
+import { PlanBar, STEP, count, full, nextStep, usePlan, sendPlan } from './plan.jsx';
 import { Clock, useTimer, focused } from './timer.jsx';
-import { Night, NightBar, useNight, running, syncNight, kept } from './night.jsx';
+import { Night, NightBar, useNight, running, sendNight } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
 import { spot, place, leave, forget, keepScroll } from './spot.js';
 import { popup, stillHere } from './popups.js';
-import { SUBJECTS, at as examAt, Home, Subject, Board, Account, Admin, Modal } from './pages.jsx';
+import { SUBJECTS, at as examAt, Home, Subject, Board, Admin, Modal } from './pages.jsx';
 
 // pages that are not needed to start: each one is its own small file, brought when the site is calm or when it is opened
-const Exams = later(() => import('./exams.jsx'), 'Exams'), Stats = later(() => import('./stats.jsx'), 'Stats', 1), Profile = later(() => import('./profile.jsx'), 'Profile'), Progress = later(() => import('./progress.jsx'), 'Progress'), Duels = later(() => import('./duel.jsx'), 'Duels'), Duel = later(() => import('./duel.jsx'), 'Duel'), Story = later(() => import('./story.jsx'), 'Story'), Closing = later(() => import('./closing-page.jsx'), 'Closing'), Easy = later(() => import('./easy.jsx'), 'Easy');
+const Exams = later(() => import('./exams.jsx'), 'Exams'), Stats = later(() => import('./stats.jsx'), 'Stats', 1), Profile = later(() => import('./profile.jsx'), 'Profile'), Account = later(() => import('./account.jsx'), 'Account'), Progress = later(() => import('./progress.jsx'), 'Progress'), Duels = later(() => import('./duel.jsx'), 'Duels'), Duel = later(() => import('./duel.jsx'), 'Duel'), Story = later(() => import('./story.jsx'), 'Story'), Closing = later(() => import('./closing-page.jsx'), 'Closing'), Easy = later(() => import('./easy.jsx'), 'Easy');
 import { Mine } from './mine.jsx';
 import { Friends } from './friends.jsx';
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
@@ -45,7 +45,7 @@ try { const u = new URL(location), r = u.searchParams.get('ref'); if (r) { u.sea
 // for the accounts made before the question was in the sign-up. "Not now" is kept on this device
 function AskGender({ app }) {
   const k = `gender-later:${app.me.id}`, [off, setOff] = useState(read(k, '')), [busy, setBusy] = useState(false); if (off) return null;
-  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>ولد ولا بنت؟</h2><p className="mut">على أساسه بتتحدد صورة حسابك لو ما اخترتش، وتقدر تغيّره من بروفايلك.</p></div><div style={{ flex: '0 1 240px' }}><Gender busy={busy} set={g => app.act(async () => { await setGender(g); askPic(app.me.username); app.setMe(m => ({ ...m, gender: g })); }, setBusy)} /></div><button onClick={() => { write(k, '1'); setOff('1'); }} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>مش دلوقتي</button></section>;
+  return <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h2>ولد ولا بنت؟</h2><p className="mut">على أساسه بتتحدد صورة حسابك لو ما اخترتش، وتقدر تغيّره من صفحة حسابي.</p></div><div style={{ flex: '0 1 240px' }}><Gender busy={busy} set={g => app.act(async () => { await setGender(g); askPic(app.me.username); app.setMe(m => ({ ...m, gender: g })); }, setBusy)} /></div><button onClick={() => { write(k, '1'); setOff('1'); }} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>مش دلوقتي</button></section>;
 }
 
 function App() {
@@ -111,7 +111,7 @@ function App() {
   useEffect(() => { const r = id && read('ref', ''); if (r) rpc('claim_invite', { p_code: r }).then(() => write('ref', '')).catch(() => { /* asked again at the next opening */ }); }, [id]);
 
   const [rep, setRep] = useState(null), [told, setTold] = useState([]), sent = k => told.includes(k) || !!me?.support?.refs.includes(k), reports = { sent, open: x => setRep({ ...x, again: sent(`${x.k}:${x.id}`), done: () => setTold(l => [...l, `${x.k}:${x.id}`]) }) };
-  const [who, setWho] = useState(was.who || ''), see = u => { setWho(u); go('profile'); };   // whose profile is open. Empty is mine
+  const [who, setWho] = useState(was.who || ''), see = u => { if (!u || u === me?.username) return go('account'); setWho(u); go('profile'); };   // whose profile is open. My own is my account
   // challenges between two students. foe: the name to start with. fight opens one
   const [duel, setDuel] = useState(was.duel || ''), [foe, setFoe] = useState(''), dare = (u = '') => { setFoe(u); go('duels'); }, fight = d => { setDuel(d.id); return open(d.s, 'duel'); }, join = async c => fight(await rpc('duel_join', { p_code: c.trim() }));
   useEffect(() => { const c = id && read('join', ''); if (c) { write('join', ''); act(() => join(c)); } }, [id]);
@@ -124,16 +124,15 @@ function App() {
     if (page !== was.page || sub !== (inSub ? was.sub : '')) return;   // the student already went somewhere else
     if (inSub ? !me.subs[sub]?.version : STUDY.includes(page) || ['admin', 'stats'].includes(page) && !me.admin) { leave(); setSub(''); setPage('home'); } else if (inSub && !data) bring(sub, page);
   }, [back, live, me]);
-  // the running study plan of the open subject, kept on this device
-  const key = id && sub ? `plan:${id}:${sub}` : '', [plan, putPlan] = useState(null);
-  useEffect(() => { let p = null; try { p = key && JSON.parse(read(key, 'null')); } catch { /* start again */ } putPlan(p?.steps?.[p.i] && p.steps.every(s => STEP[s.k]) ? p : null); }, [key]);
-  const setPlan = f => { if (f === null && timer?.sub === sub) setTimer(null);   /* a plan that is closed takes its timer with it */ putPlan(o => { const n = typeof f === 'function' ? f(o) : f; write(key, JSON.stringify(n)); return n; }); };
+  // the running study plan of the open subject, kept on this device and on the account
+  const [plan, putPlan, pullPlan] = usePlan(id && sub ? `plan:${id}:${sub}` : '', read, write);
+  const setPlan = f => { if (f === null && timer?.sub === sub) setTimer(null);   /* a plan that is closed takes its timer with it */ putPlan(f); };
   const did = (k, d = 1) => { if (k === 'exam') setNight(x => running(x) && x.steps[x.i].k === 'exam' ? { ...x, at: 1 } : x); setPlan(p => p && !p.end && p.steps[p.i].k === k ? { ...p, steps: p.steps.map((s, i) => i === p.i ? { ...s, done: Math.max(0, s.done + d) } : s) } : p); };
   const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
   const advance = () => { const i = nextStep(plan, { me, data }); if (i < 0) { setPlan({ ...plan, end: true }); go('subject'); } else runPlan(plan, i); };
   const [night, setNight, pullNight, nightReady] = useNight(id && sub ? `night:${id}:${sub}` : '', read, write);   // the exam-night map of the open subject
-  useEffect(() => { if (id && (page === 'night' || page === 'subject')) pullNight(); }, [page]);
-  useEffect(() => { if (id) SUBJECTS.forEach(s => { const k = `night:${id}:${s[4]}`; if (kept(read, k)?.dirty) syncNight(k, read, write); }); }, [id]);   // maps still only on this device
+  useEffect(() => { if (!id) return; if (page === 'night' || page === 'subject') pullNight(); if (page === 'subject') pullPlan(); }, [page]);
+  useEffect(() => { if (id) SUBJECTS.forEach(s => { sendNight(`night:${id}:${s[4]}`, read, write); sendPlan(`plan:${id}:${s[4]}`, read, write); }); }, [id]);   // maps and plans still only on this device
   const missed = (q, r) => setNight(x => running(x) && !r.ok ? { ...x, bad: { ...x.bad, [q]: { right: r.right, why: r.why } } } : x);
   const refresh = useCallback(() => rpc('home_state').then(m => { keepHome(m); setMe(x => x && x.id === m.id ? { ...x, ...m } : x); }).catch(() => {}), []);
   useEffect(() => { if (id && ['account', 'home', 'subject', 'profile', 'support', 'duels', 'friends'].includes(page)) flush().then(refresh); }, [page]);
@@ -159,7 +158,7 @@ function App() {
       <button onClick={() => go('home')} className="en logo">MTI-Study</button>
       <nav aria-label="الصفحات">{tabs.map(([k, n, , on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><I3 n={PIC3[k]} />{n}</button>)}</nav>
       {calm && <TopSearch app={app} />}
-      <div className="tools"><span className="chip"><Count n={me.total} /><span className="unit"> نقطة</span></span>{me.bell && <Bell key={me.id} quiet={focus} me={me} setMe={setMe} load={refresh} go={p => p === 'profile' ? see('') : p === 'duels' ? dare() : p === 'inbox' ? go('admin', 'inbox') : p === 'support' ? go('support', 'mine') : go(p)} />}<Me app={app} /></div>
+      <div className="tools"><span className="chip"><Count n={me.total} /><span className="unit"> نقطة</span></span>{me.bell && <Bell key={me.id} quiet={focus} me={me} setMe={setMe} load={refresh} go={p => p === 'profile' || p === 'mydata' ? go('account', 'data') : p === 'duels' ? dare() : p === 'inbox' ? go('admin', 'inbox') : p === 'support' ? go('support', 'mine') : go(p)} />}<Me app={app} /></div>
     </div></header>
     <main className="page">{lost > 0 && <Lost again={load} />}{me.name === 'wait' && <p className="card" role="status">اسمك لسه بيتراجع. زمايلك هيشوفوه أول ما يتوافق عليه، ونقطك بتتحسب عادي.</p>}{noCode && !focus && ['home', 'account'].includes(page) && <button className="card row sp" onClick={() => setModal('code')} style={{ textAlign: 'right' }}><span style={{ flex: 1, minWidth: 0 }}>حسابك مالوش كود رجوع. اعمله عشان لو نسيت الباسورد ترجع لنقطك.</span><strong style={{ flex: 'none' }}>اعمله</strong></button>}{me.names > 0 && !focus && page !== 'admin' && <button className="card row sp" onClick={() => go('admin')} style={{ textAlign: 'right' }}><span>{me.names === 1 ? 'في اسم مستني مراجعتك' : me.names === 2 ? 'في اسمين مستنيين مراجعتك' : `في ${me.names} ${me.names < 11 ? 'أسماء مستنية' : 'اسم مستني'} مراجعتك`}</span><strong>راجعهم</strong></button>}{me.support?.wait > 0 && !focus && page !== 'admin' && <button className="card row sp" onClick={() => go('admin', 'inbox')} style={{ textAlign: 'right' }}><span>{me.support.wait === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `البلاغات والرسايل اللي مستنية ردك: ${me.support.wait}`}</span><strong>رد عليهم</strong></button>}{page === 'home' && !focus && !me.gender && <AskGender app={app} />}{page === 'home' && !focus && <LookCard app={app} />}{page !== 'home' && <Banner key={'fx' + page} page={page} app={app} />}{STUDY.includes(page) && !(data && me.cards) ? <Wait say="بنجهز الكروت والأسئلة..." /> : <>{STUDY.includes(page) && page !== 'subject' && page !== 'night' && page !== 'duel' && (running(night) && !night.off ? <NightBar app={app} page={page} /> : <PlanBar app={app} page={page} />)}<Safe at={page + turn}><Suspense fallback={<Wait />}><Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '') + (BY.includes(page) ? ':' + turn : '')} app={app} /></Suspense></Safe></>}{['home', 'subject', 'board', 'profile'].includes(page) && <button onClick={() => go('support')} className="row wrap" style={{ minHeight: 44, gap: 6, alignSelf: 'center', justifyContent: 'center' }}><span className="mut">عندك مشكلة أو اقتراح؟</span><strong style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>كلّم الأدمن أو قيّم الموقع</strong></button>}</main>
     {calm && !focus && <Online app={app} />}
