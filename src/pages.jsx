@@ -13,6 +13,7 @@ import { Code } from './reset.jsx';
 import { SearchBar } from './search.jsx';
 import { Inbox, Ratings } from './support.jsx';
 import { EasyCard } from './easy.jsx';
+import { MineCard } from './mine.jsx';
 import { Notes } from './notes.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
@@ -82,6 +83,7 @@ export function Subject({ app }) {
     <h2>أو ادخل على حاجة معينة</h2>
     <div className="kinds">{kinds.map(tile)}</div>
     <EasyCard app={app} />
+    <MineCard app={app} />
     <Topics app={app} /></>;
 }
 
