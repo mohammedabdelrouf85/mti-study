@@ -1,4 +1,4 @@
-// The streak of the home page (0058): the longest run and the last 7 days. Same local Postgres as test_db.cjs. Usage: PGHOST=.. PGPORT=.. node test_streak.cjs
+// The streak of the home page (0059): the longest run and the last 7 days. Same local Postgres as test_db.cjs. Usage: PGHOST=.. PGPORT=.. node test_streak.cjs
 const { Client } = require('pg'), assert = require('assert');
 (async () => {
   const a = new Client({ user: 'postgres', database: 'postgres' }); await a.connect(); await a.query('delete from auth.users');
