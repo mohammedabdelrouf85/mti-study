@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
+import { carried } from './carry.js';
 import { EN } from './lang.js';
 import { Wait, Icon, Html, Meter, num, failText, main } from './ui.jsx';
 import { fmt, body } from './format.js';
@@ -34,42 +35,19 @@ const planned = r => r.steps.slice(0, r.i).reduce((a, s) => a + s.mins, 0) + (r.
 const late = (r, now) => { const s = r.steps[r.i], open = s.ids?.length ? 0 : Math.min(s.mins, (now - r.in) / MIN); return (now - r.t0) / MIN - planned(r) - open; };
 export const running = r => !!r && !r.end;
 
-// The map is kept on the device and on the account (night_sync), so it goes on from any device.
-// rev: the saved copy this one is built on. u: when the student last moved in it. dirty: not saved on the account yet.
-const moved = x => x ? JSON.stringify([x.born, x.h, x.v, x.i, x.at, x.end, x.bad, x.steps]) : '';
-export function kept(read, key) {
-  let x = null; try { x = JSON.parse(read(key, 'null')); } catch { /* start again */ }
-  if (!x?.steps?.[x.i] || !x.blocks) return null;
+// kept on the device and on the account. A break of more than 3 minutes away from the page moves the clock of the map
+const maps = carried({
+  fn: 'night_sync', valid: x => !!(x.steps?.[x.i] && x.blocks), moves: x => [x.born, x.h, x.v, x.i, x.at, x.end, x.bad, x.steps],
   // a map from before it was saved on the account: one that was never used gives way to any other
-  return x.u === undefined ? { ...x, u: x.i || x.at || x.end || Object.keys(x.bad || {}).length ? x.seen : 1, rev: 0, dirty: 1 } : x;
-}
-let line = Promise.resolve();   // one call at a time
-export const syncNight = (key, read, write) => line = line.then(async () => {
-  const sent = kept(read, key), got = await rpc('night_sync', { p_subject: key.split(':')[2], p_state: sent?.dirty ? { ...sent, dirty: undefined } : null }), now = kept(read, key);
-  if (!got?.steps?.[got.i] || !got.blocks) return;
-  if (sent?.dirty && got.u === sent.u && got.born === sent.born) write(key, JSON.stringify({ ...now, rev: got.rev, dirty: moved(now) === moved(sent) ? 0 : 1 }));
-  else if (moved(now) === moved(sent) && (!now || now.dirty || now.rev !== got.rev)) write(key, JSON.stringify({ ...got, dirty: 0 }));
-}).catch(() => {});   // no net: the device keeps it, and it is sent the next time
-
-// A break of more than 3 minutes away from the page moves the clock of the map
+  legacy: x => x.i || x.at || x.end || Object.keys(x.bad || {}).length ? x.seen : 1,
+  show: x => { const gap = Date.now() - x.seen; return gap > 3 * MIN ? { ...x, t0: x.t0 + gap, in: x.in + gap, seen: Date.now() } : x; },
+  leave: x => !x.end,
+});
+export const sendNight = maps.send;
 export function useNight(key, read, write) {
-  const [r, put] = useState(null), [ready, setReady] = useState(''), ref = useRef(null), at = useRef(key), soon = useRef(0); ref.current = r; at.current = key;
-  const show = () => { let x = kept(read, key); if (x) { const gap = Date.now() - x.seen; if (gap > 3 * MIN) x = { ...x, t0: x.t0 + gap, in: x.in + gap, seen: Date.now() }; } put(x); };
-  const pull = () => { if (!key) return Promise.resolve(); const was = read(key, ''); return syncNight(key, read, write).then(() => { if (at.current === key && read(key, '') !== was && moved(kept(read, key)) !== moved(ref.current)) show(); }); };
-  const set = f => put(o => {
-    let n = typeof f === 'function' ? f(o) : f;
-    if (n) { const s = kept(read, key); if (moved(n) !== moved(o)) { n = { ...n, u: Date.now(), rev: s?.rev ?? 0, dirty: 1 }; clearTimeout(soon.current); soon.current = setTimeout(pull, 1000); } else if (s) n = { ...n, u: s.u, rev: s.rev, dirty: s.dirty }; }
-    write(key, JSON.stringify(n)); return n;
-  });
-  useEffect(() => {
-    show(); if (!key) return;
-    const done = () => setReady(key), late = setTimeout(done, 6000); pull().then(done);   // a weak net does not hold the page for long
-    const seen = () => { const x = kept(read, key); if (document.hidden && running(x)) write(key, JSON.stringify({ ...x, dirty: 1 })); pull(); };
-    document.addEventListener('visibilitychange', seen); addEventListener('online', pull); addEventListener('focus', pull);
-    return () => { clearTimeout(late); document.removeEventListener('visibilitychange', seen); removeEventListener('online', pull); removeEventListener('focus', pull); };
-  }, [key]);
+  const [r, set, pull, ready] = maps.useCarried(key, read, write), ref = useRef(null); ref.current = r;
   useEffect(() => { const i = setInterval(() => { const x = ref.current; if (!running(x) || !key || document.hidden) return; const now = Date.now(), gap = now - x.seen; set(o => o && (gap > 3 * MIN ? { ...o, t0: o.t0 + gap, in: o.in + gap, seen: now } : { ...o, seen: now })); }, 30000); return () => clearInterval(i); }, [key]);
-  return [r, set, pull, ready === key];
+  return [r, set, pull, ready];
 }
 
 export function NightBar({ app, page }) {

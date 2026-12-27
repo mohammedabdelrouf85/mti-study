@@ -11,9 +11,11 @@ import { Topics, slides } from './topic.jsx';
 import { Art, Looks } from './looks.jsx';
 import { Intro } from './intro.jsx';
 import { AfterExam, AfterAnswers } from './after.jsx';
+import { HoursAsk, HourAnswers } from './hours.jsx';
 import { ResultAsk, ResultsAdmin } from './goal.jsx';
 import { ClosingCard, ClosingPopup, ClosingPreview } from './closing.jsx';
-import { InviteCard, SourceAsk, Invites } from './invite.jsx';
+import { SourceAsk, Invites } from './invite.jsx';
+import { Tip } from './tips.jsx';
 import { Film } from './film.jsx';
 import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
@@ -27,7 +29,6 @@ import { MyNotes } from './mynotes.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
 import { useKept } from './spot.js';
-import { EN, setLang } from './lang.js';
 import { up, Icon, Wait, Avatar, Meter, Seg, num, pts, ago, dur, FAIL } from './ui.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -43,7 +44,6 @@ export const SUBJECTS = [
 export const at = (d = '') => new Date((d.includes('T') ? d : d + 'T10:00') + ':00+02:00'), when = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', ...(d.includes('T') && { hour: 'numeric', minute: '2-digit' }), timeZone: 'Africa/Cairo' }).format(at(d));
 const days = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} ${n < 11 ? 'أيام' : 'يوم'}`;
 // days in a row, and what is missing for today
-export const Streak = ({ s }) => { const ok = s.secs >= s.need, left = Math.ceil((s.need - s.secs) / 60); return <>{s.n ? <>بقالك <strong>{days(s.n)}</strong> ورا بعض. </> : ''}{ok ? `تعالى بكرة تاخد ${pts(s.next)}.` : s.next ? `ذاكر ${left} ${left > 2 && left < 11 ? 'دقايق' : 'دقيقة'} كمان النهارده تاخد ${pts(s.next)}.` : `ذاكر ${left} ${left > 2 && left < 11 ? 'دقايق' : 'دقيقة'} النهارده يتحسبلك أول يوم، ومن بكرة فيه نقط زيادة.`}</>; };
 const progress = s => pct(s.known + s.ok, s.cards + s.qs);
 
 const MAJORS = [['mis', 'MIS'], ['acc', 'Accounting']];
@@ -81,7 +81,7 @@ export const Rules = () => <ul style={{ margin: 0, paddingInlineStart: 20, displ
   <li><strong>أول 10 كل يوم:</strong> من 50 نقطة للأول لحد 3 للعاشر.</li>
   <li><strong>الكروت:</strong> نقطها بتتثبت بعد الكويز.</li></ul>;
 const MEDALS = [['🥇', 'الأول', '#f6d860'], ['🥈', 'التاني', '#d9dfdc'], ['🥉', 'التالت', '#e0a173'], ['', 'الرابع', '#9fc6e8']];
-export const Row = ({ p, see }) => <button className="row line" onClick={() => see(p.u)} style={{ width: p.me ? 'calc(100% + 20px)' : '100%', ...(p.me && { background: 'var(--soft)', borderRadius: 10, paddingInline: 10, marginInline: -10 }) }}><span style={{ width: 34, fontWeight: 700, fontSize: p.r < 4 ? 24 : 17, textAlign: 'center', flex: 'none' }}>{p.r < 4 ? <span role="img" aria-label={MEDALS[p.r - 1][1]}>{MEDALS[p.r - 1][0]}</span> : p.r}</span><Avatar u={p.u} /><span className="en" style={{ flex: 1, fontWeight: 500, textAlign: 'right', overflowWrap: 'anywhere' }}>{p.u}{p.me && <span className="mut"> (انت)</span>}</span><strong className="en">{num(p.pts)}</strong></button>;
+export const Row = ({ p, see }) => <button className="row line" onClick={() => see(p.u)} style={{ width: p.me ? 'calc(100% + 20px)' : '100%', ...(p.me && { background: 'var(--soft)', borderRadius: 10, paddingInline: 10, marginInline: -10 }) }}><span style={{ width: 34, fontWeight: 700, fontSize: p.r < 4 ? 24 : 17, textAlign: 'center', flex: 'none' }}>{p.r < 4 ? <span role="img" aria-label={MEDALS[p.r - 1][1]}>{MEDALS[p.r - 1][0]}</span> : p.r}</span><Avatar u={p.u} /><span className="en" style={{ flex: 1, fontWeight: 500, textAlign: 'right', overflowWrap: 'anywhere' }}>{p.u}{p.me && <span className="mut"> (انت)</span>}</span><strong className={p.secs === undefined ? 'en' : ''}>{p.secs === undefined ? num(p.pts) : dur(p.secs)}</strong></button>;
 
 export function Subject({ app }) {
   const { data, me, go } = app, s = me.subs[app.sub], exam = SUBJECTS.find(x => x[4] === app.sub)[1], seen = Object.keys(me.cards).length, known = Object.values(me.cards).filter(v => v).length, ok = data.qs.filter(q => me.qs[q.id]).length, tf = data.tf.filter(q => me.qs[q.id]).length;
@@ -104,24 +104,26 @@ export function Subject({ app }) {
 }
 
 export function Board({ app }) {
-  const { people, me } = app, [span, setSpan] = useKept('board.span', 'day'), [b, setB] = useState(null), [bad, setBad] = useState(false);
+  const { people, me } = app, [span, setSpan] = useKept('board.span', 'day'), [by, setBy] = useKept('board.by', 'pts'), study = by === 'study', [b, setB] = useState(null), [bad, setBad] = useState(false);
   // a list of its own for the site, for each major and for each subject
   const [kind, setKind] = useKept('board.kind', 'site'), [major, setMajor] = useKept('board.major', () => { try { return localStorage.getItem('major') === 'acc' ? 'acc' : 'mis'; } catch { return 'mis'; } }), [sub, setSub] = useKept('board.sub', null);
   const subs = SUBJECTS.filter(x => me.subs[x[4]]), subject = subs.find(x => x[4] === sub) || subs.find(x => (x[5] || 'mis') === major) || subs[0], scope = kind === 'major' ? major : kind === 'sub' ? subject?.[4] : null;
-  useEffect(() => { let on = true; setB(null); setBad(false); const load = () => rpc('board', { p_span: span, ...(scope && { p_scope: scope }) }).then(x => on && (setB(x), setBad(false))).catch(() => on && setBad(true)); load(); const i = setInterval(() => !document.hidden && load(), 60000); return () => { on = false; clearInterval(i); }; }, [span, scope]);
-  const top3 = b?.rows.slice(0, 3) || [], top = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3, NAME = { day: 'أوائل النهارده', week: 'أوائل الأسبوع', month: 'أوائل الشهر', all: 'الأوائل لحد آخر امتحان' }, H = [176, 146, 126, 104];
+  useEffect(() => { let on = true; setB(null); setBad(false); const load = () => rpc(study ? 'study_board' : 'board', { p_span: span, ...(scope && { p_scope: scope }) }).then(x => on && (setB(x), setBad(false))).catch(() => on && setBad(true)); load(); const i = setInterval(() => !document.hidden && load(), 60000); return () => { on = false; clearInterval(i); }; }, [span, scope, study]);
+  const mine = b && (study ? b.me.secs >= 60 : b.me.pts > 0), top3 = b?.rows.slice(0, 3) || [], top = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3, NAME = { day: 'أوائل النهارده', week: 'أوائل الأسبوع', month: 'أوائل الشهر', all: 'الأوائل لحد آخر امتحان' }, H = [176, 146, 126, 104];
   return <><div className="row sp wrap"><h1>لوحة الشرف</h1><span className="mut">الترتيب ده للموقع بس، مالوش علاقة بالجامعة. دوس على أي اسم تفتح بروفايله</span></div>
+    <Seg v={by} set={v => { if (v !== by) { setB(null); setBy(v); } }} items={[['pts', 'بالنقط'], ['study', 'بوقت المذاكرة']]} />
+    {study && <p className="mut">الترتيب هنا بوقت المذاكرة الفعلي مش بعدد الأسئلة. بيتحسب وانت بتحل أسئلة أو بتقلّب كروت، ووقت الخمول مايتحسبش، وبحد أقصى 10 ساعات في اليوم.</p>}
     <div className="col" style={{ gap: 8 }}><Seg v={kind} set={setKind} items={[['site', 'الموقع كله'], ['major', 'كل تخصص'], ['sub', 'كل مادة']]} />
       {kind === 'major' && <Seg v={major} set={setMajor} items={MAJORS.map(([k, n]) => [k, <span className="en">{n}</span>])} />}
       {kind === 'sub' && <div role="group" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 8 }}>{subs.map(([en, , , , k]) => <button key={k} className={`btn en ${k === subject[4] ? '' : 'gh'}`} aria-pressed={k === subject[4]} onClick={() => setSub(k)} style={{ fontSize: 13, lineHeight: 1.35, padding: '6px 8px', justifyContent: 'center', textAlign: 'center', whiteSpace: 'normal' }}>{en}</button>)}</div>}
-      {scope && <p className="mut">{kind === 'major' ? 'هنا نقط مواد التخصص ده بس.' : 'هنا نقط المادة دي بس.'} نقط الوقت والأيام ورا بعض وأول 10 بتتحسب في ترتيب الموقع كله.</p>}</div>
+      {scope && !study && <p className="mut">{kind === 'major' ? 'هنا نقط مواد التخصص ده بس.' : 'هنا نقط المادة دي بس.'} نقط الوقت والأيام ورا بعض وأول 10 بتتحسب في ترتيب الموقع كله.</p>}</div>
     <Seg v={span} set={setSpan} items={[['day', up('النهارده')], ['week', 'الأسبوع'], ['month', 'الشهر'], ['all', 'لحد الامتحانات']]} />
     <section className="board" style={{ padding: '24px 22px 0' }}><div className="row sp wrap" style={{ marginBottom: 18 }}><h2 className="ruq" style={{ fontSize: 36 }}>{NAME[span]}{scope && <> <span className="en" style={{ display: 'block', fontSize: 20 }}>{kind === 'major' ? MAJORS.find(x => x[0] === major)[1] : subject[0]}</span></>}</h2>{b && <span style={{ fontSize: 15 }}>{b.people} على الموقع</span>}</div>
       {!b ? <p style={{ padding: '30px 0 50px', textAlign: 'center' }}>{bad ? FAIL.net : 'ثواني...'}</p> : top.length ? <div className="steps">{top.map(p => { const i = p.r - 1, [e, l, c] = MEDALS[i]; return <button key={p.u} className="st" onClick={() => app.see(p.u)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 4 }}>
-        <span style={{ border: `4px solid ${c}`, borderRadius: '50%' }}><Avatar u={p.u} s={i ? 70 : 88} /></span><strong className="en" style={{ fontSize: 18, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{p.u}</strong><strong className="en" style={{ fontSize: 24, lineHeight: 1.2, color: `var(--podium,${c})` }}>{num(p.pts)}</strong>
-        <div style={{ marginTop: 8, width: '100%', minHeight: H[i], background: c, color: '#23260c', borderRadius: '8px 8px 0 0', padding: '12px 6px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}><span className="medal">{e && <i aria-hidden="true">{e}</i>}<b style={{ background: c, marginTop: 4 }}>{l}</b></span><span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.5 }}>جمع نقط {p.n} {p.n > 1 && p.n < 11 ? 'مرات' : 'مرة'}</span>{!scope && span === 'day' && p.pts >= b.min && <span style={{ fontSize: 14, fontWeight: 700 }}>+{b.bonus[i]} لو فضل هنا</span>}</div></button>; })}</div> : <p style={{ padding: '30px 0 50px', textAlign: 'center' }}>لسه محدش جمع نقط هنا. المركز الأول مستنيك.</p>}</section>
-    {b && !scope && <section className="card col" style={{ gap: 10 }}><h2>نقط زيادة لأول 10 كل يوم</h2><div className="ex" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(58px,1fr))', gap: 8 }}>{b.bonus.map((x, i) => <div key={i} style={{ textAlign: 'center', borderRadius: 10, padding: '8px 4px', background: MEDALS[i]?.[2] || 'var(--soft)', color: i < 4 ? '#23260c' : 'var(--ink)' }}><div style={{ fontSize: 13 }}>المركز {i + 1}</div><strong className="en" style={{ fontSize: 20 }}>+{x}</strong></div>)}</div><p className="mut">بتتحسب الساعة 12 بالليل، ولازم تكون جمعت {b.min} نقطة في اليوم. بتدخل في الترتيب الكلي بس، عشان كل يوم وأسبوع وشهر يبدأ والكل زي بعض.</p></section>}
-    <div className="g2"><section className="card" style={{ padding: '8px 20px' }}>{b?.rows.slice(3).map(p => <Row key={p.u} p={p} see={app.see} />)}{b && (b.me.pts > 0 ? b.me.r > 50 && <Row p={{ ...b.me, u: app.me.username, a: app.me.avatar, me: true }} see={app.see} /> : <p className="mut" style={{ padding: '12px 0' }}>ملكش نقط في الفترة دي لسه.</p>)}{b && b.rows.length <= 3 && b.me.pts > 0 && <p className="mut" style={{ padding: '12px 0' }}>لسه مفيش حد بعد الأول 3.</p>}</section>
+        <span style={{ border: `4px solid ${c}`, borderRadius: '50%' }}><Avatar u={p.u} s={i ? 70 : 88} /></span><strong className="en" style={{ fontSize: 18, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{p.u}</strong><strong className={study ? '' : 'en'} style={{ fontSize: study ? 20 : 24, lineHeight: 1.2, color: `var(--podium,${c})` }}>{study ? dur(p.secs) : num(p.pts)}</strong>
+        <div style={{ marginTop: 8, width: '100%', minHeight: H[i], background: c, color: '#23260c', borderRadius: '8px 8px 0 0', padding: '12px 6px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}><span className="medal">{e && <i aria-hidden="true">{e}</i>}<b style={{ background: c, marginTop: 4 }}>{l}</b></span>{study ? span !== 'day' && <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.5 }}>{`أيام المذاكرة: ${p.n}`}</span> : <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.5 }}>جمع نقط {p.n} {p.n > 1 && p.n < 11 ? 'مرات' : 'مرة'}</span>}{!study && !scope && span === 'day' && p.pts >= b.min && <span style={{ fontSize: 14, fontWeight: 700 }}>+{b.bonus[i]} لو فضل هنا</span>}</div></button>; })}</div> : <p style={{ padding: '30px 0 50px', textAlign: 'center' }}>{study ? 'لسه محدش ذاكر هنا. المركز الأول مستنيك.' : 'لسه محدش جمع نقط هنا. المركز الأول مستنيك.'}</p>}</section>
+    {b && !study && !scope && <section className="card col" style={{ gap: 10 }}><h2>نقط زيادة لأول 10 كل يوم</h2><div className="ex" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(58px,1fr))', gap: 8 }}>{b.bonus.map((x, i) => <div key={i} style={{ textAlign: 'center', borderRadius: 10, padding: '8px 4px', background: MEDALS[i]?.[2] || 'var(--soft)', color: i < 4 ? '#23260c' : 'var(--ink)' }}><div style={{ fontSize: 13 }}>المركز {i + 1}</div><strong className="en" style={{ fontSize: 20 }}>+{x}</strong></div>)}</div><p className="mut">بتتحسب الساعة 12 بالليل، ولازم تكون جمعت {b.min} نقطة في اليوم. بتدخل في الترتيب الكلي بس، عشان كل يوم وأسبوع وشهر يبدأ والكل زي بعض.</p></section>}
+    <div className="g2"><section className="card" style={{ padding: '8px 20px' }}>{b?.rows.slice(3).map(p => <Row key={p.u} p={p} see={app.see} />)}{b && (mine ? b.me.r > 50 && <Row p={{ ...b.me, u: app.me.username, a: app.me.avatar, me: true }} see={app.see} /> : <p className="mut" style={{ padding: '12px 0' }}>{study ? 'ملكش وقت مذاكرة في الفترة دي لسه.' : 'ملكش نقط في الفترة دي لسه.'}</p>)}{b && b.rows.length <= 3 && mine && <p className="mut" style={{ padding: '12px 0' }}>لسه مفيش حد بعد الأول 3.</p>}</section>
       {!app.focus && <Here people={people} see={app.see} />}</div></>;
 }
 function Here({ people, see }) {
@@ -132,21 +134,6 @@ export const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الك
 export const Dot = ({ on }) => <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: on ? 'var(--ok)' : '#8b8f9c' }} />;
 
 export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحدي اتنين', chal: 'تحديات المذاكرة', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي' };
-export function Account({ app }) {
-  const { me, setModal, out } = app;
-  const d = me.today - me.yesterday, S = Object.values(me.subs), sum = k => S.reduce((a, s) => a + s[k], 0), right = sum('ok'), n = sum('done'), day = sum('secs_today'), studied = SUBJECTS.filter(s => me.subs[s[4]]);
-  const box = [['نقطك', num(me.total), `المركز ${me.rank} من ${me.people}`], [up('النهارده'), num(me.today), d === 0 ? 'زي امبارح' : <><span className="en">{num(Math.abs(d))}</span> {d > 0 ? 'أكتر من امبارح' : 'أقل من امبارح'}</>], ['كروت حفظتها', num(sum('known')), `من ${num(sum('seen'))} شفتهم`], ['أسئلة صح', num(right), n ? `${pct(right, n)}% من اللي حليته` : 'لسه ماحلتش']];
-  return <><div className="row" style={{ gap: 16 }}><Avatar u={me.username} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{me.username}</h1><div className="row wrap" style={{ gap: '0 20px' }}><button onClick={() => app.see('')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>افتح بروفايلك وتحليل وقتك</button><button onClick={() => app.go('progress')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>شوف تقدمك ساعة بساعة</button></div></div></div>
-    <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{box.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 34, lineHeight: 1.3 }}>{b}</strong><div className="mut">{c}</div></div>)}</div>
-    <section className="card"><div className="row sp wrap"><h2>وقت المذاكرة</h2><span className="mut">النهارده {dur(day)}، وامبارح {dur(me.secs_yesterday)}</span></div>{studied.map(([en, , , , k]) => <div key={k} className="row line sp wrap"><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><span>{dur(me.subs[k].secs)}{me.subs[k].secs_today > 0 && <span className="mut">، منهم {dur(me.subs[k].secs_today)} النهارده</span>}</span></div>)}<p className="mut">بيتعد وانت بتذاكر فعلًا، ويقف لو سبت الموقع دقيقة من غير ما تلمسه.</p></section>
-    <section className="card"><h2>نقطك جت منين</h2><p style={{ paddingBottom: 6 }}><Streak s={me.streak} /></p>{Object.entries(FROM).filter(([k]) => me.from[k]).sort((x, y) => me.from[y[0]] - me.from[x[0]]).map(([k, n]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{n}</span><strong className="en">{num(me.from[k])}</strong></div>)}{!me.total && <p className="mut">لسه مفيش نقط. ابدأ بأي مادة.</p>}</section>
-    <InviteCard />
-    <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>الدعم والتقييم</h3><p className="mut">ابعت للأدمن مشكلة أو اقتراح، وشوف الرد على بلاغاتك، وقيّم الموقع.</p></div><button className="btn gh" onClick={() => app.go('support')}><Icon n="mail" />افتح الدعم</button></section>
-    <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>شكل الموقع</h3><p className="mut">اختار الثيم اللي يعجبك، دارك أو لايت.</p></div><button className="btn gh" onClick={() => setModal('look')}><Icon n="brush" />غيّر الثيم</button></section>
-    <section className="card row sp wrap"><div style={{ flex: '1 1 260px' }}><h3>لغة الموقع</h3><p className="mut">نفس حسابك ونقطك في النسختين، وتقدر ترجع في أي وقت.</p></div><Seg v={EN ? 'en' : 'ar'} set={l => l !== (EN ? 'en' : 'ar') && setLang(l)} items={[['ar', '\u0639\u0631\u0628\u064a'], ['en', 'English']]} /></section>
-    <section className="card row sp wrap"><div><h3>حسابي</h3><p className="mut">رقم الواتساب <span className="en">{me.phone}</span>، والأدمن بس بيشوفه.</p></div><div className="row wrap">{!me.google && <button className="btn gh" onClick={() => setModal('code')}><Icon n="lock" />{app.noCode ? 'اعمل كود رجوع الباسورد' : 'كود رجوع جديد'}</button>}<button className="btn gh" onClick={out}>تسجيل الخروج</button>{!me.admin && <button className="btn gh" onClick={() => setModal('del')} style={{ color: 'var(--red)', borderColor: 'var(--red)' }}><Icon n="trash" />امسح حسابي</button>}</div></section></>;
-}
-
 const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
 // in their own files: only the admin ever needs them
 const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminChallenges = later(() => import('./challenges.jsx'), 'AdminChallenges', 1);
@@ -173,6 +160,7 @@ export function Admin({ app }) {
     {tab === 'home' && <><div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => { const to = OPENS[i], Box = to ? 'button' : 'div'; return <Box key={a} {...(to && { onClick: () => { setTab(to[0]); if (to[1]) setView(to[1]); scrollTo(0, 0); }, style: { textAlign: 'start', display: 'flex', flexDirection: 'column' } })}><div className="mut" style={to && { textDecoration: 'underline', textUnderlineOffset: 5 }}>{a}</div><strong style={{ display: 'block', fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></Box>; })}</div>
     <Notes />
     <AfterAnswers />
+    <HourAnswers />
     <ResultsAdmin />
     <Inbox app={app} />
     {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
@@ -185,11 +173,13 @@ export function Admin({ app }) {
 
 export function Modal({ app, kind }) {
   const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(''); };
-  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && kind !== 'source' && kind !== 'closing' && !/^(after|result):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && kind !== 'source' && kind !== 'closing' && !/^(after|result|hours):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   if (kind === 'intro') return <Intro app={app} close={close} />;
   if (kind === 'closing') return <ClosingPopup app={app} close={close} />;
   if (kind === 'source') return <SourceAsk close={close} />;
+  if (kind === 'tip') return <Tip close={close} />;
   if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
+  if (kind.startsWith('hours:')) return <HoursAsk mark={+kind.slice(6)} close={close} />;
   if (kind.startsWith('result:')) return <ResultAsk me={me.id} subject={kind.slice(7)} close={close} />;
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,10,.72)', display: 'flex', padding: 16, overflowY: 'auto', zIndex: 9 }} className="scrim" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" className="card col" style={{ margin: 'auto', maxWidth: 540, width: '100%', padding: '28px 26px', gap: 16 }}>
     {kind === 'look' ? <Looks app={app} close={close} />
