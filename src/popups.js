@@ -13,6 +13,7 @@ const POPUPS = [
   async () => allOver() && await rpc('closing_ask') === 'new' && 'closing',                    // all finals are over: the closing page
   async () => { const s = await rpc('exam_ask'); return s && `after:${s}`; },                  // how did the exam go
   async me => { const s = await rpc('result_ask'); return s && !later(me.id, s) && `result:${s}`; },   // the result is out: what did you get
+  async () => { const h = await rpc('hour_ask'); return h && `hours:${h}`; },                 // 10, 50 or 100 study hours: what helps you study
   async () => await rpc('source_ask') && 'source',                                           // where they heard about the site, once
   async me => !await rpc('my_code') && once(`code:${me.id}`, new Date().toDateString()) && 'code',   // a password account without a recovery code: once a day
   me => once(`tip:${me.id}`, new Date().toDateString()) && 'tip',                                 // the tip of the day, the least important
