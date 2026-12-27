@@ -33,6 +33,17 @@ const { Client } = require('pg'), assert = require('assert');
   let l = await as(adm, 'admin_notices'); assert(l.length === 3 && l[0].to === 'late' && l[0].got === 1 && l[0].opened === 0 && l[1].to === null && l[1].got === all && l[1].opened === 1 && l[2].opened === 1, JSON.stringify(l));
   await as(adm, 'admin_unnotify', [l[1].id]); assert(!(await as(sara, 'notices')).list.some(x => x.kind === 'update')); const sc = (await a.query("select id from app.notices where kind='score' limit 1")).rows[0].id; await as(adm, 'admin_unnotify', [sc]); assert((await a.query('select 1 from app.notices where id=$1', [sc])).rowCount, 'an automatic one was deleted'); console.log('messages: one or all, opened count, delete');
 
+  // marking, removing one, and 7 days
+  await as(adm, 'admin_notify', [null, 'update', '', 'للكل']); const top = (await as(sara, 'notices')).list[0].id;
+  assert((await as(sara, 'notices_mark', [true])).n === 0 && (await as(sara, 'notices')).seen === top); const un = await as(sara, 'notices_mark', [false]); assert(un.n > 0 && (await as(sara, 'notices')).seen === 0);
+  const before = (await as(sara, 'notices')).list.length; await as(sara, 'notices_hide', [top]); await as(sara, 'notices_hide', [top]); assert((await as(sara, 'notices')).list.length === before - 1 && (await as(adm, 'notices')).list.some(x => x.id === top), 'removed for others too');
+  const his = (await as(low, 'notices')).list.find(x => x.kind === 'score').id; await as(sara, 'notices_hide', [his]); assert((await as(low, 'notices')).list.some(x => x.id === his) && !(await a.query('select 1 from app.notice_gone where notice_id=$1', [his])).rowCount, 'removed what is not theirs');
+  await a.query("update app.notices set at = now() - interval '8 days' where id=$1", [his]); assert(!(await as(low, 'notices')).list.some(x => x.id === his), 'an old one shows');
+  const left = (await a.query('select count(*)::int n from app.notices')).rows[0].n; await a.query('select app.prune_notices()'); assert((await a.query('select count(*)::int n from app.notices')).rows[0].n === left - 1);
+  console.log('read, unread, remove for me only, 7 days');
+  for (const [f, x] of [['notices_hide', [top]], ['notices_mark', [true]]]) { await no('anon: ' + f, as(null, f, x, 'anon'), /permission denied/); await no('no account: ' + f, as(null, f, x), /no_profile/); }
+  await no('mark null', as(sara, 'notices_mark', [null]), /bad_notice/); await no('prune', (async () => { const c = await open(); try { await c.query('set role authenticated'); await c.query('select app.prune_notices()'); } finally { await c.end(); } })(), /permission denied/);
+
   // attacks
   for (const [f, x] of [['admin_notify', [null, 'msg', '', 'x']], ['admin_notices', []], ['admin_unnotify', [l[0].id]]]) { await no('student: ' + f, as(nour, f, x), /not_admin/); await no('anon: ' + f, as(null, f, x, 'anon'), /permission denied/); }
   for (const [f, x] of [['bell', []], ['notices', []], ['notices_seen', [1]]]) { await no('anon: ' + f, as(null, f, x, 'anon'), /permission denied/); await no('no account: ' + f, as(null, f, x), /no_profile/); }
