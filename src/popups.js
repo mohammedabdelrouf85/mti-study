@@ -3,12 +3,14 @@
 // due: gets the student, answers with the kind of the modal to open, or nothing.
 import { rpc } from './api.js';
 import { toured } from './intro.jsx';
+import { allOver } from './closing.jsx';
 
 const once = (key, value) => { try { if (localStorage.getItem(key) === value) return false; localStorage.setItem(key, value); return true; } catch { return false; } };
 // "not seen it yet" on the result question: not again today
 const later = (id, s) => { try { return localStorage.getItem(`result-later:${id}:${s}`) === new Date().toDateString(); } catch { return false; } };
 const POPUPS = [
   me => !toured(me.id) && 'intro',                                                             // the tour of the site
+  async () => allOver() && await rpc('closing_ask') === 'new' && 'closing',                    // all finals are over: the closing page
   async () => { const s = await rpc('exam_ask'); return s && `after:${s}`; },                  // how did the exam go
   async me => { const s = await rpc('result_ask'); return s && !later(me.id, s) && `result:${s}`; },   // the result is out: what did you get
   async () => { const h = await rpc('hour_ask'); return h && `hours:${h}`; },                 // 10, 50 or 100 study hours: what helps you study
