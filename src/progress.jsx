@@ -5,6 +5,7 @@ import { Wait, Icon, Meter, Seg, num, pts, dur, failText } from './ui.jsx';
 import { SUBJECTS, FROM } from './pages.jsx';
 import { EN } from './lang.js';
 import { StoryCard } from './story.jsx';
+import { I3 } from './fx.jsx';
 
 // The student's own progress: the last hour, 3 hours and 6 hours, and today against yesterday. The server answers about the one who asks only.
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t));
@@ -22,7 +23,7 @@ export function Progress({ app }) {
   }, [flush]);
   const head = <div className="row sp wrap"><h1>تقدمي</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />ليك انت بس</span></div>;
   if (!v) return <>{head}<Wait bad={bad} /></>;
-  return <>{head}{bad && <p className="err" role="alert">{bad} الأرقام دي من الساعة {clock(v.now)}.</p>}
+  return <>{head}<button className="card row cover" onClick={() => app.go('harvest')} style={{ gap: 14, width: '100%' }}><I3 n="chart" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>حصادك</strong><span className="mut">ملخص سريع لليوم والأسبوع والشهر.</span></span></button>{bad && <p className="err" role="alert">{bad} الأرقام دي من الساعة {clock(v.now)}.</p>}
     <div className="spans">{SPANS.map(([id, name]) => <button key={id} className="card span" aria-pressed={k === id} onClick={() => setK(id)}><span className="mut">{name}</span><strong>{num(v[id].pts)}</strong><span>{v[id].pts > 2 && v[id].pts < 11 ? 'نقط' : 'نقطة'}</span><span className="mut">{dur(v[id].study)} مذاكرة</span></button>)}</div>
     <Window v={v} k={k} card={<StoryCard app={app} />} /></>;
 }
