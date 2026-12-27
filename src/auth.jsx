@@ -31,7 +31,7 @@ export function Rename({ old, google, done, out }) {
     {err && <p className="err" role="alert">{err}</p>}<button className="btn" disabled={busy}>{busy ? 'ثواني...' : 'احفظ الاسم'}</button><button type="button" onClick={out} style={{ minHeight: 44, color: 'var(--mut)' }}>تسجيل الخروج</button></form></div>;
 }
 
-export default function Auth({ onNew }) {
+export default function Auth() {
   const [g, setG] = useState(false); useEffect(() => { googleOn().then(setG); }, []);
   const [reg, setReg] = useState(true), [forgot, setForgot] = useState(false), [f, setF] = useState({ username: '', password: '', phone: '', gender: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const put = k => e => { setF({ ...f, [k]: e.target.value }); setErr(''); };
@@ -43,7 +43,7 @@ export default function Auth({ onNew }) {
     if (reg && !/^01[0125]\d{8}$/.test(phone)) return setErr(FAIL.phone);
     if (reg && !f.gender) return setErr(FAIL.bad_gender);
     setBusy(true); setErr('');
-    try { if (reg) { onNew(true); await register({ username: u, password: f.password, phone, gender: f.gender }); } else await login(u, f.password); } catch (x) { if (reg) onNew(false); setErr(failText(x)); setBusy(false); }
+    try { if (reg) { await register({ username: u, password: f.password, phone, gender: f.gender }); } else await login(u, f.password); } catch (x) { setErr(failText(x)); setBusy(false); }
   };
   return <div className="auth" style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
     <div className="board authart" style={{ flex: '1 1 440px', borderRadius: 0, padding: 48, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
