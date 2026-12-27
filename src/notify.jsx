@@ -22,7 +22,7 @@ const say = x => {
 const when = at => { const s = (Date.now() - new Date(at)) / 1000; return s < 60 ? 'دلوقتي' : s < 120 ? 'من دقيقة' : ago(s); };
 const Item = ({ x, fresh, go }) => {
   const s = say(x), T = s.to && go ? 'button' : 'div';
-  return <T className="row line notice" onClick={s.to && go ? () => go(s.to) : undefined}><span className={`mark ${fresh ? 'new' : ''}`}>{s.m ? <span aria-hidden="true" style={{ fontSize: 24 }}>{s.m}</span> : <Icon n={s.i} s={21} />}</span>
+  return <T className="row notice" onClick={s.to && go ? () => go(s.to) : undefined}><span className={`mark ${fresh ? 'new' : ''}`}>{s.m ? <span aria-hidden="true" style={{ fontSize: 24 }}>{s.m}</span> : <Icon n={s.i} s={21} />}</span>
     <span style={{ flex: 1 }}><strong style={{ display: 'block', fontWeight: 600 }}>{s.t}</strong>{s.d && <span className="say">{s.d}</span>}<span className="mut" style={{ display: 'block', fontSize: 13 }}>{fresh && <strong style={{ color: 'var(--pri)' }}>جديد · </strong>}{s.from && `${s.from} · `}{when(x.at)}</span></span></T>;
 };
 
@@ -30,8 +30,13 @@ export function Bell({ me, setMe, go, load: again }) {
   const [on, setOn] = useState(false), [v, setV] = useState(null), [bad, setBad] = useState(false), [pop, setPop] = useState(null), box = useRef(null), btn = useRef(null), told = useRef(me.bell.last?.id || 0), asked = useRef(0), n = me.bell.n, last = me.bell.last;
   const load = () => rpc('notices').then(x => {
     setBad(false); setV(o => ({ ...x, seen: o ? Math.min(o.seen, x.seen) : x.seen })); const id = x.list[0]?.id; told.current = Math.max(told.current, id || 0);
-    if (id > x.seen) rpc('notices_seen', { p_id: id }).then(() => setMe(m => m && { ...m, bell: { n: 0, last: null } })).catch(() => {});
+    if (id > x.seen) reading.current = rpc('notices_seen', { p_id: id }).then(() => setMe(m => m && { ...m, bell: { n: 0, last: null } })).catch(() => {});
   }).catch(() => setBad(true));
+  // mark all, or take one out of my list. Both answer with the new count of the bell
+  const [busy, setBusy] = useState(false), [fail, setFail] = useState(false), reading = useRef(null);   // a mark waits for the one that opening sends
+  const change = (name, args, shown) => { setBusy(true); setFail(false); Promise.resolve(reading.current).then(() => rpc(name, args)).then(b => { setMe(m => m && { ...m, bell: b }); setV(shown); }).catch(() => setFail(true)).finally(() => setBusy(false)); };
+  const mark = read => change('notices_mark', { p_read: read }, o => o && { ...o, seen: read ? o.list[0]?.id || 0 : 0 });
+  const hide = id => change('notices_hide', { p_id: id }, o => o && { ...o, list: o.list.filter(x => x.id !== id) });
   const open = () => { setPop(null); setV(null); setOn(true); load(); }, close = () => { setOn(false); btn.current?.focus({ preventScroll: true }); }, visit = p => { setOn(false); go(p); };
   // new points may bring a notice, so the server is asked soon after them. Otherwise it comes with the report of every minute
   const first = useRef(me.total);
@@ -46,7 +51,9 @@ export function Bell({ me, setMe, go, load: again }) {
   }, [on]);
   return <><button ref={btn} className="ring3" onClick={() => on ? close() : open()} aria-expanded={on} aria-label={n ? `الإشعارات، ${n} جديد` : 'الإشعارات'} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', position: 'relative' }}><I3 n="bell" />{n > 0 && <span className="badge en" aria-hidden="true">{n > 9 ? '9+' : n}</span>}</button>
     {on && <section ref={box} tabIndex={-1} role="dialog" aria-label="الإشعارات" className="card panel pop"><div className="row sp"><h2>الإشعارات</h2><button onClick={close} aria-label="اقفل" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="x" s={20} /></button></div>
-      <div className="scroll">{!v ? bad ? <p style={{ padding: '14px 0' }}>النت فصل. <button onClick={load} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5, fontWeight: 600 }}>جرّب تاني</button></p> : <p className="mut" style={{ padding: '14px 0' }}>ثواني...</p> : v.list.length ? v.list.map(x => <Item key={x.id} x={x} fresh={x.id > v.seen} go={visit} />) : <p className="mut" style={{ padding: '14px 0' }}>لسه مفيش إشعارات. أول ما تدخل في أول 10 أو توصل 100 نقطة هتلاقيها هنا.</p>}</div></section>}
+      {v?.list.length > 0 && <div className="row wrap" style={{ gap: 16 }}><button className="link" disabled={busy || !v.list.some(x => x.id > v.seen)} onClick={() => mark(true)}>علّم الكل مقروء</button><button className="link" disabled={busy || v.list.every(x => x.id > v.seen)} onClick={() => mark(false)}>علّم الكل غير مقروء</button></div>}
+      {fail && <p className="err" role="alert">ماحصلش. اتأكد من النت وجرّب تاني.</p>}
+      <div className="scroll">{!v ? bad ? <p style={{ padding: '14px 0' }}>النت فصل. <button onClick={load} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5, fontWeight: 600 }}>جرّب تاني</button></p> : <p className="mut" style={{ padding: '14px 0' }}>ثواني...</p> : v.list.length ? v.list.map(x => <div key={x.id} className="row line" style={{ alignItems: 'flex-start', gap: 4 }}><Item x={x} fresh={x.id > v.seen} go={visit} /><button className="del" disabled={busy} onClick={() => hide(x.id)} aria-label={`امسح الإشعار: ${say(x).t}`} title="امسح"><Icon n="trash" s={18} /></button></div>) : <p className="mut" style={{ padding: '14px 0' }}>لسه مفيش إشعارات. أول ما تدخل في أول 10 أو توصل 100 نقطة هتلاقيها هنا.</p>}</div></section>}
     {pop && !on && <button className="card popup pop" role="status" onClick={open}><Item x={pop} fresh /></button>}</>;
 }
 
