@@ -2,6 +2,7 @@ import { I3 } from './fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
 import { SUBJECTS } from './pages.jsx';
+import { REFUSED, adminWhy } from './review.js';
 import { Icon, Seg, num, pts, ago } from './ui.jsx';
 
 const PLACE = ['الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع', 'التامن', 'التاسع', 'العاشر'];
@@ -17,6 +18,8 @@ const say = x => {
   if (x.kind === 'name') return x.n ? { t: 'اتوافق على اسمك الجديد', d: `بقيت \u2068${x.body}\u2069. لو بتدخل باسم وباسورد، ادخل بالاسم ده من دلوقتي.`, i: 'shield', to: 'profile' } : { t: 'اسمك الجديد اترفض', d: `الاسم \u2068${x.body}\u2069 ماتقبلش، واسمك فضل زي ما هو. تقدر تختار اسم تاني.`, i: 'x', to: 'profile' };
   if (x.kind === 'ticket') return { t: x.n === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `في ${num(x.n)} ${x.n < 11 ? 'بلاغات ورسايل مستنية' : 'بلاغ ورسالة مستنيين'} ردك`, d: 'دوس هنا تشوفهم وترد.', i: 'flag', to: 'inbox' };
   if (x.kind === 'reply') return { t: x.title === 'report' ? 'الأدمن رد على بلاغك' : 'الأدمن رد على رسالتك', d: x.body, i: 'mail', to: 'support' };
+  if (x.kind === 'post') { const q = `\u2068${x.body}\u2069`; return [{ t: x.title === 'sad' || x.title === 'care' ? 'رسالة ليك' : 'كلامك مانزلش', d: x.title === 'sad' || x.title === 'care' ? REFUSED[x.title] : `${REFUSED[x.title] || ''}\n${q}`, i: x.title === 'sad' || x.title === 'care' ? 'mail' : 'x', to: x.title === 'sad' ? 'support' : 'posts' }, { t: 'الأدمن وافق على كلامك', d: q, i: 'check', to: 'posts' }, { t: 'الأدمن مسح كلام ليك', d: q, i: 'trash', to: 'posts' }][x.n]; }
+  if (x.kind === 'mod') { const [why, ...b] = x.body.split('\n'); return { t: [`اترفض كلام من \u2068${x.title}\u2069`, `كلام من \u2068${x.title}\u2069 مستني مراجعتك`, `بلاغ عن كلام \u2068${x.title}\u2069`, `\u2068${x.title}\u2069 محتاج حد يطمن عليه`][x.n], d: `${adminWhy(why)}\n\u2068${b.join('\n')}\u2069`, i: x.n > 1 ? 'flag' : x.n ? 'shield' : 'x', to: 'mod' }; }
   return { t: x.title || 'جديد في الموقع', d: x.body, i: 'bell', from: x.title ? 'جديد في الموقع' : '' };
 };
 const when = at => { const s = (Date.now() - new Date(at)) / 1000; return s < 60 ? 'دلوقتي' : s < 120 ? 'من دقيقة' : ago(s); };
