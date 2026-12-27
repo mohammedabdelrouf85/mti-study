@@ -22,7 +22,7 @@ export function Profile({ app }) {
   const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), u = v.me ? app.me.username : v.u, most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
   return <>{back}
     <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
-    {!v.me && <div className="row wrap" style={{ gap: 14 }}><button className="btn" onClick={() => app.dare(v.u)}><Icon n="duo" />اتحداه</button><FriendButton key={v.u} app={app} u={v.u} s={v.friend} /></div>}
+    {!v.me && <div className="row wrap" style={{ gap: 14 }}><button className="btn" onClick={() => app.dare(v.u)}><Icon n="duo" />اتحداه</button><FriendButton key={v.u} app={app} u={v.u} s={v.friend} />{!app.focus && <button className="btn gh" onClick={() => app.askTo({ u: v.u })}><Icon n="help" />اسأله في مادة</button>}</div>}
     {v.me && <Pictures app={app} />}
     {v.me && <EditName app={app} />}
     {v.me && <SignIn app={app} />}

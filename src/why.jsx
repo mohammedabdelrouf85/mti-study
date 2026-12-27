@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rpc } from './api.js';
 import { EN } from './lang.js';
-import { Html, main, pts, failText } from './ui.jsx';
+import { Html, Icon, main, pts, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Pic, Zoom } from './lessons.jsx';
 import { Show } from './show.jsx';
@@ -11,7 +11,7 @@ import { Question, answered, worthOf } from './study.jsx';
 export function Asked({ app, q, wrong, ask, next, cta, explain, children }) {
   const [like, setLike] = useState(null);
   if (like) return <Alike app={app} q={q} ids={like} next={next} back={() => setLike(null)} cta={cta} explain={explain} />;
-  return <>{children}{explain && !wrong && <Explain q={q} />}{wrong && <WhyWrong app={app} q={q} ask={ask} like={setLike} video={explain} />}</>;
+  return <>{children}{explain && !wrong && <Explain q={q} app={app} />}{wrong && <WhyWrong app={app} q={q} ask={ask} like={setLike} video={explain} />}{explain && wrong && <AskAbout app={app} q={q} />}</>;
 }
 
 // After a wrong answer: the slide that covers the question, then a question like it. The server gives both only for a question that was answered.
@@ -42,13 +42,15 @@ function Note({ note }) {
   return <section className="card col" aria-label="الشرح ببساطة"><h2>الشرح ببساطة</h2><Html className="says" h={body((EN ? note.en : note.ar).split('\n'))} /></section>;
 }
 
+// a question of the site goes with what the student asks. Only where "مش فاهم؟" is, so never in an exam, a quiz or a game
+const AskAbout = ({ app, q }) => app.focus ? null : <button className="btn gh" onClick={() => app.askTo({ s: app.sub, q: { id: q.id, q: q.q, code: q.code, o: q.o, tf: q.tf } })} style={{ alignSelf: 'flex-start' }}><Icon n="help" />اسأل زميلك</button>;
 // "مش فاهم؟" on a practice question, before or after answering. Never in an exam, a quiz or a game
-export function Explain({ q }) {
+export function Explain({ q, app }) {
   const [on, setOn] = useState(false), [w, setW] = useState(null), [bad, setBad] = useState('');
   const load = () => { setBad(''); rpc('explain', { p_q: q.id }).then(setW).catch(e => setBad(e.message === 'exam_open' ? 'عندك امتحان مفتوح. كمّله أو سلّمه الأول.' : e.message === 'not_answered' ? 'السؤال ده في كويز لسه ماخلصتوش.' : failText(e))); };
   const toggle = () => { if (!on && !w) load(); setOn(!on); };
   return <>
-    <button className="btn gh" aria-expanded={on} onClick={toggle} style={{ alignSelf: 'flex-start' }}>{on ? 'اقفل الشرح' : 'مش فاهم؟'}</button>
+    <div className="row wrap"><button className="btn gh" aria-expanded={on} onClick={toggle}>{on ? 'اقفل الشرح' : 'مش فاهم؟'}</button><AskAbout app={app} q={q} /></div>
     {on && (!w ? <div className="row sp wrap"><p className="mut" aria-live="polite">{bad || 'بنجيب الشرح...'}</p>{bad && <button className="btn gh" onClick={load}>جرّب تاني</button>}</div>
       : <>{w.note && <Note note={w.note} />}{w.page ? <SlideCard w={w} video /> : !w.note && <p className="card mut" role="status">مفيش سلايد في ملفات الكورس بيشرح السؤال ده.</p>}</>)}
     {on && w && <WhyNot q={q} page={w.page} />}
@@ -76,7 +78,7 @@ function Alike({ app, q, ids, next, back, cta, explain }) {
   const pick = i => { setChoice(i); act(async () => { const r = await rpc('answer_question', { p_q: x.id, p_choice: i }); setRes({ ...r, worth, fresh, fixed }); addPts(r.pts); setMe(m => answered(m, x, r)); app.missed(x.id, r); if (fresh) app.did(x.tf ? 'tf' : 'mcq'); }, setBusy).then(ok => { if (!ok) setChoice(-1); }); };
   return <section ref={box} className="col" aria-label="سؤال شبهه" style={{ gap: 14, scrollMarginTop: 90 }}><h2>سؤال شبهه</h2>
     <Question key={x.id} q={x} data={data} busy={busy} res={res} choice={choice} pick={pick} next={go} cta={label} on={!res ? '' : res.ok ? `صح، كده فهمتها${res.pts ? `. +${res.pts}` : ''}` : 'غلط'} chips={<span className="chip">{worth ? pts(worth) : 'اتحل قبل كده، من غير نقط'}</span>} />
-    {explain && !(res && !res.ok) && <Explain key={'x' + x.id} q={x} />}
+    {explain && !(res && !res.ok) && <Explain key={'x' + x.id} q={x} app={app} />}
     {!res && <button onClick={go} disabled={busy} style={{ minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-end' }}>{next ? 'عدّيه دلوقتي' : label}</button>}
     {res && !res.ok && <WhyWrong key={x.id} app={app} q={x} video={explain} like={n + 1 < list.length ? () => { setN(n + 1); setRes(null); setChoice(-1); } : null} />}</section>;
 }

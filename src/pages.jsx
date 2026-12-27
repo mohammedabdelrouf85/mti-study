@@ -72,6 +72,7 @@ export function Home({ app }) {
     <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s)}%</span></span><Meter p={progress(s)} /></> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
     {!(app.focus && me.duels > 0) && <button className="card row cover" onClick={() => app.dare()} style={{ gap: 16, width: '100%', ...(me.duels > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!me.duels ? 'اتحدى صاحبك' : me.duels === 1 ? 'عندك تحدي مستنيك' : me.duels === 2 ? 'عندك تحديين مستنيينك' : `عندك ${me.duels} تحديات مستنياك`}</strong><span className="mut">نفس الأسئلة، والأسرع يكسب.</span></span></button>}
     <FriendsCard app={app} />
+    {!app.focus && <AskCard app={app} />}
     {!app.focus && <button className="card row cover" onClick={() => go('posts')} style={{ gap: 16, width: '100%' }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>بوستات الدفعة</strong><span className="mut">اقرا كلمة تشجعك، واكتب واحدة لزمايلك.</span></span></button>}
     <section className="col wide"><h2 style={{ fontSize: 28 }}>إزاي تستخدم الموقع</h2><Film /></section>
     <section className="card"><div className="row sp"><h2>أوائل النهارده</h2><button onClick={() => go('board')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>الترتيب كله</button></div>{!top ? <div style={{ paddingTop: 12 }}><Wait /></div> : top.rows.length ? top.rows.slice(0, 5).map(p => <Row key={p.r} p={p} see={app.see} />) : <p className="mut" style={{ padding: '12px 0' }}>لسه محدش جمع نقط النهارده. ابدأ انت.</p>}</section>
@@ -79,6 +80,8 @@ export function Home({ app }) {
 }
 // the way to the friends page, from the home page and the rankings. What waits for an answer stays out of it in focus mode
 const FriendsCard = ({ app }) => { const n = app.focus ? 0 : app.me.friend_asks || 0; return <button className="card row cover" onClick={() => app.go('friends')} style={{ gap: 16, width: '100%', ...(n > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="cup" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!n ? 'أصحابي' : n === 1 ? 'عندك طلب صداقة مستني ردك' : n === 2 ? 'عندك طلبين صداقة مستنيين ردك' : `عندك ${n} طلبات صداقة مستنية ردك`}</strong><span className="mut">ضيف أصحابك، وشوف ترتيبك بينهم وإزاي تبقى الأول.</span></span></button>; };
+// questions between students. Not on the page in focus mode
+const AskCard = ({ app }) => { const n = app.me.asks || 0; return <button className="card row cover" onClick={() => app.askTo()} style={{ gap: 16, width: '100%', ...(n > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!n ? 'اسأل زميلك' : n === 1 ? 'عندك سؤال مستني إجابتك' : n === 2 ? 'عندك سؤالين مستنيين إجابتك' : `عندك ${n} أسئلة مستنية إجابتك`}</strong><span className="mut">حاجة مش فاهمها في مادة؟ اسأل حد من زمايلك.</span></span></button>; };
 export const Rules = () => <ul style={{ margin: 0, paddingInlineStart: 20, display: 'grid', gap: 6 }}>
   <li><strong>الوقت:</strong> 20 نقطة في الساعة وانت بتحل أو بتقلب كروت. لو وقفت مفيش نقط.</li>
   <li><strong>كل يوم:</strong> لو ذاكرت 10 دقايق كل يوم بتاخد 5 نقط تاني يوم، وبتزيد 5 كل يوم لحد 30.</li>
@@ -159,10 +162,10 @@ export function Account({ app }) {
 
 const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
 // in its own file: only the admin ever needs it
-const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminPosts = later(() => import('./posts.jsx'), 'AdminPosts', 1);
+const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminPosts = later(() => import('./posts.jsx'), 'AdminPosts', 1), AdminAsks = later(() => import('./asks.jsx'), 'AdminAsks', 1);
 export function Admin({ app }) {
   const [v, setV] = useState(null), [busy, setBusy] = useState(false), again = useRef(() => {}), [to, setTo] = useState(''), area = useRef(null), [tab, setTab] = useKept('admin.tab', 'home'), [view, setView] = useKept('admin.view', 'recent'), write = useRef(false);
-  useEffect(() => { if (app.want === 'inbox') setTab('home'); if (app.want === 'posts') setTab('posts'); }, [app.want]);
+  useEffect(() => { if (app.want === 'inbox') setTab('home'); if (app.want === 'posts') setTab('posts'); if (app.want === 'asks') setTab('asks'); }, [app.want]);
   useEffect(() => { if (tab === 'home' && write.current && area.current) { write.current = false; area.current.scrollIntoView({ behavior: 'smooth' }); } }, [tab]);
   useEffect(() => { let on = true; const load = () => rpc('admin_view').then(x => on && setV(x)).catch(() => {}); load(); again.current = load; const i = setInterval(() => !document.hidden && load(), 30000); return () => { on = false; clearInterval(i); }; }, []);
   if (!v) return <Wait />;
@@ -174,9 +177,10 @@ export function Admin({ app }) {
   const message = u => { setTo(u); write.current = true; setTab('home'); };
   const save = () => app.act(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })); a.download = `backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, setBusy);
   return <><div className="row sp wrap"><h1>داشبورد الأدمن</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['posts', 'البوستات'], ['invite', 'الدعوات'], ['log', 'التحديثات']]} />
+    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['posts', 'البوستات'], ['asks', 'أسئلة الزمايل'], ['invite', 'الدعوات'], ['log', 'التحديثات']]} />
     {tab === 'log' && <Suspense fallback={<Wait />}><UpdatesLog /></Suspense>}
     {tab === 'posts' && <Suspense fallback={<Wait />}><AdminPosts app={app} /></Suspense>}
+    {tab === 'asks' && <Suspense fallback={<Wait />}><AdminAsks app={app} /></Suspense>}
     {tab === 'invite' && <Invites />}
     {tab === 'users' && <People v={v} view={view} setView={setView} message={message} judge={judge} busy={busy} />}
     {tab === 'online' && <Online app={app} v={v} message={message} judge={judge} busy={busy} />}

@@ -20,6 +20,11 @@ const say = x => {
   if (x.kind === 'ticket') return { t: x.n === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `في ${num(x.n)} ${x.n < 11 ? 'بلاغات ورسايل مستنية' : 'بلاغ ورسالة مستنيين'} ردك`, d: 'دوس هنا تشوفهم وترد.', i: 'flag', to: 'inbox' };
   if (x.kind === 'reply') return { t: x.title === 'report' ? 'الأدمن رد على بلاغك' : 'الأدمن رد على رسالتك', d: x.body, i: 'mail', to: 'support' };
   if (x.kind === 'post') { const q = `\u2068${x.body}\u2069`; return [{ t: x.title === 'sad' || x.title === 'care' ? 'رسالة ليك' : 'كلامك مانزلش', d: x.title === 'sad' || x.title === 'care' ? REFUSED[x.title] : `${REFUSED[x.title] || ''}\n${q}`, i: x.title === 'sad' || x.title === 'care' ? 'mail' : 'x', to: x.title === 'sad' ? 'support' : 'posts' }, { t: 'الأدمن وافق على كلامك', d: q, i: 'check', to: 'posts' }, { t: 'الأدمن مسح كلام ليك', d: q, i: 'trash', to: 'posts' }][x.n]; }
+  if (x.kind === 'help') {   // questions between students. 6 and up are for the admins
+    const u = `\u2068${x.title}\u2069`, s = `\u2068${SUBJECTS.find(y => y[4] === x.body)?.[0] || x.body}\u2069`, q = `\u2068${x.body}\u2069`, soft = x.title === 'sad' || x.title === 'care', [why, ...b] = x.body.split('\n'), d = `${adminWhy(why)}\n\u2068${b.join('\n')}\u2069`;
+    return [{ t: `${u} بيسألك سؤال`, d: `في ${s}. جاوبه لو تعرف.`, i: 'help', to: 'asks' }, { t: `${u} جاوب على سؤالك`, d: `في ${s}.`, i: 'check', to: 'asks' }, { t: soft ? 'رسالة ليك' : 'كلامك ماتبعتش', d: soft ? REFUSED[x.title] : `${REFUSED[x.title] || ''}\n${q}`, i: soft ? 'mail' : 'x', to: x.title === 'sad' ? 'support' : 'asks' }, { t: 'الأدمن وافق على كلامك واتبعت', d: q, i: 'check', to: 'asks' }, { t: 'الأدمن مسح كلام ليك', d: q, i: 'trash', to: 'asks' }, { t: `إجابتك فادت ${u}`, d: `في ${s}. تسلم.`, i: 'check', to: 'asks' },
+      { t: `اترفض سؤال أو إجابة من ${u}`, d, i: 'x', to: 'modasks' }, { t: `سؤال أو إجابة من ${u} مستني مراجعتك`, d, i: 'shield', to: 'modasks' }, { t: `بلاغ عن كلام ${u} لزميله`, d, i: 'flag', to: 'modasks' }, { t: `${u} محتاج حد يطمن عليه`, d, i: 'flag', to: 'modasks' }][x.n];
+  }
   if (x.kind === 'mod') { const [why, ...b] = x.body.split('\n'); return { t: [`اترفض كلام من \u2068${x.title}\u2069`, `كلام من \u2068${x.title}\u2069 مستني مراجعتك`, `بلاغ عن كلام \u2068${x.title}\u2069`, `\u2068${x.title}\u2069 محتاج حد يطمن عليه`][x.n], d: `${adminWhy(why)}\n\u2068${b.join('\n')}\u2069`, i: x.n > 1 ? 'flag' : x.n ? 'shield' : 'x', to: 'mod' }; }
   return { t: x.title || 'جديد في الموقع', d: x.body, i: 'bell', from: x.title ? 'جديد في الموقع' : '' };
 };
@@ -47,7 +52,7 @@ export function Bell({ me, setMe, go, load: again, quiet }) {
   const first = useRef(me.total);
   useEffect(() => { if (me.total === first.current) return; const t = setTimeout(() => { asked.current = Date.now(); first.current = me.total; rpc('bell').then(b => setMe(m => m && { ...m, bell: b })).catch(() => {}); }, Math.max(2000, asked.current + 15000 - Date.now())); return () => clearTimeout(t); }, [me.total, setMe]);
   useEffect(() => { if (!last || last.id <= told.current) return; told.current = last.id; if (on) load(); else setPop(last); }, [last?.id]);
-  useEffect(() => { if (last && ['name', 'ask', 'ticket', 'reply', 'friend'].includes(last.kind)) again(); }, [last?.id]);   // the name, or the count of waiting names or friend requests, is not the one on the page any more
+  useEffect(() => { if (last && ['name', 'ask', 'ticket', 'reply', 'friend', 'help'].includes(last.kind)) again(); }, [last?.id]);   // the name, or the count of waiting names or friend requests, is not the one on the page any more
   useEffect(() => { if (pop && !quiet) { const t = setTimeout(() => setPop(null), 7000); return () => clearTimeout(t); } }, [pop, quiet]);
   useEffect(() => { if (quiet) setOn(false); }, [quiet]);
   useEffect(() => {
