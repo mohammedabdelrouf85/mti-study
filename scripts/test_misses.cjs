@@ -24,6 +24,11 @@ const { Client } = require('pg'), assert = require('assert');
   const list = (await as(adm, 'admin_analysis', ['db1', false])); for (const x of list.mcq) assert.equal(x.missed, r.who.mcq[x.id].length);
   assert((await as(adm, 'admin_missers', [null, true])).students.some(s => s.u === 'boss'));
   const w = await as(adm, 'admin_weak', ['db1', false]); assert(w.length && w.every(x => x.qid));
+  // the topics: most missed first, split by kind, with the names, for the admin only
+  await no('student admin_topics', as(u, 'admin_topics', ['db1', false]), /not_admin/); await no('anon admin_topics', as(null, 'admin_topics', ['db1', false], 'anon'), /permission denied/);
+  const t = await as(adm, 'admin_topics', ['db1', false]); assert.equal(t.reduce((n, x) => n + x.misses, 0), 3 + 1 + 1 + 1); assert(t.every((x, i) => !i || t[i - 1].misses >= x.misses));
+  const top = t.flatMap(x => x.kinds.mcq?.top || []).find(x => x.id === q1); assert.deepEqual(top.who, [{ u: 'nour', n: 3, gone: false }, { u: 'ziad', n: 1, gone: false }]); assert(t.some(x => x.kinds.cards?.misses === 1) && top.right);
+  assert((await as(adm, 'admin_topics', [null, false])).length >= t.length);
   await as(v, 'delete_me'); r = await as(adm, 'admin_missers', ['db1', false]); assert(r.who.mcq[q1].find(x => x.u === 'ziad').gone);
   console.log('ALL OK'); await a.end();
 })().catch(e => { console.error('FAILED', e); process.exit(1); });
