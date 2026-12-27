@@ -18,7 +18,7 @@ const link = { minHeight: 44, fontWeight: 600, textDecoration: 'underline', text
 // one student: a line that opens to everything the site knows about the account
 function Person({ u, at, medal, value, note, time, message, judge, busy }) {
   const [open, setOpen] = useState(false), subs = SUBJECTS.filter(s => u.study[s[4]] > 0), max = Math.max(1, ...subs.map(s => u.study[s[4]]));
-  const facts = [['واتساب', <span className="en">{u.phone}</span>], ['النوع', sex(u)], ['الجهاز', device(u.device)], ['آخر دخول', stamp(u.last_in)], ['آخر خروج', stamp(u.last_out)], ['سجّل يوم', stamp(u.created_at)], ['كل النقط', num(u.total)], ['نقط النهارده', num(u.today)], ['مذاكرة النهارده', dur(u.secs_today)], ['كل المذاكرة', dur(studied(u))], ...(time ? [['وقت على الموقع', dur(time.site)]] : [])];
+  const facts = [['واتساب', <span className="en">{u.phone}</span>], ['الإيميل', u.email ? <span className="en" style={{ overflowWrap: 'anywhere' }}>{u.email}</span> : 'مالوش، داخل باسم وباسورد'], ['النوع', sex(u)], ['الجهاز', device(u.device)], ['آخر دخول', stamp(u.last_in)], ['آخر خروج', stamp(u.last_out)], ['سجّل يوم', stamp(u.created_at)], ['كل النقط', num(u.total)], ['نقط النهارده', num(u.today)], ['مذاكرة النهارده', dur(u.secs_today)], ['كل المذاكرة', dur(studied(u))], ...(time ? [['وقت على الموقع', dur(time.site)]] : [])];
   return <li className="line"><button onClick={() => setOpen(o => !o)} aria-expanded={open} className="row" style={{ width: '100%', gap: 12, minHeight: 52, textAlign: 'start' }}>
       {at > 0 && <strong style={{ width: 28, flex: 'none', textAlign: 'center', fontSize: medal && at < 4 ? 22 : 15 }}>{medal && at < 4 ? ['🥇', '🥈', '🥉'][at - 1] : <span className="mut">{at}</span>}</strong>}
       <span style={{ position: 'relative', flex: 'none' }}><Avatar u={u.u} s={40} />{u.ago < 120 && <span style={{ position: 'absolute', bottom: -2, insetInlineEnd: -2, border: '2px solid var(--card)', borderRadius: '50%', display: 'flex' }}><Dot on /></span>}</span>
@@ -57,7 +57,7 @@ export function People({ v, view, setView, ...x }) {
 
   const students = v.list.filter(u => u.role !== 'admin'), now = sinceMidnight(), q = f.trim().toLowerCase();
   const test = { today: u => u.ago <= now, away: u => u.ago >= 86400, none: u => !studied(u) };
-  const passes = u => (!q || u.u.includes(q) || u.phone.includes(q)) && (!dev || u.device === dev) && (!g || (u.g || 'none') === g) && (!sub || u.study[sub] > 0);
+  const passes = u => (!q || u.u.includes(q) || u.phone.includes(q) || u.email?.toLowerCase().includes(q)) && (!dev || u.device === dev) && (!g || (u.g || 'none') === g) && (!sub || u.study[sub] > 0);
   const t = times?.span === span ? times.by : null, at = u => Date.parse(u.last_in || 0) || 0;
   const spent = u => sub ? u.study[sub] || 0 : t?.[u.u]?.[kind] || 0;
   const order = { recent: seen === 'in' ? (a, b) => at(b) - at(a) : (a, b) => a.ago - b.ago, today: (a, b) => a.ago - b.ago, new: (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at), time: (a, b) => spent(b) - spent(a), points: (a, b) => b[pt] - a[pt], away: (a, b) => a.ago - b.ago, none: (a, b) => a.ago - b.ago, all: (a, b) => a.u.localeCompare(b.u), admin: (a, b) => a.ago - b.ago };
@@ -75,7 +75,7 @@ export function People({ v, view, setView, ...x }) {
   });
   const goneRows = (gone || []).filter(g => !q || g.u.includes(q));
 
-  return <section className="card col" style={{ gap: 14 }}><div className="row sp wrap"><h2>اليوزرز</h2><input type="search" placeholder="دوّر بالاسم أو الرقم" aria-label="دوّر بالاسم أو الرقم" value={f} onChange={e => setF(e.target.value)} style={{ flex: '0 1 300px' }} /></div>
+  return <section className="card col" style={{ gap: 14 }}><div className="row sp wrap"><h2>اليوزرز</h2><input type="search" placeholder="دوّر بالاسم أو الرقم أو الإيميل" aria-label="دوّر بالاسم أو الرقم أو الإيميل" value={f} onChange={e => setF(e.target.value)} style={{ flex: '0 1 300px' }} /></div>
     <div className="row wrap" style={{ gap: 8 }} role="group" aria-label="فلتر اليوزرز">{VIEWS.map(([k, name]) => <button key={k} className="tag" aria-pressed={view === k} onClick={() => setView(k)}>{name}{n(k) !== null && <span style={{ opacity: .75 }}> {num(n(k))}</span>}</button>)}</div>
     {view !== 'gone' && <div className="row wrap"><select value={dev} onChange={e => setDev(e.target.value)} aria-label="الجهاز" style={{ flex: '1 1 150px' }}><option value="">كل الأجهزة</option><option value="phone">موبايل</option><option value="laptop">لابتوب</option></select><select value={g} onChange={e => setG(e.target.value)} aria-label="النوع" style={{ flex: '1 1 150px' }}><option value="">ولاد وبنات</option><option value="m">ولاد</option><option value="f">بنات</option><option value="none">ماختاروش</option></select><select value={sub} onChange={e => setSub(e.target.value)} aria-label="المادة" style={{ flex: '2 1 200px' }}><option value="">كل المواد</option>{SUBJECTS.map(s => <option key={s[4]} value={s[4]}>{s[0]}</option>)}</select></div>}
     {view === 'recent' && <Seg v={seen} set={setSeen} items={[['seen', 'آخر ظهور'], ['in', 'آخر تسجيل دخول']]} />}
