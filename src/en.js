@@ -2,6 +2,8 @@
 // New Arabic text in a page needs a line here. "npm run english" lists the ones that are missing; until then the page shows them in Arabic.
 export default {
   'الموقع كله': 'Whole site', 'كل تخصص': 'By major', 'هنا نقط مواد التخصص ده بس.': 'Only points from the subjects of this major count here.', 'هنا نقط المادة دي بس.': 'Only points from this subject count here.', 'نقط الوقت والأيام ورا بعض وأول 10 بتتحسب في ترتيب الموقع كله.': 'Points for time, daily streaks and the daily top 10 count in the whole site ranking.', 'قوائم أوائل لكل تخصص ولكل مادة': 'Rankings for each major and each subject',
+  // the honour board by study time
+  'بالنقط': 'By points', 'بوقت المذاكرة': 'By study time', 'الترتيب هنا بوقت المذاكرة الفعلي مش بعدد الأسئلة. بيتحسب وانت بتحل أسئلة أو بتقلّب كروت، ووقت الخمول مايتحسبش، وبحد أقصى 10 ساعات في اليوم.': 'This ranking is by real study time, not by the number of questions. It counts while you answer questions or go through cards, idle time is left out, and at most 10 hours a day count.', 'أيام المذاكرة: {0}': 'Study days: {0}', 'لسه محدش ذاكر هنا. المركز الأول مستنيك.': 'Nobody has studied here yet. First place is waiting for you.', 'ملكش وقت مذاكرة في الفترة دي لسه.': 'You have no study time in this period yet.',
   // the updates log
   'التحديثات': 'Updates', 'كل التحديثات': 'All updates', 'أول نزول للموقع': 'First published', 'آخر تحديث': 'Last update', 'الأحدث فوق. المواعيد بتوقيت القاهرة.': 'Newest first. Times are Cairo time.', 'لسه مانزلش': 'Not published yet', 'log.jsx|تحديث': 'updates', 'log.jsx|جديد': 'New', 'log.jsx|تحسين': 'Better', 'log.jsx|إصلاح': 'Fix', 'log.jsx|محتوى': 'Content',
   // dates and shared words
