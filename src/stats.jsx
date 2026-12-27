@@ -105,6 +105,29 @@ function Weak({ sub, admins, who }) {
       <details><summary>أكتر سؤال وقعوا فيه</summary><div className="col" style={{ gap: 8, paddingTop: 8 }}><Html lang="en" style={{ direction: 'ltr', textAlign: 'left', fontWeight: 600 }} h={fmt(x.q, 1)} />{x.code && <pre className="code">{x.code}</pre>}<div><span className="mut">الصح: </span><Html as="span" className="en" h={fmt(x.right, 1)} style={{ color: 'var(--ok)', fontWeight: 600 }} /> <span className="mut">(وقع فيه {people(x.qn)})</span></div><Names list={who?.mcq?.[x.qid]} /></div></details></div>)}
     {!v.length && <p style={{ paddingTop: 10 }}>لسه مفيش غلطات متسجلة على مواضيع المادة دي.</p>}{v.length > more && <button className="btn gh" onClick={() => setMore(more + 10)} style={{ marginTop: 12 }}>اعرض كمان</button>}</section>;
 }
+// the topics from the most missed to the least, and inside each what is missed: MCQ, true or false, or cards
+const SORTS = [['mcq', 'MCQ'], ['tf', 'صح وغلط'], ['cards', 'فلاش كاردز']];
+function TopicMisses({ sub, admins }) {
+  const [pick, setPick] = useState(''), [v, wait] = useAsk('admin_topics', { p_subject: sub === 'all' ? null : sub, p_admins: admins });
+  useEffect(() => setPick(''), [sub]);
+  if (!v) return wait;
+  const key = x => x.s + '|' + x.t, list = v.filter(x => !pick || key(x) === pick);
+  return <section className="card col"><h2>أكتر المواضيع اللي بيقعوا فيها</h2><p className="mut">مترتبة بعدد الإجابات الغلط، من الأكتر للأقل. الأرقام من الأسئلة والكويز والامتحان الشامل والكروت.</p>
+    {v.length > 1 && <Pick label="الموضوع" v={pick} set={setPick} items={[['', 'كل المواضيع'], ...v.map(x => [key(x), sub === 'all' ? `${subject(x.s)}: ${x.name}` : x.name])]} />}
+    {list.map(x => <TopicRow key={key(x) + pick} x={x} i={v.indexOf(x)} all={sub === 'all'} open={!!pick} />)}
+    {!v.length && <p>لسه مفيش إجابات غلط هنا.</p>}</section>;
+}
+function TopicRow({ x, i, all, open }) {
+  const has = SORTS.filter(([k]) => x.kinds[k]), most = [...has].sort((a, b) => x.kinds[b[0]].misses - x.kinds[a[0]].misses)[0], [k, setK] = useState(most[0]), [show, setShow] = useState(open), y = x.kinds[k];
+  return <div className="line col" style={{ gap: 10 }}>
+    <div className="row sp wrap" style={{ gap: '4px 14px' }}><span className="row" style={{ gap: 12, minWidth: 0 }}><strong className="mut" style={{ width: 24, flex: 'none', textAlign: 'center' }}>{i + 1}</strong><strong style={{ fontSize: 18, fontWeight: 600 }}>{x.name}</strong>{all && <span className="chip en">{subject(x.s)}</span>}</span><span><strong style={{ color: 'var(--red)' }}>{num(x.misses)}</strong> غلط من {num(x.asks)} ({pct(x.misses, x.asks)}%)، {people(x.n)}</span></div>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>{SORTS.map(([s, n]) => { const z = x.kinds[s]; return <div key={s} style={{ textAlign: 'center', borderRadius: 10, padding: '8px 4px', background: 'var(--soft)' }}><div className="mut">{n}</div>{z ? <><strong style={{ fontSize: 20, color: z.misses ? 'var(--red)' : 'inherit' }}>{num(z.misses)}</strong><div className="mut" style={{ fontSize: 13 }}>غلط، {pct(z.misses, z.asks)}%</div></> : <div className="mut">لسه</div>}</div>; })}</div>
+    <p>أكتر حاجة بيقعوا فيها هنا: <strong>{most[1]}</strong></p>
+    <button onClick={() => setShow(!show)} aria-expanded={show} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5, alignSelf: 'flex-start' }}>{show ? 'اقفل' : 'وريني بيقعوا في إيه بالظبط'}</button>
+    {show && <><Seg v={k} set={setK} items={has} />{y.top.length ? y.top.map(q => <div key={q.id} className="col" style={{ gap: 8 }}><Html lang="en" style={{ direction: 'ltr', textAlign: 'left', fontWeight: 600 }} h={fmt(q.q, 1)} />{q.code && <pre className="code">{q.code}</pre>}
+      <div><span className="mut">الصح: </span>{k === 'cards' ? <Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(q.right, 1)} /> : <Html as="span" className="en" h={fmt(q.right, 1)} style={{ color: 'var(--ok)', fontWeight: 600 }} />}</div>
+      <p><strong style={{ color: 'var(--red)' }}>{num(q.misses)}</strong> غلط من {num(q.asks)}</p><Names list={q.who} /></div>) : <p className="mut">مفيش غلطات في النوع ده.</p>}</>}</div>;
+}
 function Wrong({ admins }) {
   const [sub, setSub] = useState(SUBJECTS[0][4]), [k, setK] = useState('mcq'), [more, setMore] = useState(10), [v, wait] = useAsk('admin_analysis', { p_subject: sub === 'all' ? null : sub, p_admins: admins }), [names, waitN] = useAsk('admin_missers', { p_subject: sub === 'all' ? null : sub, p_admins: admins }), [, name, note] = LISTS.find(x => x[0] === k);
   const topic = x => v.names[x.s]?.[x.t] || x.t, tag = x => <>{sub === 'all' && <span className="chip en">{subject(x.s)}</span>}{x.t && <span className="chip">{topic(x)}</span>}</>;
@@ -117,12 +140,12 @@ function Wrong({ admins }) {
         <span className="meter" style={{ display: 'block' }}><i style={{ '--p': pct(x.misses, x.asks), background: 'var(--red)' }} /></span>
         <Names list={names?.who[k]?.[x.id]} />
         <details><summary>الإجابة</summary><div className="col" style={{ gap: 8, paddingTop: 10 }}>{k === 'cards' ? <Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(x.a, 1)} /> : <><div><span className="mut">الصح: </span><Html as="span" className="en" h={fmt(x.right, 1)} style={{ color: 'var(--ok)', fontWeight: 600 }} /></div>{x.pick && <div><span className="mut">أكتر غلطة اختاروها: </span><Html as="span" className="en" h={fmt(x.pick, 1)} style={{ color: 'var(--red)', fontWeight: 600 }} /></div>}{x.why && <Html h={fmt(x.why)} />}</>}</div></details></>}</div></div></li>;
-  return <><Pick label="المادة" v={sub} set={s => { setSub(s); setMore(10); }} items={[...SUBJECTS.map(s => [s[4], s[0]]), ['all', 'كل المواد']]} />
+  return <><div role="group" aria-label="المادة" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 8 }}>{[...SUBJECTS.map(s => [s[4], s[0]]), ['all', 'كل المواد']].map(([s, n]) => <button key={s} className={`btn ${s === 'all' ? '' : 'en '}${s === sub ? '' : 'gh'}`} aria-pressed={s === sub} onClick={() => { setSub(s); setMore(10); }} style={{ fontSize: 13, lineHeight: 1.35, padding: '6px 8px', justifyContent: 'center', textAlign: 'center', whiteSpace: 'normal' }}>{n}</button>)}</div>
+    <TopicMisses key={'t' + admins} sub={sub} admins={admins} />
     {names ? <Students key={'s' + admins} list={names.students} /> : waitN}
     {sub !== 'all' && <Weak key={sub} sub={sub} admins={admins} who={names?.who} />}
     {!v ? wait : <>
       <Boxes list={[['حلوا أسئلة', num(v.active), `من ${people(v.users)}`], ['إجابات', num(v.answers)], ['منها غلط', num(v.missed), `${pct(v.missed, v.answers)}%`], ['أسئلة وقعوا فيها', v.mcq.length >= 50 ? '50+' : num(v.mcq.length)], ['متوسط الامتحانات', v.papers.length ? `${Math.round(v.papers.reduce((a, p) => a + p.pct * p.tries, 0) / v.papers.reduce((a, p) => a + p.tries, 0))}%` : '-']]} />
-      <section className="card"><h2>أضعف المواضيع</h2><p className="mut">نسبة الإجابات الغلط من كل الإجابات في الموضوع.</p>{v.topics.length ? v.topics.slice(0, 8).map(x => <div key={x.s + x.t} className="row line wrap" style={{ gap: '6px 16px' }}><div style={{ flex: '1 1 200px' }}><strong style={{ fontWeight: 600 }}>{topic(x)}</strong>{sub === 'all' && <div className="mut en" style={{ textAlign: 'right' }}>{subject(x.s)}</div>}</div><span className="mut">{num(x.missed)} غلط من {num(x.n)}</span><span className="meter" style={{ flex: '0 1 150px', minWidth: 110 }}><i style={{ '--p': pct(x.missed, x.n), background: 'var(--red)' }} /></span><strong style={{ width: 48 }}>{pct(x.missed, x.n)}%</strong></div>) : <p style={{ paddingTop: 10 }}>لسه مفيش إجابات غلط هنا.</p>}</section>
       <section className="card col"><h2>أكتر حاجات بيقعوا فيها</h2><Seg v={k} set={x => { setK(x); setMore(10); }} items={LISTS} /><p className="mut">{note}</p>
         {v[k].length ? <><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{v[k].slice(0, more).map((x, i) => <Item key={x.id} x={x} i={i} />)}</ol>{v[k].length > more && <button className="btn gh" onClick={() => setMore(more + 10)} style={{ alignSelf: 'center' }}>اعرض كمان</button>}</> : <p style={{ padding: '12px 0' }}>لسه مفيش حاجة في {name}. أول ما الطلاب يحلوا هتظهر هنا.</p>}</section></>}</>;
 }
