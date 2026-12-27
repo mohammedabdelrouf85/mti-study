@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { rpc, rename, setGender } from './api.js';
+import { rpc, rename, setGender, setPicture } from './api.js';
+import { PICS, picFile, usePic, setPic, askPic } from './pics.js';
 import { Wait, Icon, Avatar, Meter, num, dur, FAIL, Gender, failText } from './ui.jsx';
 import { SUBJECTS, FROM, Streak } from './pages.jsx';
 
@@ -18,6 +19,7 @@ export function Profile({ app }) {
   return <>{back}
     <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1>{v.me && <p className="mut">ده بروفايلك</p>}</div></div>
     {!v.me && <button className="btn" onClick={() => app.dare(v.u)} style={{ alignSelf: 'flex-start' }}><Icon n="duo" />اتحداه</button>}
+    {v.me && <Pictures app={app} />}
     {v.me && <EditName app={app} />}
     <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${Object.keys(app.me.subs).length} مواد`]]} />
     <section className="card"><h2>{v.me ? 'نقطك في كل مادة' : 'النقط في كل مادة'}</h2>{v.me && <p className="mut">الجزء ده زمايلك بيشوفوه لما يدوسوا على اسمك.</p>}
@@ -25,6 +27,15 @@ export function Profile({ app }) {
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
       {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>
     {v.mine && <Mine v={v} me={app.me} />}</>;
+}
+
+// six cartoon pictures to choose from. Photos are not allowed
+function Pictures({ app }) {
+  const u = app.me.username, mine = usePic(u), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const pick = async k => { if (busy || k === mine) return; setBusy(true); setErr(''); try { await setPicture(k); setPic(u, k); } catch (x) { setErr(failText(x)); } setBusy(false); };
+  return <section className="card col"><div><h2>صورتك</h2><p className="mut">اختار الصورة اللي تعجبك. زمايلك بيشوفوها جنب اسمك.</p></div>
+    <div role="group" aria-label="صورتك" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 96px))', gap: 14, justifyContent: 'center' }}>{PICS.map((k, i) => <button key={k} type="button" aria-pressed={mine === k} aria-label={`صورة رقم ${i + 1}`} disabled={busy} onClick={() => pick(k)} style={{ padding: 3, borderRadius: '50%', aspectRatio: '1', border: `3px solid ${mine === k ? 'var(--pri)' : 'transparent'}` }}><img src={picFile(k)} alt="" width="96" height="96" style={{ display: 'block', width: '100%', height: 'auto', borderRadius: '50%' }} /></button>)}</div>
+    {err && <p className="err" role="alert">{err}</p>}</section>;
 }
 
 // a name that the review accepts changes at once. Any other one waits for the admin, and the old name stays
@@ -38,7 +49,7 @@ function EditName({ app }) {
     {on && <form className="col" onSubmit={save} noValidate><label className="col" style={{ gap: 6 }}><span>الاسم الجديد</span><input type="text" className="en" name="newname" autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={20} placeholder="menna_ali" value={u} onChange={e => { setU(e.target.value); setErr(''); }} /><span className="mut">اسمك الحقيقي بالإنجليزي. لو مناسب هيتغير على طول، ولو لأ الأدمن هيراجعه الأول.{!me.google && ' وأول ما يتغير هتدخل الموقع بيه، وبنفس الباسورد.'}</span></label>
       <div className="row wrap"><button className="btn" disabled={busy || !u.trim()}>{busy ? 'ثواني...' : 'احفظ الاسم'}</button><button type="button" className="btn gh" disabled={busy} onClick={() => { setOn(false); setErr(''); }}>إلغاء</button></div></form>}
     {err && <p className="err" role="alert">{err}</p>}{done && <p role="status" style={{ color: 'var(--ok)' }}>{done}</p>}
-    <div className="row line sp wrap"><div><strong style={{ fontWeight: 600 }}>ولد ولا بنت؟</strong><div className="mut">زمايلك مش بيشوفوه.</div></div><div style={{ flex: '0 1 240px' }}><Gender v={me.gender} busy={busy} set={g => g !== me.gender && run(() => setGender(g))} /></div></div></section>;
+    <div className="row line sp wrap"><div><strong style={{ fontWeight: 600 }}>ولد ولا بنت؟</strong><div className="mut">لو ما اخترتش صورة، صورتك بتتحدد على أساسه.</div></div><div style={{ flex: '0 1 240px' }}><Gender v={me.gender} busy={busy} set={g => g !== me.gender && run(async () => { await setGender(g); askPic(me.username); })} /></div></div></section>;
 }
 
 function Mine({ v, me }) {
