@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef } from 'react';
 import { ICONS } from './icons.js';
 import { roll } from './motion.js';
 import { EN, setLang } from './lang.js';
+import { usePic, picFile } from './pics.js';
 export const Icon = ({ n, s = 20 }) => <svg viewBox="0 0 24 24" width={s} height={s} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', ...(EN && n === 'back' && { transform: 'scaleX(-1)' }) }}><path d={ICONS[n]} /></svg>;
 const TONES = ['#e9b44c', '#7fb7a3', '#d98c7a', '#9db4d8', '#c9c2ae', '#b98fb3', '#8fc1d4', '#d9b48c'];
 export function Avatar({ u = '', s = 40 }) {
-  const t = TONES[[...u].reduce((n, c) => n + c.charCodeAt(0), 0) % 8];
-  return <span aria-hidden="true" style={{ width: s, height: s, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', background: t, color: '#1c2420', fontWeight: 700, fontSize: s * .44, lineHeight: 1 }}>{u.slice(0, 1).toUpperCase()}</span>;
+  const k = usePic(u), t = TONES[[...u].reduce((n, c) => n + c.charCodeAt(0), 0) % 8];
+  return <span aria-hidden="true" style={{ width: s, height: s, borderRadius: '50%', flex: 'none', display: 'grid', position: 'relative', overflow: 'hidden', placeItems: 'center', background: t, color: '#1c2420', fontWeight: 700, fontSize: s * .44, lineHeight: 1 }}>{u.slice(0, 1).toUpperCase()}{k && <img src={picFile(k)} alt="" width={s} height={s} onError={e => { e.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />}</span>;
 }
 export const Html = ({ h, as: T = 'div', ...p }) => EN && p.lang === 'ar' ? null : <T {...p} dangerouslySetInnerHTML={{ __html: h }} />;   // the Arabic half of a text is left out of the English version.
 // a title is kept as [English, Arabic]: the one for this version
