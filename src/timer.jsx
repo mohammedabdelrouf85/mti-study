@@ -4,8 +4,8 @@ import { NIGHT } from './night-maps.js';
 
 // the Pomodoro rounds of the study plan: minutes of study, then minutes of rest
 export const ROUNDS = { 25: 5, 45: 15 };
-// minutes for one of each step, the same numbers as the exam night (night-maps.js). A full exam there takes 60
-export const cost = (k, sub) => { const N = NIGHT[sub] || NIGHT.db1; return k === 'tf' ? 1 / 3 : k === 'essay' ? N.e : k === 'exam' ? 60 : ['mcq', 'due', 'wrong'].includes(k) ? N.q : 1; };
+// minutes for one of each step, the numbers of the exam night (night-maps.js) except the slide: 1.5 here (asked by Raouf), 1 there. A full exam takes 60
+export const cost = (k, sub) => { const N = NIGHT[sub] || NIGHT.db1; return k === 'lesson' ? 1.5 : k === 'tf' ? 1 / 3 : k === 'essay' ? N.e : k === 'exam' ? 60 : ['mcq', 'due', 'wrong'].includes(k) ? N.q : 1; };
 // the counts that can be picked inside a round: smaller ones than usual, so small things can fill it together
 export const SHORT = { lesson: [5, 10, 15, 20, 25, 30, 35, 40, 45], due: [5, 10, 15, 20, 30, 40, 60], learn: [10, 20, 30, 40], cards: [10, 20, 30, 40], mcq: [5, 10, 15, 20, 30, 40, 60], tf: [5, 10, 20, 30, 45, 60, 75, 90, 135], wrong: [5, 10, 15, 20, 30, 40, 60], essay: [1, 2, 3, 4, 7], exam: [1] };
 
