@@ -1,6 +1,8 @@
 // The opening screen of every load: a book opens, a pen writes in it, and the book grows until the student is inside it. 2.75 seconds.
 // It is a plain file, read before the site itself, so it is on the screen while the site is still being downloaded.
 // The site calls window.splashReady() when it has something to show. If that comes late, the pen keeps writing until then.
+// It also guards the start. An iPhone opens a closed tab from a kept copy of the page, however old, and the files named in that copy may be gone
+// since the last update: nothing would be drawn, on a white screen. This file has no hash in its name, so an old copy gets it too, and it asks for the new page.
 (function () {
   if (window.top !== window.self) return;
   var TOTAL = 2750, LEAVE = 850, WAIT = 15000, start = performance.now(), root = document.documentElement;
@@ -66,6 +68,7 @@
     + '#splash.go .zoom{animation:sp-zoom .62s cubic-bezier(.6,0,.9,.3) forwards}#splash.go .fill{animation:sp-fill .3s .3s linear forwards}#splash.go .ink .t path,#splash.go .pen,#splash.go .pen>g{animation-play-state:paused}#splash.go .pen{opacity:0;transition:opacity .2s}'
     + '@keyframes sp-in{from{opacity:0;transform:translateX(-25%) scale(.8)}}@keyframes sp-mid{to{transform:none}}@keyframes sp-open{to{transform:rotateY(-180deg)}}@keyframes sp-show{from{opacity:0}}@keyframes sp-wag{from{transform:translateY(-1.500px) rotate(-2deg)}to{transform:translateY(1px) rotate(2deg)}}'
     + '@keyframes sp-zoom{to{transform:scale(16)}}@keyframes sp-fill{to{opacity:1}}@keyframes sp-out{to{opacity:0}}' + keys
+    + '#splash .stop{direction:' + (rtl ? 'rtl' : 'ltr') + ';max-width:420px;margin:24px;text-align:center;font:400 17px/1.8 "Alexandria Variable",Tahoma,sans-serif;color:' + (light ? '#17224d' : '#f4f2e8') + '}#splash .stop h1{font-size:26px;margin:0 0 6px}#splash .stop p{margin:0 0 18px}#splash .stop button+p{margin:14px 0 0}#splash .stop button{font:inherit;font-weight:700;min-height:48px;padding:8px 26px;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation;background:' + (light ? '#1f3fa8' : '#ffe291') + ';color:' + (light ? '#fff' : '#1c2420') + '}'
     // a device that asks for less motion: the book is open from the start and does not grow
     + '@media(prefers-reduced-motion:reduce){#splash .book{animation:none;transform:none}#splash .cover{animation:none;transform:rotateY(-180deg)}#splash .pen>g{animation:none}#splash.go .zoom{animation:none}#splash.go .fill{animation:none}}';
 
@@ -76,8 +79,24 @@
   el.innerHTML = '<style>' + css + '</style><div class="zoom"><div class="flip"><div class="book"><div class="back"></div><div class="page"></div><div class="cover"><div class="out"><svg viewBox="0 0 64 64">' + SIGNS[look] + '</svg></div><div class="in"><i></i></div></div><svg class="ink" viewBox="0 0 100 136"><g class="t">' + lines + '</g>' + pen + '</svg><div class="fill"></div></div></div></div>';
   document.body.appendChild(el); root.classList.add('opening'); root.style.background = c[0];
 
-  var ready = false, gone = false, timer;
+  var ready = false, gone = false, stuck = false, timer;
   var go = function () { if (gone) return; gone = true; clearTimeout(timer); el.classList.add('go'); setTimeout(function () { root.classList.remove('opening'); }, LEAVE - 380); setTimeout(function () { el.remove(); root.style.background = ''; }, LEAVE); };
-  window.splashReady = function () { if (ready) return; ready = true; setTimeout(go, Math.max(0, TOTAL - LEAVE - (performance.now() - start))); };
-  timer = setTimeout(go, WAIT);   // never keep a student out: without an answer the page behind shows what it has
+  // opens the page again under an address that no kept copy has. The number of tries is in the address, because storage can be closed
+  var tries = +(/[?&]fresh=(\d)/.exec(location.search) || [])[1] || 0;
+  var renew = function (n) { var u = new URL(location.href); u.searchParams.set('fresh', n + '-' + Date.now()); location.replace(u.href); };
+  // the site could not start: say so with a way out, never an empty page. If it starts after all, this goes away with the opening screen
+  var say = function () {
+    if (ready || el.querySelector('.stop')) return; clearTimeout(timer);
+    var t = rtl ? ['الموقع مافتحش', 'نقطك وإجاباتك محفوظة. اتأكد من النت، ودوس على الزرار عشان نفتح لك آخر نسخة.', 'افتح آخر نسخة', 'لو فضلت كده، حدّث المتصفح أو نظام الموبايل.'] : ['The site did not open', 'Your points and answers are saved. Check your connection, then press the button to open the newest version.', 'Open the newest version', 'If it stays like this, update your browser or your phone.'];
+    var box = document.createElement('div'); box.className = 'stop'; box.setAttribute('role', 'alert');
+    box.innerHTML = '<h1>' + t[0] + '</h1><p>' + t[1] + '</p><button type="button">' + t[2] + '</button><p><small>' + t[3] + '</small></p>'; box.querySelector('button').onclick = function () { renew(1); };
+    el.querySelector('.zoom').style.display = 'none'; el.removeAttribute('aria-hidden'); el.appendChild(box);
+  };
+  var lost = function () { if (ready || stuck) return; stuck = true; if (tries < 2 && navigator.onLine !== false) renew(tries + 1); else say(); };
+  // only until the site has started: after that src/load.jsx looks after a page that does not arrive, and nothing is opened again under a student who is working
+  addEventListener('error', function (e) { var t = e.target, f = t && (t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' ? t.href : ''); if (f && f.indexOf('/assets/') > 0) lost(); else if (!ready && String(e.filename).indexOf('/assets/') > 0 && !(document.getElementById('root') || {}).firstChild) say(); }, true);
+  addEventListener('unhandledrejection', function (e) { if (/module|preload/i.test(e.reason && e.reason.message)) lost(); });
+
+  window.splashReady = function () { if (ready) return; ready = true; if (tries) try { var u = new URL(location.href); u.searchParams.delete('fresh'); history.replaceState(history.state, '', u.href); } catch (e) { /* the address stays long */ } setTimeout(go, Math.max(0, TOTAL - LEAVE - (performance.now() - start))); };
+  timer = setTimeout(function () { var r = document.getElementById('root'); if (r && r.firstChild) go(); else say(); }, WAIT);   // never keep a student out: without an answer the page behind shows what it has
 })();
