@@ -1,0 +1,26 @@
+/* The streak card keeps its own fire colours in every look, light or dark, so its text is always white on the dark side */
+.app .card.streak{gap:16px;color:#fff;border-color:#ffb3574d;background:radial-gradient(120% 90% at 12% 0%,#ff8a1f40,transparent 60%),linear-gradient(150deg,#2b140c,#5a2309 60%,#83330a)}
+.app .card.streak.lit{background:radial-gradient(120% 90% at 12% 0%,#ffc24c59,transparent 62%),linear-gradient(150deg,#56200a,#94390a 58%,#b04a07)}
+.app .streak :is(h2,p,strong,small){color:#fff}
+.app .sk-top{display:flex;align-items:center;gap:18px}
+/* the ring fills with the minutes of today */
+.app .sk-ring{--p:0;flex:none;width:118px;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;justify-items:center;background:radial-gradient(closest-side,#2b140c 82%,transparent 83% 99%,#0000),conic-gradient(#ffc24c calc(var(--p)*1%),#ffffff24 0);box-shadow:0 0 0 1px #00000040}
+.app .streak.lit .sk-ring{box-shadow:0 0 26px #ffb24399}
+.app .sk-ring svg{width:38px;height:38px;fill:#ffffff38}
+.app .streak.lit .sk-ring svg,.app .streak .sk-week svg{fill:#ffc24c}
+.app .sk-ring strong{font-size:38px;line-height:1.05}
+.app .sk-say{display:grid;gap:6px;justify-items:start;min-width:0}
+.app .sk-say h2{font-size:24px;margin:0}
+.app .sk-best{font-size:14px;padding:4px 12px;border-radius:99px;background:#00000047;border:1px solid #ffffff26}
+.app .sk-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none;text-align:center}
+.app .sk-week li{display:grid;justify-items:center;gap:6px;padding:8px 0;border-radius:14px;background:#00000038;border:2px solid transparent}
+.app .sk-week li.now{border-color:#ffc24c}
+.app .sk-week span{display:grid;place-items:center;width:100%;max-width:32px;aspect-ratio:1;border-radius:50%;background:#ffffff1a}
+.app .sk-week li.done span{background:#2b140c}
+.app .sk-week svg{width:70%;height:70%}
+.app .sk-week small{font-size:12px;opacity:.85}
+.app .sk-rule{font-size:13px;opacity:.85}
+@media (max-width:440px){.app .sk-top{gap:14px}.app .sk-ring{width:100px}.app .sk-ring strong{font-size:32px}.app .sk-ring svg{width:30px;height:30px}.app .sk-say h2{font-size:21px}.app .sk-week{gap:4px}}
+@media (prefers-reduced-motion:no-preference){.app .streak.lit .sk-ring svg{animation:sk-flame 1.8s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes sk-flame{to{transform:scale(1.08,1.12)}}}
+.app .sk-say h2::first-letter{text-transform:uppercase}
+@media (max-width:360px){.app .sk-top{flex-direction:column;text-align:center}.app .sk-say{justify-items:center}}
