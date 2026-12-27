@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useKept, recall, keep } from './spot.js';
 import { rpc, page, grade } from './api.js';
 import { Wait, Icon, Html, Seg, pts, num, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
@@ -12,9 +13,12 @@ const isTable = x => !!x.db?.startsWith('T');
 export const TableEssays = ({ app }) => <Essays app={app} tables />;
 
 export function Essays({ app, tables }) {
-  const { sub, name, go } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null), [k, setK] = useState(tables ? 'tables' : 'all');
+  const { sub, name, go } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null), [k, setK] = useKept('essay.k', tables ? 'tables' : 'all'), was = useRef(recall('essay'));
   const load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(setL).catch(x => setBad(failText(x))); }; useEffect(() => { if (!e) load(); }, [e]);
-  if (e) return <Essay key={e.id} app={app} e={e} close={() => { setE(null); scrollTo(0, 0); }} />;
+  // the question that was open before a refresh is opened again
+  useEffect(() => { const id = was.current; if (!l || !id) return; was.current = null; const all = l.list, mix = all.some(isTable), i = (!mix || k === 'all' ? all : all.filter(x => isTable(x) === (k === 'tables'))).findIndex(x => x.id === id); const x = all.find(x => x.id === id); if (x) setE({ ...x, i: Math.max(0, i) }); }, [l]);
+  useEffect(() => { if (e) keep('essay', e.id); }, [e]);
+  if (e) return <Essay key={e.id} app={app} e={e} close={() => { keep('essay', null); setE(null); scrollTo(0, 0); }} />;
   const mix = l?.list.some(isTable), list = !mix || k === 'all' ? l?.list : l.list.filter(x => isTable(x) === (k === 'tables'));
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>مقالي بالكاميرا</h1><p>{k === 'tables' ? 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.' : 'حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.'}</p></div>
     {!l ? <Wait bad={bad} again={load} /> : <>
