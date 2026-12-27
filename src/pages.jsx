@@ -8,6 +8,7 @@ import { Send } from './notify.jsx';
 import { Topics, slides } from './topic.jsx';
 import { Art, Looks } from './looks.jsx';
 import { Intro } from './intro.jsx';
+import { AfterExam, AfterAnswers } from './after.jsx';
 import { Film } from './film.jsx';
 import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
@@ -158,6 +159,7 @@ export function Admin({ app }) {
     {tab === 'online' && <Online app={app} v={v} message={message} judge={judge} busy={busy} />}
     {tab === 'home' && <><div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => { const to = OPENS[i], Box = to ? 'button' : 'div'; return <Box key={a} {...(to && { onClick: () => { setTab(to[0]); if (to[1]) setView(to[1]); scrollTo(0, 0); }, style: { textAlign: 'start', display: 'flex', flexDirection: 'column' } })}><div className="mut" style={to && { textDecoration: 'underline', textUnderlineOffset: 5 }}>{a}</div><strong style={{ display: 'block', fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></Box>; })}</div>
     <Notes />
+    <AfterAnswers />
     <Inbox app={app} />
     {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
     {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
@@ -167,9 +169,10 @@ export function Admin({ app }) {
 }
 
 export function Modal({ app, kind }) {
-  const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(kind === 'intro' && app.noCode ? 'code' : ''); };
-  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && close();   /* the tour has its own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(''); };
+  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && !kind.startsWith('after:') && close();   /* the tour and the exam question have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   if (kind === 'intro') return <Intro app={app} close={close} />;
+  if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
   return <div style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,10,.72)', display: 'flex', padding: 16, overflowY: 'auto', zIndex: 9 }} className="scrim" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" className="card col" style={{ margin: 'auto', maxWidth: 540, width: '100%', padding: '28px 26px', gap: 16 }}>
     {kind === 'look' ? <Looks app={app} close={close} />
       : kind === 'code' ? <Code app={app} close={close} hold={x => { held.current = x; }} />
