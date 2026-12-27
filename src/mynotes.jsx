@@ -22,7 +22,7 @@ export function MyNotes({ app, subject }) {
   const gone = id => setList(l => l.filter(x => x.id !== id));
   return <section className="card col" style={{ gap: 12 }}>
     <div className="row sp wrap"><h2>ملخصاتي ونوتاتي</h2><span className="chip"><Icon n="lock" s={15} />ليك انت بس</span></div>
-    {!edit && <><p className="mut">{subject ? 'اكتب ملخص أو ملاحظة للمادة دي، وهتلاقيها هنا وفي بروفايلك.' : 'كل اللي كتبته في كل المواد.'}</p><button className="btn" onClick={() => write()} style={{ alignSelf: 'flex-start' }}><Icon n="pen" />اكتب نوتة جديدة</button></>}
+    {!edit && <><p className="mut">{subject ? 'اكتب ملخص أو ملاحظة للمادة دي، وهتلاقيها هنا وفي صفحة حسابي.' : 'كل اللي كتبته في كل المواد.'}</p><button className="btn" onClick={() => write()} style={{ alignSelf: 'flex-start' }}><Icon n="pen" />اكتب نوتة جديدة</button></>}
     {edit && <Editor edit={edit} setEdit={setEdit} subs={subject ? null : subs} done={saved} />}
     {!list ? <Wait bad={bad} again={load} n={2} /> : !list.length ? <p className="mut">لسه ماكتبتش حاجة.</p> : <div>
       {list.slice(0, more).map(n => <Note key={n.id} n={n} subject={subject} edit={() => write(n)} busy={!!edit} gone={gone} />)}
