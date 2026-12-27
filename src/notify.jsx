@@ -26,7 +26,8 @@ const Item = ({ x, fresh, go }) => {
     <span style={{ flex: 1 }}><strong style={{ display: 'block', fontWeight: 600 }}>{s.t}</strong>{s.d && <span className="say">{s.d}</span>}<span className="mut" style={{ display: 'block', fontSize: 13 }}>{fresh && <strong style={{ color: 'var(--pri)' }}>جديد · </strong>}{s.from && `${s.from} · `}{when(x.at)}</span></span></T>;
 };
 
-export function Bell({ me, setMe, go, load: again }) {
+// quiet: focus mode. Nothing of the bell is on the page, and what arrives meanwhile is kept and shown after it
+export function Bell({ me, setMe, go, load: again, quiet }) {
   const [on, setOn] = useState(false), [v, setV] = useState(null), [bad, setBad] = useState(false), [pop, setPop] = useState(null), box = useRef(null), btn = useRef(null), told = useRef(me.bell.last?.id || 0), asked = useRef(0), n = me.bell.n, last = me.bell.last;
   const load = () => rpc('notices').then(x => {
     setBad(false); setV(o => ({ ...x, seen: o ? Math.min(o.seen, x.seen) : x.seen })); const id = x.list[0]?.id; told.current = Math.max(told.current, id || 0);
@@ -43,12 +44,14 @@ export function Bell({ me, setMe, go, load: again }) {
   useEffect(() => { if (me.total === first.current) return; const t = setTimeout(() => { asked.current = Date.now(); first.current = me.total; rpc('bell').then(b => setMe(m => m && { ...m, bell: b })).catch(() => {}); }, Math.max(2000, asked.current + 15000 - Date.now())); return () => clearTimeout(t); }, [me.total, setMe]);
   useEffect(() => { if (!last || last.id <= told.current) return; told.current = last.id; if (on) load(); else setPop(last); }, [last?.id]);
   useEffect(() => { if (last && ['name', 'ask', 'ticket', 'reply'].includes(last.kind)) again(); }, [last?.id]);   // the name, or the count of waiting names, is not the one on the page any more
-  useEffect(() => { if (pop) { const t = setTimeout(() => setPop(null), 7000); return () => clearTimeout(t); } }, [pop]);
+  useEffect(() => { if (pop && !quiet) { const t = setTimeout(() => setPop(null), 7000); return () => clearTimeout(t); } }, [pop, quiet]);
+  useEffect(() => { if (quiet) setOn(false); }, [quiet]);
   useEffect(() => {
     if (!on) return; box.current?.focus({ preventScroll: true });
     const key = e => e.key === 'Escape' && close(), out = e => !box.current?.contains(e.target) && !btn.current?.contains(e.target) && setOn(false);
     addEventListener('keydown', key); addEventListener('pointerdown', out); return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', out); };
   }, [on]);
+  if (quiet) return null;
   return <><button ref={btn} className="ring3" onClick={() => on ? close() : open()} aria-expanded={on} aria-label={n ? `الإشعارات، ${n} جديد` : 'الإشعارات'} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', position: 'relative' }}><I3 n="bell" />{n > 0 && <span className="badge en" aria-hidden="true">{n > 9 ? '9+' : n}</span>}</button>
     {on && <section ref={box} tabIndex={-1} role="dialog" aria-label="الإشعارات" className="card panel pop"><div className="row sp"><h2>الإشعارات</h2><button onClick={close} aria-label="اقفل" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="x" s={20} /></button></div>
       {v?.list.length > 0 && <div className="row wrap" style={{ gap: 16 }}><button className="link" disabled={busy || !v.list.some(x => x.id > v.seen)} onClick={() => mark(true)}>علّم الكل مقروء</button><button className="link" disabled={busy || v.list.every(x => x.id > v.seen)} onClick={() => mark(false)}>علّم الكل غير مقروء</button></div>}
