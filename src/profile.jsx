@@ -4,6 +4,7 @@ import { PICS, picFile, usePic, setPic, askPic } from './pics.js';
 import { Wait, Icon, Avatar, Meter, num, dur, FAIL, Gender, failText } from './ui.jsx';
 import { SUBJECTS, FROM, Streak } from './pages.jsx';
 import { SignIn } from './reset.jsx';
+import { MyNotes } from './mynotes.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
 const date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
@@ -28,6 +29,7 @@ export function Profile({ app }) {
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
       {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>
+    {v.me && <MyNotes app={app} />}
     {v.mine && <Mine v={v} me={app.me} />}</>;
 }
 

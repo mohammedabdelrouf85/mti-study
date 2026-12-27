@@ -20,6 +20,7 @@ import { EasyCard } from './easy.jsx';
 import { HardCard } from './hard.jsx';
 import { MineCard, RedoCard } from './mine.jsx';
 import { Notes } from './notes.jsx';
+import { MyNotes } from './mynotes.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
 import { EN, setLang } from './lang.js';
@@ -91,6 +92,7 @@ export function Subject({ app }) {
     <HardCard key={'hard' + app.sub} app={app} />
     <EasyCard app={app} />
     <MineCard app={app} />
+    <MyNotes key={'n' + app.sub} app={app} subject={app.sub} />
     <Topics app={app} /></>;
 }
 

@@ -9,12 +9,12 @@ export const savedUser = () => { try { return JSON.parse(localStorage.getItem('d
 const email = u => `${u.trim().toLowerCase()}@users.invalid`;
 
 // calls that only read: a lost answer is asked for again. All others change something, so they are sent once
-const READS = new Set('bell board content duel_view duels easy_list english essay_list essay_state exam_ask exam_list exam_state explain game_board goals hardest home_state hot lesson lesson_list lesson_pic my_code my_misses my_progress my_support notices parts pictures profile readiness result_ask search show show_list subject_state why_wrong'.split(' '));
-const LIVE = new Set(['touch', 'rate_card', 'save_exam', 'exam_answer']);   // still sent when the page closes right after them
+const READS = new Set('bell board content duel_view duels easy_list english essay_list essay_state exam_ask exam_list exam_state explain game_board goals hardest home_state hot lesson lesson_list lesson_pic my_code my_misses my_notes my_progress my_support notices parts pictures profile readiness result_ask search show show_list subject_state why_wrong'.split(' '));
+const LIVE = new Set(['touch', 'rate_card', 'save_exam', 'exam_answer', 'night_sync']);   // still sent when the page closes right after them
 export const writes = { n: 0 };   // goes up with every change, so an older answer is not put over a newer one
 async function call(name, args, again = true) {
   const { data: { session } } = await sb.auth.getSession(); if (!session && savedUser()) throw net();   // the key could not be renewed: the line, not the student
-  const read = READS.has(name) || name.startsWith('admin_') && !args; if (!read && name !== 'touch') writes.n++;
+  const read = READS.has(name) || name.startsWith('admin_') && !args; if (!read && name !== 'touch' && name !== 'night_sync') writes.n++;
   const r = await send(`${URL_}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(session && { authorization: `Bearer ${session.access_token}` }) }, body: JSON.stringify(args || {}), keepalive: LIVE.has(name) }, { tries: read ? 3 : 1, ms: name === 'show' || name.startsWith('admin_') ? 90000 : 25000 });
   let x = null; try { x = r.text ? JSON.parse(r.text) : null; } catch { throw net(); }
   if (r.ok) return x;
@@ -36,7 +36,7 @@ async function english(x) {
   const swap = v => { if (typeof v === 'string') return AR.test(v) ? v.split('\n').map(l => (known.get(l) ?? l).replace(/^\u0637\u0627\u0644\u0628 (\d+)$/, 'Student $1')).join('\n') : v; if (v && typeof v === 'object') for (const i in v) v[i] = swap(v[i]); return v; };
   const out = swap(x); if (!full && out && typeof out === 'object') partly.add(out); return out;
 }
-export const rpc = async (name, args) => { const x = await call(name, args); return EN && name !== 'lesson_pic' && name !== 'admin_backup' ? english(x) : x; };
+export const rpc = async (name, args) => { const x = await call(name, args); return EN && !['lesson_pic', 'admin_backup', 'my_notes', 'note_save', 'night_sync'].includes(name) ?   /* a student's own words are never touched */ english(x) : x; };
 // what the student did in a subject. "fix" comes as seconds until the points of a mistake can be taken, and is kept as a time
 export async function subjectState(k) { const s = await rpc('subject_state', { p_subject: k }), now = Date.now(); return { ...s, fix: Object.fromEntries(Object.entries(s.fix || {}).map(([q, n]) => [q, now + n * 1000])) }; }
 export async function login(username, password) {
