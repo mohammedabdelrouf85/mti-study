@@ -5,12 +5,13 @@ import { fmt, body } from './format.js';
 import { Pic, Zoom } from './lessons.jsx';
 import { Show } from './show.jsx';
 import { Question, answered, worthOf } from './study.jsx';
+import { Mood } from './mood.jsx';
 
 // One question on the page at a time: a question like it takes the place of the one that was wrong. Without next it goes back to that one. Give it the question's id as key
 export function Asked({ app, q, wrong, ask, next, cta, explain, children }) {
   const [like, setLike] = useState(null);
   if (like) return <Alike app={app} q={q} ids={like} next={next} back={() => setLike(null)} cta={cta} explain={explain} />;
-  return <>{children}{explain && !wrong && <Explain q={q} />}{wrong && <WhyWrong app={app} q={q} ask={ask} like={setLike} video={explain} />}</>;
+  return <>{children}{explain && !wrong && <Explain q={q} />}{wrong && <WhyWrong app={app} q={q} ask={ask} like={setLike} video={explain} />}{explain && <Mood id={q.id} />}</>;
 }
 
 // After a wrong answer: the slide that covers the question, then a question like it. The server gives both only for a question that was answered.
@@ -70,6 +71,7 @@ function Alike({ app, q, ids, next, back, cta, explain }) {
   return <section ref={box} className="col" aria-label="سؤال شبهه" style={{ gap: 14, scrollMarginTop: 90 }}><h2>سؤال شبهه</h2>
     <Question key={x.id} q={x} data={data} busy={busy} res={res} choice={choice} pick={pick} next={go} cta={label} on={!res ? '' : res.ok ? `صح، كده فهمتها${res.pts ? `. +${res.pts}` : ''}` : 'غلط'} chips={<span className="chip">{worth ? pts(worth) : 'اتحل قبل كده، من غير نقط'}</span>} />
     {explain && !(res && !res.ok) && <Explain key={'x' + x.id} q={x} />}
+    {explain && <Mood key={'m' + x.id} id={x.id} />}
     {!res && <button onClick={go} disabled={busy} style={{ minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-end' }}>{next ? 'عدّيه دلوقتي' : label}</button>}
     {res && !res.ok && <WhyWrong key={x.id} app={app} q={x} video={explain} like={n + 1 < list.length ? () => { setN(n + 1); setRes(null); setChoice(-1); } : null} />}</section>;
 }
