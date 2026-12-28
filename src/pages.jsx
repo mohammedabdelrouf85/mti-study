@@ -14,22 +14,21 @@ import { Topics, slides } from './topic.jsx';
 import { Art, Looks } from './looks.jsx';
 import { Intro } from './intro.jsx';
 import { Donate, donateDue } from './donate.jsx';
-import { AfterExam, AfterAnswers } from './after.jsx';
+import { AfterExam } from './after.jsx';
 import { HoursAsk, HourAnswers } from './hours.jsx';
 import { ResultAsk, ResultsAdmin } from './goal.jsx';
 import { ClosingCard, ClosingPopup, ClosingPreview } from './closing.jsx';
-import { SourceAsk, Invites } from './invite.jsx';
+import { SourceAsk } from './invite.jsx';
 import { Tip } from './tips.jsx';
 import { WhatsNew } from './whatsnew.jsx';
 import { Film } from './film.jsx';
 import { NightCard, nightOpen } from './night.jsx';
 import { Code } from './reset.jsx';
 import { SearchBar } from './search.jsx';
-import { Inbox, Ratings } from './support.jsx';
+import { Inbox } from './support.jsx';
 import { EasyCard } from './easy.jsx';
 import { HardCard } from './hard.jsx';
 import { MineCard, RedoCard } from './mine.jsx';
-import { Notes } from './notes.jsx';
 import { GoalCard } from './dailygoal.jsx';
 import { MyNotes } from './mynotes.jsx';
 import { FriendNotes } from './friends.jsx';
@@ -161,7 +160,6 @@ export const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الك
 export const Dot = ({ on }) => <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: on ? 'var(--ok)' : '#8b8f9c' }} />;
 
 export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحدي اتنين', chal: 'تحديات المذاكرة', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي', goal: 'هدف النهارده', wheel: 'عجلة الحظ' };
-const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
 // in their own files: only the admin ever needs them
 const Find = later(() => import('./find.jsx'), 'Find', 1), UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminPosts = later(() => import('./posts.jsx'), 'AdminPosts', 1), AdminAsks = later(() => import('./asks.jsx'), 'AdminAsks', 1), AdminChallenges = later(() => import('./challenges.jsx'), 'AdminChallenges', 1);
 export function Admin({ app }) {
@@ -170,7 +168,6 @@ export function Admin({ app }) {
   useEffect(() => { if (tab === 'home' && write.current && area.current) { write.current = false; area.current.scrollIntoView({ behavior: 'smooth' }); } }, [tab]);
   useEffect(() => { let on = true; const load = () => rpc('admin_view').then(x => on && setV(x)).catch(() => {}); load(); again.current = load; const i = setInterval(() => !document.hidden && load(), 30000); return () => { on = false; clearInterval(i); }; }, []);
   if (!v) return <Wait />;
-  const big = [['كل اليوزرز', v.users, `${v.new_today} جديد النهارده`], ['أونلاين دلوقتي', v.online, `${pct(v.online, v.users)}% من اليوزرز`], ['أوفلاين', v.users - v.online, ''], ['دخلوا النهارده', v.active_today, ''], ['مذاكرة النهارده', dur(v.secs_today), 'مجموع كل الطلاب'], ['موبايل / لابتوب', `${v.phones} / ${v.laptops}`, 'آخر جهاز استخدموه'], ['الأدمنز', v.admins, ''], ['حسابات اتمسحت', v.deleted, '']];
   const wait = v.list.filter(u => u.name === 'wait' && u.role !== 'admin');
   const asks = v.list.filter(u => u.ask), left = (l, k) => app.setMe(m => ({ ...m, names: l + k }));
   const answer = (u, ok) => app.act(async () => { try { await rpc('admin_rename', { p_username: u.u, p_name: u.ask, p_ok: ok }); } finally { await again.current(); } left(wait.length, asks.length - 1); }, setBusy);
@@ -182,22 +179,18 @@ export function Admin({ app }) {
     {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
     {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
     {tab === 'home' && !wait.length && !asks.length && <p className="card mut" role="status">مفيش أسامي مستنية موافقتك دلوقتي.</p>}
-    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['chal', 'التحديات'], ['posts', 'البوستات'], ['asks', 'أسئلة الزمايل'], ['invite', 'الدعوات'], ['log', 'التحديثات']]} />
+    <Seg wrap v={tab} set={setTab} items={[['home', 'الرسايل والإعدادات'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['chal', 'التحديات'], ['posts', 'البوستات'], ['asks', 'أسئلة الزمايل'], ['log', 'التحديثات']]} />
     {tab === 'log' && <Suspense fallback={<Wait />}><UpdatesLog /></Suspense>}
     {tab === 'posts' && <Suspense fallback={<Wait />}><AdminPosts app={app} /></Suspense>}
     {tab === 'chal' && <Suspense fallback={<Wait />}><AdminChallenges app={app} /></Suspense>}
     {tab === 'asks' && <Suspense fallback={<Wait />}><AdminAsks app={app} /></Suspense>}
-    {tab === 'invite' && <Invites />}
     {tab === 'users' && <People v={v} view={view} setView={setView} see={app.see} me={app.me.username} message={message} judge={judge} busy={busy} />}
     {tab === 'online' && <Online app={app} v={v} see={app.see} me={app.me.username} message={message} judge={judge} busy={busy} />}
-    {tab === 'home' && <><div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => { const to = OPENS[i], Box = to ? 'button' : 'div'; return <Box key={a} {...(to && { onClick: () => { setTab(to[0]); if (to[1]) setView(to[1]); scrollTo(0, 0); }, style: { textAlign: 'start', display: 'flex', flexDirection: 'column' } })}><div className="mut" style={to && { textDecoration: 'underline', textUnderlineOffset: 5 }}>{a}</div><strong style={{ display: 'block', fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></Box>; })}</div>
-    <Notes />
-    <AfterAnswers />
+    {tab === 'home' && <>
     <HourAnswers />
     <ResultsAdmin />
     <Inbox app={app} />
     <ClosingPreview app={app} />
-    <Ratings />
     <Send app={app} users={v.list} to={to} setTo={setTo} area={area} />
     <section className="card row sp wrap"><div style={{ flex: '1 1 300px' }}><h3>النسخ الاحتياطي</h3><p className="mut">بياخد نسخة كل 6 ساعات لوحده{v.snapshot ? `، آخرها يوم ${v.snapshot}` : ''}. نزّل نسخة عندك كل يوم للأمان، ومتبعتهاش لحد لأن فيها أرقام الطلاب.</p></div><button className="btn gh" disabled={busy} onClick={save}>نزّل نسخة</button></section></>}</>;
 }
