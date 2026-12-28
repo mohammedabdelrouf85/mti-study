@@ -6,6 +6,13 @@ const FLAME = 'M12 3c1 3.500-1.500 5-3 7-1.200 1.600-2 3-2 5a5 5 0 0 0 10 0c0-2-
 const letter = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'narrow', timeZone: 'UTC' }).format(d), name = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', timeZone: 'UTC' }).format(d);
 const minutes = n => n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : `${n} ${n < 11 ? 'دقايق' : 'دقيقة'}`;
 
+// the button in the top bar: the days in a row, lit when today counted. It opens the streak page
+export function StreakPill({ s, on, go }) {
+  if (!s) return null;
+  const lit = s.secs >= s.need;
+  return <button className={`sk-pill${lit ? ' lit' : ''}`} onClick={go} aria-current={on ? 'page' : undefined} aria-label={`الستريك: ${s.n}`} title="الستريك"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={FLAME} /></svg><span className="en">{num(s.n)}</span></button>;
+}
+
 export function StreakCard({ s }) {
   if (!s?.week) return null;   // a page kept from before the card
   const ok = s.secs >= s.need, n = s.n, left = minutes(Math.ceil((s.need - s.secs) / 60)), today = Date.parse(s.day);
