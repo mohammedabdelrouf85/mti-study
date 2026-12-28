@@ -30,7 +30,7 @@ function build(app, h) {
   });
   // the trial mixes the topics: every third one is true/false
   steps.filter(s => s.k === 'mini').forEach(s => { const per = Array.from({ length: s.n }, (_, i) => { const t = N.stops[i % N.stops.length][1].split(' '); return take((i % 3 === 2 ? data.tf : data.qs).filter(x => t.includes(x.t)), me.qs, 1); }); s.ids = per.flat(); });
-  return { h, rev: N.rev, born: Date.now(), v: data.version, t0: Date.now(), seen: Date.now(), i: 0, at: 0, in: Date.now(), blocks, steps, bad: {} };
+  return { h, cut: N.rev, born: Date.now(), v: data.version, t0: Date.now(), seen: Date.now(), i: 0, at: 0, in: Date.now(), blocks, steps, bad: {} };
 }
 const planned = r => r.steps.slice(0, r.i).reduce((a, s) => a + s.mins, 0) + (r.steps[r.i]?.ids?.length ? r.steps[r.i].mins * Math.min(1, r.at / r.steps[r.i].ids.length) : 0);
 const late = (r, now) => { const s = r.steps[r.i], open = s.ids?.length ? 0 : Math.min(s.mins, (now - r.in) / MIN); return (now - r.t0) / MIN - planned(r) - open; };
@@ -67,7 +67,7 @@ export function Night({ app }) {
   if (sheet && r) return <div className="col"><button onClick={() => setSheet(false)} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />ارجع للمراجعة</button><Sheet app={app} /></div>;
   if (!r || pick) return <Pick app={app} close={r && (() => setPick(false))} done={() => setPick(false)} />;
   if (r.v !== app.data.version && r.steps.some(s => ['cards', 'mcq', 'tf', 'mini'].includes(s.k) && s.ids?.some(id => !(s.k === 'cards' ? app.data.cards : app.data.all).some(x => x.id === id)))) return <Pick app={app} done={() => {}} note="نزل محتوى جديد في المادة. اعمل خريطة جديدة، واللي حليته محفوظ." />;
-  if (!r.end && r.rev !== NIGHT[app.sub].rev || r.end && r.blocks.some(b => b.k === 'stop' && !NIGHT[app.sub].stops[b.i])) return <Pick app={app} done={() => {}} note="الخريطة اتحدثت على أجزاء الامتحان. اعمل خريطة جديدة، واللي حليته محفوظ." />;
+  if (!r.end && r.cut !== NIGHT[app.sub].rev || r.end && r.blocks.some(b => b.k === 'stop' && !NIGHT[app.sub].stops[b.i])) return <Pick app={app} done={() => {}} note="الخريطة اتحدثت على أجزاء الامتحان. اعمل خريطة جديدة، واللي حليته محفوظ." />;
   if (r.end) return <><Back go={go}><span className="en">{name}</span></Back><section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '32px 20px' }}><h1>خلصت مراجعتك. عاش!</h1><p>نام كويس، والصبح افتح ورقة آخر لحظة وراجعها قبل ما تدخل.</p><div className="row wrap" style={{ justifyContent: 'center' }}><button className="btn" onClick={() => { setSheet(true); scrollTo(0, 0); }}>ورقة آخر لحظة</button><button className="btn gh" onClick={() => setPick(true)}>خريطة جديدة</button></div></section></>;
   return <Run app={app} sheet={() => { setSheet(true); scrollTo(0, 0); }} again={() => setPick(true)} />;
 }

@@ -2,12 +2,12 @@
 // The server has the same list in app.exam_scope (speed game, challenges, hardest questions, readiness). The two change together.
 export const EXAM = {
   isa: { only: ['uc', 'act', 'seq'], say: 'الامتحان في شابتر 3 و4 و5 بس: Use Case وActivity وSequence Diagram.',
-    // the written questions of these chapters, by a short print of their English text
-    essays: 'ih4l79 19q47q9 40mbv7 1iaepbs xttrgu amw00a y5r9bp et9bpt fiw64v 2utaqb 8ycftc jmvro8 1sfi3br vzh5n9 1ywblts 1b4vvud'.split(' ') },
+    // the written questions from outside these chapters, by a short print of their English text
+    out: '1oynrsh 1im85wj 47z9lu 1p71jr3 t6tc37 h5czim n1ncd2 bm2xuw zp41ow 1xz4tbm 1cxm0rn 1uh4qxz 1dbschj 1iqimcg 1xzzafw 141ed98 lvqi97 141nwl0 1nqhmbm 38flm0 hy048c 75s8wc 174j2sb 141a2fw'.split(' ') },
 };
 export const isOut = (sub, t) => !!EXAM[sub] && !EXAM[sub].only.includes(t);
 export const print = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
-export const essayOut = (sub, w) => !!EXAM[sub] && !EXAM[sub].essays.includes(print(w.q[0]));
+export const essayOut = (sub, w) => !!EXAM[sub] && EXAM[sub].out.includes(print(w.q[0]));
 // the same list, with what comes in the exam first. The order inside each half stays
 export const aim = (sub, list, out = x => isOut(sub, x.t)) => EXAM[sub] ? [...list.filter(x => !out(x)), ...list.filter(out)] : list;
 

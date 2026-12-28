@@ -9,7 +9,7 @@ export const NIGHT = {
     ['Relational model والمقدمة', 'rm in', 10, 'rm_model:5 rm_algebra:1,6 in_why:3 in_engine:1 rm_algebra:4,2,3 in_why:5 in_engine:6 rm_algebra:5,7,8 in_why:6 in_engine:9']],
     // the numbers that Raouf saw: slides, cards, MCQ, true/false of each stop
     maps: { 2: [[6, 10, 20, 15], [8, 10, 12, 9], [5, 10, 8, 6]], 3: [[8, 10, 28, 15], [10, 10, 20, 15], [8, 10, 12, 9], [4, 0, 8, 6]], 4: [[10, 20, 28, 15], [12, 20, 20, 15], [10, 10, 16, 9], [5, 10, 8, 6]], 6: [[16, 30, 40, 30], [18, 30, 40, 24], [14, 20, 20, 15], [6, 10, 12, 9]], 8: [[24, 40, 40, 30], [24, 30, 40, 30], [20, 30, 28, 15], [10, 10, 16, 9]], 10: [[30, 50, 60, 30], [30, 40, 40, 30], [28, 30, 28, 30], [15, 20, 20, 15]] } },
-  // the exam covers chapters 3, 4 and 5 only (src/scope.jsx). rev: a map made before the last change of the stops is made again. have: the cards of each stop, in tens
+  // the exam covers chapters 3, 4 and 5 only (src/scope.jsx). rev: a map made before the last change of the stops is made again (the map keeps it as cut: its own rev belongs to the sync). have: the cards of each stop, in tens
   isa: { q: .75, e: 6, rev: 1, have: [40, 20, 20], essays: ['isa:9013d4d07fc6', 'isa:fa5327b22ab5', 'isa:5f848131e183', 'isa:8e58e75b805e', 'isa:82c7934b961c'], stops: [
     ['Use Case Diagram (شابتر 3)', 'uc', 40, 'uc_basics:2,6 uc_relations:1,3 uc_basics:3,5 uc_relations:5,6 uc_solved:4 uc_basics:4,7 uc_relations:7,4 uc_solved:1,6 uc_relations:2 uc_basics:8 uc_solved:5,2,3,7,8 uc_basics:1'],
     ['Activity Diagram (شابتر 4)', 'act', 30, 'act_elements:3,5,7 act_elements:2 act_elements:6,8 act_solved:5 act_solved:6 act_solved:1 act_solved:3,4 act_elements:4,1'],
