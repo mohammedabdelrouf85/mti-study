@@ -6,7 +6,7 @@ import { fmt, body } from './format.js';
 import { EN } from './lang.js';
 import { useKept } from './spot.js';
 import { scope } from './topic.jsx';
-import { EXAM_PARTS } from './audio.js';
+import { EXAM, isOut, aim, Out } from './scope.jsx';
 import './listen.css';
 
 // The cards read aloud, one file per card (made ahead with the voice Emma, kept in the private storage bucket "cards-audio").
@@ -31,9 +31,9 @@ async function clip(p) {
 }
 
 export function Listen({ app }) {
-  const { data, go, sub, name } = app, exam = EXAM_PARTS[sub];
+  const { data, go, sub, name } = app, exam = EXAM[sub];
   const [about, setAbout] = useKept('listen.about', exam ? 'exam' : 'all'), [at, setAt] = useKept('listen.at', 0), [rate, setRate] = useState(() => read('listen-rate', 1)), [playing, setPlaying] = useState(false), [wait, setWait] = useState(false), [bad, setBad] = useState('');
-  const list = about === 'exam' && exam ? exam.topics.flatMap(t => data.cards.filter(c => c.t === t)) : data.cards.filter(scope(data, about).has);
+  const list = about === 'exam' && exam ? exam.only.flatMap(t => data.cards.filter(c => c.t === t)) : aim(sub, data.cards.filter(scope(data, about).has));
   const i = Math.min(at, Math.max(0, list.length - 1)), c = list[i];
   const au = useRef(null), urls = useRef(new Map()), want = useRef(false), turn = useRef(0), now = useRef({});
   now.current = { list, i, rate, c };
@@ -75,7 +75,7 @@ export function Listen({ app }) {
   const pick = v => { stop(); setAbout(v); setAt(0); };
   return <div className="col listen">
     <div className="row sp wrap"><button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} /><span className="en">{name}</span></button><span className="mut">{c ? `كارت ${num(i + 1)} من ${num(list.length)}` : ''}</span></div>
-    <select aria-label="الموضوع" value={about} onChange={e => pick(e.target.value)}>{exam && <option value="exam">{exam.name}</option>}<option value="all">كل الكروت</option>{Object.entries(data.extra.topics).filter(([t]) => data.cards.some(x => x.t === t)).map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
+    <select aria-label="الموضوع" value={about} onChange={e => pick(e.target.value)}>{exam && <option value="exam">اللي في الامتحان بس</option>}<option value="all">كل الكروت</option>{Object.entries(data.extra.topics).filter(([t]) => data.cards.some(x => x.t === t)).map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
     <Meter p={list.length ? Math.round(100 * (i + 1) / list.length) : 0} />
     <div className="lctl" dir="ltr">
       <button className="btn gh round" onClick={() => move(i - 1)} disabled={i <= 0} aria-label="الكارت اللي قبله"><span className="mirror"><Icon n="skip" /></span></button>
@@ -84,7 +84,7 @@ export function Listen({ app }) {
     </div>
     <div className="row" style={{ justifyContent: 'center', gap: 12 }}><button className="btn gh" onClick={speed} aria-label="السرعة"><bdi>{rate}×</bdi></button><button className="btn gh" onClick={() => move(0)} disabled={i <= 0}>من الأول</button></div>
     {c ? <div className="paper still" key={c.id}>
-      <div className="face"><Html className="enq" lang="en" h={fmt(c.q[0], 1)} /><Html className="arq" lang="ar" h={fmt(c.q[1])} /><hr /><Html className="ena" lang="en" h={body(c.a[0], 1)} /><Html lang="ar" h={body(c.a[1])} /></div>
+      <div className="face"><Out on={isOut(sub, c.t)} /><Html className="enq" lang="en" h={fmt(c.q[0], 1)} /><Html className="arq" lang="ar" h={fmt(c.q[1])} /><hr /><Html className="ena" lang="en" h={body(c.a[0], 1)} /><Html lang="ar" h={body(c.a[1])} /></div>
     </div> : <p className="card mut">مفيش كروت هنا.</p>}
     <p className="mut" role="status">{bad || (wait ? 'الصوت بينزل...' : 'السؤال، وبعدين 3 ثواني تفكر، وبعدين الإجابة. بيكمل لوحده والشاشة مقفولة، ومن غير نقط.')}</p>
   </div>;
