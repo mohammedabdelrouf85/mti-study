@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Icon, num } from './ui.jsx';
 import { unread } from './read.js';
+import { carried } from './carry.js';
 import { ROUNDS, SHORT, cost, round } from './timer.jsx';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
@@ -21,6 +22,14 @@ const START = { lesson: 10, due: 10, learn: 10, cards: 10, mcq: 10, tf: 10, wron
 // slides count only where the explanation is open to this student
 export const count = (k, { me, data }) => k === 'lesson' ? (data.lessons?.list || []).reduce((a, l) => a + unread(me, l), 0) : k === 'due' ? Object.keys(me.due).length : k === 'learn' ? data.cards.filter(c => me.cards[c.id] === 0).length : k === 'cards' ? data.cards.filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? data.qs.filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? data.tf.filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? data.all.filter(q => me.qs[q.id] === 0).length : 99;
 export const full = s => s.done >= s.n;
+// the running plan of a subject, kept on the device and on the account. A closed one is kept as {gone}, so it closes everywhere
+const plans = carried({
+  fn: 'plan_sync', valid: x => !!(x.gone || x.steps?.[x.i] && x.steps.every(s => STEP[s.k])), moves: x => [x.gone, x.i, x.end, x.steps],
+  // a plan from before it was saved on the account: of two, the one that got further stays, and any later move beats both
+  legacy: x => 1 + x.i * 1e5 + x.steps.reduce((a, s) => a + s.done, 0) + (x.end ? 1e7 : 0),
+  show: x => x.gone ? null : x,
+});
+export const usePlan = plans.useCarried, sendPlan = plans.send;
 // the next step that still has something in it, or -1
 export const nextStep = (p, app, from = p.i + 1) => p.steps.findIndex((s, i) => i >= from && !full(s) && count(s.k, app) > 0);
 const Num = ({ children, on }) => <span className="en" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', fontWeight: 700, background: on ? 'var(--pri)' : 'var(--soft)', color: on ? 'var(--onpri)' : 'var(--ink)' }}>{children}</span>;
