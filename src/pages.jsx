@@ -12,7 +12,7 @@ import { Send } from './notify.jsx';
 import { Topics, slides } from './topic.jsx';
 import { Art, Looks } from './looks.jsx';
 import { Intro } from './intro.jsx';
-import { Donate } from './donate.jsx';
+import { Donate, donateDue } from './donate.jsx';
 import { AfterExam, AfterAnswers } from './after.jsx';
 import { HoursAsk, HourAnswers } from './hours.jsx';
 import { ResultAsk, ResultsAdmin } from './goal.jsx';
@@ -196,7 +196,9 @@ export function Admin({ app }) {
 }
 
 export function Modal({ app, kind }) {
-  const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(''); };
+  const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), next = useRef(''), close = () => { if (!held.current) setModal(next.current); };
+  // the one pair in one visit: the support popup comes as the update is closed. Asked for beforehand, so there is no wait
+  useEffect(() => { if (kind === 'news') donateDue(me).then(k => { next.current = k || ''; }).catch(() => { /* it comes on a later visit */ }); }, []);
   useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && kind !== 'source' && kind !== 'closing' && kind !== 'donate' && !/^(after|result|hours):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   if (kind === 'intro') return <Intro app={app} close={close} />;
   if (kind === 'closing') return <ClosingPopup app={app} close={close} />;
