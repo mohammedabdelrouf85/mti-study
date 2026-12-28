@@ -201,3 +201,7 @@ body{margin:0;background:#17382f}html.light body{background:#fffef8}
 @media (max-width:399px){.app .dare{display:none}}
 /* the admin has seven pages in the bottom bar: smaller words on a narrow phone, so they stay apart */
 @media (max-width:440px){.app .tabs button{font-size:11px;min-width:0;padding-inline:0}}
+/* the owner of the site: a small gold crown beside the name, readable in the light and the dark look */
+.owner{display:inline-flex;align-items:center;gap:4px;margin:0 6px;text-shadow:none;padding:1px 9px 2px;border-radius:99px;background:linear-gradient(135deg,#fbe58a,#e9b44c);color:#3f2c00;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap;vertical-align:middle;direction:rtl}
+.owner svg{flex:none}.owner.small{padding:2px 4px;margin:0 4px}
+html[dir=ltr] .owner{direction:ltr}

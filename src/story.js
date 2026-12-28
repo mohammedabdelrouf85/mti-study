@@ -1,4 +1,5 @@
 // Draws the achievement card on the student's own device, 1080 by 1920. Nothing is sent anywhere.
+import { isOwner } from './pics.js';
 import '@fontsource/caveat/latin-700.css';
 import '@fontsource/el-messiri/arabic-700.css'; import '@fontsource/el-messiri/latin-700.css';
 import '@fontsource/playpen-sans-arabic/arabic-600.css'; import '@fontsource/playpen-sans-arabic/latin-600.css'; import '@fontsource/playpen-sans-arabic/arabic-800.css'; import '@fontsource/playpen-sans-arabic/latin-800.css';
@@ -19,7 +20,7 @@ export function facts(me, { name, rank }) {
   // big: one phrase. n and unit: the same in two parts
   const main = h ? { big: hours(h), n: num(h), unit: `${few(h) ? 'ساعات' : 'ساعة'} مذاكرة`, tail: 'مذاكرة' } : m ? { big: minutes(m), n: String(m), unit: `${few(m) ? 'دقايق' : 'دقيقة'} مذاكرة`, tail: 'مذاكرة' } : { big: `${num(ok)} ${few(ok) ? 'أسئلة' : 'سؤال'} صح`, n: num(ok), unit: `${few(ok) ? 'أسئلة' : 'سؤال'} صح`, tail: '' };
   const list = [rank && me.total > 0 && [num(me.rank), 'المركز', `من ${num(me.people)}`, ['المركز ', num(me.rank), ` من ${num(me.people)}`]], m && ok && [num(ok), few(ok) ? 'أسئلة' : 'سؤال', 'صح', of(ok, 'سؤالين', 'أسئلة', 'سؤال', ' صح')], days > 1 && [num(days), few(days) ? 'أيام' : 'يوم', 'ورا بعض', of(days, 'يومين', 'أيام', 'يوم', ' ورا بعض')], known && [num(known), few(known) ? 'كروت' : 'كارت', known === 1 ? 'اتحفظ' : 'اتحفظوا', of(known, 'كارتين', 'كروت', 'كارت', known === 1 ? ' اتحفظ' : ' اتحفظوا')]].filter(Boolean);
-  return { name: name && me.name !== 'wait' ? me.username : '', main, h, list, subs: Object.fromEntries(Object.entries(me.subs).map(([k, s]) => [k, s.secs])) };
+  return { name: name && me.name !== 'wait' ? (isOwner(me.username) ? `${me.username} \u{1F451}` : me.username) : '', main, h, list, subs: Object.fromEntries(Object.entries(me.subs).map(([k, s]) => [k, s.secs])) };
 }
 
 // the canvas helpers: x, top and sizes are those of the 540 by 960 design

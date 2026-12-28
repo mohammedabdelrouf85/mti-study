@@ -5,14 +5,14 @@ import { server, local } from './pics.js';
 import { useKept, keep } from './spot.js';
 import { FLAGS, REFUSED, adminWhy } from './review.js';
 import { at, SUBJECTS } from './pages.jsx';
-import { Avatar, Html, Icon, Seg, Wait, ago, failText, num } from './ui.jsx';
+import { Avatar, Html, Icon, Seg, Wait, ago, failText, num, Owner } from './ui.jsx';
 
 // A student asks another one, or a friend, about a subject. One question gets one answer: this is not a chat.
 // The server reviews both texts before the other student sees them (app.ask_check), and nothing of this page shows in focus mode.
 const ASK = 300, ANSWER = 500, link = { minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }, red = { ...link, color: 'var(--red)' };
 const kind = r => r === 'sad' || r === 'care', nameOf = k => SUBJECTS.find(s => s[4] === k)?.[0] || k, long = s => [...s.trim()].length;
 const when = t => { const s = (Date.now() - new Date(t)) / 1000; return s < 120 ? 'دلوقتي' : ago(s); };
-const Name = ({ u }) => <bdi style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u}</bdi>;
+const Name = ({ u }) => <><bdi style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u}</bdi><Owner u={u} /></>;
 const Said = ({ r, ok }) => <div role="status">{r && (r.state === 'ok' ? <p style={{ color: 'var(--ok)', fontWeight: 600 }}>{ok}</p> : r.state === 'wait' ? <p className="saybox">الأدمن هيراجعه الأول، وهيوصل أول ما يوافق عليه.</p> : <p className={`saybox ${kind(r.reason) ? 'kind' : 'no'}`}>{!kind(r.reason) && <strong>ماتبعتش. </strong>}{REFUSED[r.reason]}</p>)}</div>;
 const Count = ({ n, max }) => <span className="mut" style={n > max ? { color: 'var(--red)' } : undefined}><span className="en">{n} / {max}</span></span>;
 
@@ -28,7 +28,7 @@ function Ask({ app, v, load }) {
   const [who, setWho] = useKept('asks.who', ask.u || ''), [sub, setSub] = useKept('asks.sub', first), [text, setText] = useKept('asks.text', ''), [q, setQ] = useKept('asks.q', ask.q || null), [busy, setBusy] = useState(false), [said, setSaid] = useState(null);
   const n = long(text), none = v.left === 0 && !me.admin, pals = v.pals.map(local), near = people.list.map(p => p.u).filter(u => u !== me.username && !pals.includes(u) && !v.blocks.map(local).includes(u)).slice(0, 8);
   const send = e => { e.preventDefault(); if (busy || none || !n || n > ASK || !who.trim()) return; setSaid(null); act(async () => { const r = await rpc('ask_send', { p_name: server(who.trim()), p_subject: sub, p_body: text, p_q: q?.id || null }); setSaid(r); if (r.state !== 'no') { setText(''); setQ(null); } await load(); }, setBusy); };
-  const chips = (l, label) => l.length > 0 && <div className="row wrap" style={{ gap: 8 }} role="group" aria-label={label}><span className="mut">{label}:</span>{l.map(u => <button type="button" key={u} className="tag row" aria-pressed={who === u} onClick={() => { setWho(u); setSaid(null); }} style={{ gap: 8 }}><Avatar u={u} s={26} /><bdi>{u}</bdi></button>)}</div>;
+  const chips = (l, label) => l.length > 0 && <div className="row wrap" style={{ gap: 8 }} role="group" aria-label={label}><span className="mut">{label}:</span>{l.map(u => <button type="button" key={u} className="tag row" aria-pressed={who === u} onClick={() => { setWho(u); setSaid(null); }} style={{ gap: 8 }}><Avatar u={u} s={26} /><bdi>{u}</bdi><Owner u={u} small /></button>)}</div>;
   return <section className="card col"><div><h2>اسأل زميلك</h2><p className="mut">عن المذاكرة بس. كل سؤال وإجابة بيتراجعوا قبل ما يوصلوا، والأدمن يقدر يشوفهم. ممنوع التعارف والأرقام واللينكات.</p></div>
     <form className="col" onSubmit={send}>
       <label className="col" style={{ gap: 6 }}><span>هتسأل مين؟ (اسمه على الموقع)</span><input type="text" className="en" value={who} onChange={e => { setWho(e.target.value); setSaid(null); }} autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={30} placeholder="nour" /></label>
@@ -106,7 +106,7 @@ export function AdminAsks({ app }) {
   return <section className="card col"><div><h2>أسئلة الطلاب لبعض</h2><p className="mut">الفلتر بيوصّل الواضح ويرفض المخالف، واللي مش متأكد منه بيستناك هنا ومحدش من الطلاب شافه. المرفوض بيتمسح بعد 30 يوم.</p></div>
     <Seg wrap v={f} set={setF} items={[['wait', `مستني (${num(sets.wait.length)})`], ['told', `عليه بلاغات (${num(sets.told.length)})`], ['no', `اترفض (${num(sets.no.length)})`], ['ok', `آخر اللي وصل (${num(sets.ok.length)})`]]} />
     {!list.length && <p className="mut" style={{ padding: '12px 0' }}>مفيش حاجة هنا.</p>}
-    {list.map(x => <div key={x.id} className="line col" style={{ gap: 8 }}><div className="row sp wrap" style={{ gap: '2px 14px' }}><span><strong className="en">{x.u}</strong> {x.answer ? 'جاوب' : 'سأل'} <strong className="en">{x.to}</strong> <span className="mut">· <span className="en">{nameOf(x.s)}</span> · {when(x.at)}</span></span>{(x.flag || x.reason) && <span className="chip" style={{ whiteSpace: 'normal', ...(kind(x.reason) && { color: 'var(--red)' }) }}>{adminWhy(x.flag || x.reason)}</span>}</div>
+    {list.map(x => <div key={x.id} className="line col" style={{ gap: 8 }}><div className="row sp wrap" style={{ gap: '2px 14px' }}><span><strong className="en">{x.u}</strong><Owner u={x.u} /> {x.answer ? 'جاوب' : 'سأل'} <strong className="en">{x.to}</strong><Owner u={x.to} /> <span className="mut">· <span className="en">{nameOf(x.s)}</span> · {when(x.at)}</span></span>{(x.flag || x.reason) && <span className="chip" style={{ whiteSpace: 'normal', ...(kind(x.reason) && { color: 'var(--red)' }) }}>{adminWhy(x.flag || x.reason)}</span>}</div>
       {x.q && <Html className="mut" lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={fmt(x.q, 1)} />}{x.on != null && <p className="mut" dir="auto" style={{ overflowWrap: 'anywhere' }}>السؤال: {x.on}</p>}
       <p dir="auto" className="postb" style={{ margin: 0 }}>{x.b}</p>{x.hit && <p className="mut">الكلمة: <bdi>{x.hit}</bdi></p>}
       <div className="row wrap">{!kind(x.reason) && (x.state !== 'ok' || x.flag) && <button className="btn" disabled={busy} onClick={() => put(x.id, 'ok')}>{x.state === 'ok' ? 'سيبه' : 'وصّله'}</button>}{x.state === 'wait' && <button className="btn gh" disabled={busy} onClick={() => put(x.id, 'no')}>ارفض</button>}<button style={red} disabled={busy} onClick={() => put(x.id, 'gone')}>{sure === x.id ? 'متأكد؟ امسح' : 'امسح'}</button></div></div>)}</section>;

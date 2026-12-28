@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
-import { num, Wait, failText } from './ui.jsx';
+import { num, Wait, failText, Owner } from './ui.jsx';
 
 // The question at 10, 50 and 100 study hours, and what the admin reads from it.
 const HELPS = [['quiet', 'مكان هادي'], ['sound', 'مزيكا أو صوت طبيعة'], ['timer', 'تايمر وبريكات'], ['friend', 'صاحب بيذاكر معايا'], ['points', 'النقط والترتيب'], ['explain', 'الشرح والفيديوهات'], ['night', 'المذاكرة بالليل'], ['morning', 'المذاكرة الصبح']];
@@ -48,7 +48,7 @@ export function HourAnswers({ numbers }) {
     {went > 0 && <p role="status">اتبعت {num(went)} إشعار.</p>}
     {bad && <p role="alert" style={{ color: 'var(--red)' }}>{bad}</p>}
     {numbers && count.map(([k, t, n]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{t}</span><strong className="en">{num(n)}</strong></div>)}
-    {numbers && v.who.length > 0 && <details><summary>كل رد لوحده <span className="mut" style={{ marginInlineStart: 8 }}>({num(v.who.length)})</span></summary>{v.who.map(w => <div key={`${w.u}${w.mark}`} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><span className="mut">{hours(w.mark)}</span></div>
+    {numbers && v.who.length > 0 && <details><summary>كل رد لوحده <span className="mut" style={{ marginInlineStart: 8 }}>({num(v.who.length)})</span></summary>{v.who.map(w => <div key={`${w.u}${w.mark}`} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><Owner u={w.u} /><span className="mut">{hours(w.mark)}</span></div>
       {w.helps.length > 0 && <p>{HELPS.filter(([k]) => w.helps.includes(k)).map(([k, t]) => <span key={k} className="chip" style={{ marginInlineEnd: 6 }}>{t}</span>)}</p>}
       {w.note && <p dir="auto" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{w.note}</p>}
       {w.mark > 10 && <p className="mut">{w.sent ? 'وافق، واتبعت للكل' : w.share ? w.review ? 'وافق، واسمه مستني مراجعتك' : 'وافق، ولسه ماتبعتش' : w.share === false ? 'مارضيش يتقال للكل' : 'ماردش على سؤال الإعلان'}</p>}</div>)}</details>}</section>;

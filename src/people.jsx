@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useKept } from './spot.js';
 import { rpc } from './api.js';
-import { Icon, Avatar, Seg, Meter, num, pts, ago, dur, failText, Wait } from './ui.jsx';
+import { Icon, Avatar, Seg, Meter, num, pts, ago, dur, failText, Wait, Owner } from './ui.jsx';
 import { SUBJECTS, Dot, DOING } from './pages.jsx';
 import { stamp } from './stamp.js';
 import { One } from './totals.jsx';
@@ -26,7 +26,7 @@ function Person({ u, at, medal, value, note, time, message, judge, busy, see, me
   return <li className="line"><div className="row" style={{ gap: 2 }}><button onClick={profile ? () => see(u.u) : flip} aria-expanded={profile ? undefined : open} className="row" style={{ flex: 1, minWidth: 0, gap: 8, minHeight: 52, textAlign: 'start' }}>
       {at > 0 && <strong style={{ width: 28, flex: 'none', textAlign: 'center', fontSize: medal && at < 4 ? 22 : 15 }}>{medal && at < 4 ? ['🥇', '🥈', '🥉'][at - 1] : <span className="mut">{at}</span>}</strong>}
       <span style={{ position: 'relative', flex: 'none' }}><Avatar u={u.u} s={40} />{u.ago < 120 && <span style={{ position: 'absolute', bottom: -2, insetInlineEnd: -2, border: '2px solid var(--card)', borderRadius: '50%', display: 'flex' }}><Dot on /></span>}</span>
-      <span style={{ flex: 1, minWidth: 0 }}><span className="row wrap" style={{ gap: 6 }}><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u.u}</strong>{u.g && <span className="chip">{sex(u)}</span>}{u.role === 'admin' && <span className="chip">أدمن</span>}{Date.now() - Date.parse(u.created_at) < 86400000 && <span className="chip">جديد</span>}{u.name === 'wait' && u.role !== 'admin' && <span className="chip">مستني</span>}{u.name === 'no' && <span className="chip">مرفوض</span>}</span><span className="mut" style={{ display: 'block', fontSize: 14 }}>{note}</span></span>
+      <span style={{ flex: 1, minWidth: 0 }}><span className="row wrap" style={{ gap: 6 }}><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u.u}</strong><Owner u={u.u} />{u.g && <span className="chip">{sex(u)}</span>}{u.role === 'admin' && <span className="chip">أدمن</span>}{Date.now() - Date.parse(u.created_at) < 86400000 && <span className="chip">جديد</span>}{u.name === 'wait' && u.role !== 'admin' && <span className="chip">مستني</span>}{u.name === 'no' && <span className="chip">مرفوض</span>}</span><span className="mut" style={{ display: 'block', fontSize: 14 }}>{note}</span></span>
       <strong style={{ flex: 'none', fontWeight: 600, textAlign: 'end', maxWidth: '34%', fontSize: 15 }}>{value}</strong></button>
       <button onClick={flip} aria-expanded={open} aria-label={`تفاصيل ${u.u}`} title="التفاصيل" style={{ flex: 'none', width: 32, height: 52, marginInlineEnd: -6, display: 'grid', placeItems: 'center', color: 'var(--mut)' }}><span style={{ display: 'flex', transform: open ? 'rotate(180deg)' : undefined }}><Icon n="down" /></span></button></div>
     {open && <div className="col" style={{ gap: 14, padding: '12px 0 4px' }}>

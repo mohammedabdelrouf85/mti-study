@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
 import { useKept } from './spot.js';
-import { Icon, Avatar, num, pts, ago, dur, failText, Wait } from './ui.jsx';
+import { Icon, Avatar, num, pts, ago, dur, failText, Wait, Owner } from './ui.jsx';
 import { SUBJECTS, FROM } from './pages.jsx';
 import { stamp } from './stamp.js';
 
@@ -34,7 +34,7 @@ function File({ id, app, message, close }) {
   const live = !v.gone, subs = SUBJECTS.filter(s => v.subs[s[4]]).map(s => [s[0], v.subs[s[4]]]), secs = v.days.reduce((a, d) => a + d.study, 0), study = subs.reduce((a, [, x]) => a + x.study, 0);
   const inv = v.source, friends = v.friends.filter(f => f.state === 'yes');
   return <div className="col" style={{ gap: 14 }}>
-    <div className="row sp wrap"><div className="row" style={{ gap: 12, minWidth: 0 }}><Avatar u={v.u} s={52} /><div style={{ minWidth: 0 }}><h3 className="en" style={{ overflowWrap: 'anywhere' }}>{v.u}</h3><p className="mut">{v.gone ? `الحساب اتمسح ${stamp(v.gone)}` : v.ago < 120 ? 'أونلاين دلوقتي' : ago(v.ago)}{v.role === 'admin' && <span className="chip" style={{ marginInlineStart: 8 }}>أدمن</span>}</p></div></div><button className="btn gh" onClick={close}>اقفل</button></div>
+    <div className="row sp wrap"><div className="row" style={{ gap: 12, minWidth: 0 }}><Avatar u={v.u} s={52} /><div style={{ minWidth: 0 }}><h3 className="en" style={{ overflowWrap: 'anywhere' }}>{v.u}<Owner u={v.u} /></h3><p className="mut">{v.gone ? `الحساب اتمسح ${stamp(v.gone)}` : v.ago < 120 ? 'أونلاين دلوقتي' : ago(v.ago)}{v.role === 'admin' && <span className="chip" style={{ marginInlineStart: 8 }}>أدمن</span>}</p></div></div><button className="btn gh" onClick={close}>اقفل</button></div>
     {live && <div className="row wrap">{wa(v.phone) && <a className="btn" style={{ textDecoration: 'none' }} href={wa(v.phone)} target="_blank" rel="noreferrer">كلّمه واتساب</a>}{message && <button className="btn gh" onClick={() => message(v.u)}><Icon n="mail" />ابعتله رسالة</button>}{v.name_state === 'ok' && <button className="btn gh" onClick={() => app.see(v.u)}>افتح البروفايل</button>}</div>}
     <Facts list={[live && ['واتساب', <span className="en">{v.phone || '-'}</span>], live && ['الإيميل', v.email ? <span className="en">{v.email}</span> : 'مالوش، داخل باسم وباسورد'], ['النوع', sex(v.g)], ['الجهاز', device(v.device)], ['التخصص', v.major === 'mis' ? 'نظم المعلومات' : v.major === 'acc' ? 'المحاسبة' : 'ماختارش'],
       live && ['الجنسية', v.nat === 'eg' ? 'مصري' : v.nat === 'foreign' ? 'أجنبي' : 'ماقالش'], live && ['سنة الدراسة', v.year || 'ماقالش'], ['سجّل يوم', stamp(v.created_at)], ['آخر ظهور', stamp(v.last_seen)], ['كل النقط', num(v.total)], ['ترتيبه', v.rank ? `${num(v.rank)} من ${num(v.of)}` : '-'],
@@ -88,7 +88,7 @@ export function Find({ app, message, where }) {
       : bad ? <Wait bad={bad} again={() => setAgain(n => n + 1)} />
       : q.trim().length < 2 ? <p className="mut">اكتب رقمين أو حرفين على الأقل.</p>
       : !list ? <Wait n={2} />
-      : list.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{list.map(x => <li key={x.id} className="line"><button onClick={() => open(x.id)} className="row" style={{ width: '100%', gap: 10, minHeight: 52, textAlign: 'start' }}><Avatar u={x.u} s={40} /><span style={{ flex: 1, minWidth: 0 }}><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong>{x.role === 'admin' && <span className="chip" style={{ marginInlineStart: 6 }}>أدمن</span>}<span className="mut en" style={{ display: 'block', fontSize: 14, overflowWrap: 'anywhere' }}>{x.gone ? '' : x.phone || x.email}</span></span><span className="mut" style={{ flex: 'none', fontSize: 14, textAlign: 'end' }}>{x.gone ? 'اتمسح' : x.ago < 120 ? 'أونلاين' : ago(x.ago)}<br />{pts(x.total)}</span></button></li>)}</ul>
+      : list.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{list.map(x => <li key={x.id} className="line"><button onClick={() => open(x.id)} className="row" style={{ width: '100%', gap: 10, minHeight: 52, textAlign: 'start' }}><Avatar u={x.u} s={40} /><span style={{ flex: 1, minWidth: 0 }}><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong><Owner u={x.u} />{x.role === 'admin' && <span className="chip" style={{ marginInlineStart: 6 }}>أدمن</span>}<span className="mut en" style={{ display: 'block', fontSize: 14, overflowWrap: 'anywhere' }}>{x.gone ? '' : x.phone || x.email}</span></span><span className="mut" style={{ flex: 'none', fontSize: 14, textAlign: 'end' }}>{x.gone ? 'اتمسح' : x.ago < 120 ? 'أونلاين' : ago(x.ago)}<br />{pts(x.total)}</span></button></li>)}</ul>
       : <p className="mut">مالقيناش حد بالرقم أو الاسم ده.</p>}
   </section>;
 }

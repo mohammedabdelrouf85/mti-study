@@ -16,5 +16,9 @@ const { Client } = require('pg'), assert = require('assert');
   for (const v of [null, '', 'x', 'B1']) await no('value ' + JSON.stringify(v), as(nour, 'set_picture', [v]), /bad_picture/);
   await no('anon sets', as(null, 'set_picture', ['b1'], 'anon'), /permission denied/); await no('anon reads', as(null, 'pictures', [all], 'anon'), /permission denied/);
   assert.deepStrictEqual(await as(nour, 'pictures', [[]]), {}); assert(!JSON.stringify(await as(nour, 'board', ['all'])).includes('gender'));
+  // the owner: the crown goes with the account, and is told only for a name that was asked for
+  await a.query("update app.profiles set owner=true where id=$1", [adm]); const CROWN = String.fromCodePoint(0x1f451);
+  assert.strictEqual((await see(nour))[CROWN], 'boss'); assert(!(CROWN in await as(nour, 'pictures', [['nour', 'omar']])));
+  await a.query("update app.profiles set username='chief' where id=$1", [adm]); assert(!(CROWN in await see(nour))); assert.strictEqual((await as(nour, 'pictures', [['chief']]))[CROWN], 'chief'); console.log('owner: told by the shown name, follows the account through a new name');
   await a.query('delete from auth.users'); await a.end(); console.log('ALL OK');
 })().catch(e => { console.error(e); process.exit(1); });

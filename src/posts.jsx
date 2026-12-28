@@ -3,7 +3,7 @@ import { rpc } from './api.js';
 import { EN } from './lang.js';
 import { useKept } from './spot.js';
 import { FLAGS, REFUSED, adminWhy } from './review.js';
-import { Avatar, Icon, Seg, Wait, ago, failText, num } from './ui.jsx';
+import { Avatar, Icon, Seg, Wait, ago, failText, num, Owner } from './ui.jsx';
 
 // Short posts of the students. The server reviews every text before anyone sees it (app.text_check), and says why when it refuses one.
 const MAX = 200, SIGNS = [['go', '💪', 'شد حيلك'], ['clap', '👏', 'برافو'], ['fire', '🔥', 'جامد'], ['pray', '🤲', 'ربنا يوفقك']];
@@ -34,7 +34,7 @@ function Post({ p, app, load, inside }) {
   const report = why => app.act(async () => { await rpc('post_report', { p_id: p.id, p_why: why }); setX(o => ({ ...o, told: true })); setFlag(false); }, setBusy);
   const drop = () => sure ? app.act(async () => { await rpc('post_delete', { p_id: p.id }); await load(); }, setBusy) : setSure(true);
   return <article className={inside ? 'line' : 'card'}>
-    <div className="row" style={{ gap: 10 }}><Avatar u={x.u} s={inside ? 32 : 40} /><div style={{ flex: 1 }}><button className="en" onClick={() => app.see(x.u)} style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{shown(x.u)}</button>{x.admin && <span className="chip" style={{ marginInlineStart: 8 }}>الأدمن</span>}<div className="mut">{when(x.at)}</div></div>{waits && <span className="chip">مستني المراجعة</span>}</div>
+    <div className="row" style={{ gap: 10 }}><Avatar u={x.u} s={inside ? 32 : 40} /><div style={{ flex: 1 }}><button className="en" onClick={() => app.see(x.u)} style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{shown(x.u)}</button><Owner u={shown(x.u)} />{x.admin && <span className="chip" style={{ marginInlineStart: 8 }}>الأدمن</span>}<div className="mut">{when(x.at)}</div></div>{waits && <span className="chip">مستني المراجعة</span>}</div>
     <p dir="auto" className="postb">{x.b}</p>
     {!waits && <div className="signs">{SIGNS.map(([k, m, n]) => <button key={k} className="sign" disabled={busy} aria-pressed={x.my === k} aria-label={n} title={n} onClick={() => react(k)}><span aria-hidden="true">{m}</span>{x.likes[k] > 0 && <b className="en">{num(x.likes[k])}</b>}</button>)}</div>}
     <div className="row wrap" style={{ gap: '0 18px' }}>
@@ -67,7 +67,7 @@ export function AdminPosts({ app }) {
   return <section className="card col"><div><h2>البوستات والتعليقات</h2><p className="mut">الفلتر بينزّل الواضح ويرفض المخالف، واللي مش متأكد منه بيستناك هنا. المرفوض بيتمسح بعد 30 يوم.</p></div>
     <Seg wrap v={f} set={setF} items={[['wait', `مستني (${num(sets.wait.length)})`], ['told', `عليه بلاغات (${num(sets.told.length)})`], ['no', `اترفض (${num(sets.no.length)})`]]} />
     {!list.length && <p className="mut" style={{ padding: '12px 0' }}>مفيش حاجة هنا.</p>}
-    {list.map(x => <div key={x.id} className="line col" style={{ gap: 8 }}><div className="row sp wrap" style={{ gap: '2px 14px' }}><span><strong className="en">{x.u}</strong> <span className="mut">· {x.on == null ? 'بوست' : 'تعليق'} · {when(x.at)}</span></span><span className="chip" style={{ whiteSpace: 'normal', ...(kind(x.reason) && { color: 'var(--red)' }) }}>{told(x) ? Object.entries(x.flags).map(([k, n]) => `${adminWhy(k)}: ${n}`).join('، ') : adminWhy(x.reason)}</span></div>
+    {list.map(x => <div key={x.id} className="line col" style={{ gap: 8 }}><div className="row sp wrap" style={{ gap: '2px 14px' }}><span><strong className="en">{x.u}</strong><Owner u={x.u} /> <span className="mut">· {x.on == null ? 'بوست' : 'تعليق'} · {when(x.at)}</span></span><span className="chip" style={{ whiteSpace: 'normal', ...(kind(x.reason) && { color: 'var(--red)' }) }}>{told(x) ? Object.entries(x.flags).map(([k, n]) => `${adminWhy(k)}: ${n}`).join('، ') : adminWhy(x.reason)}</span></div>
       {x.on != null && <p className="mut" dir="auto" style={{ overflowWrap: 'anywhere' }}>على: {x.on}</p>}
       <p dir="auto" className="postb" style={{ margin: 0 }}>{x.b}</p>{x.hit && <p className="mut">الكلمة: <bdi>{x.hit}</bdi></p>}
       <div className="row wrap">{!kind(x.reason) && <button className="btn" disabled={busy} onClick={() => put(x.id, 'ok')}>{x.state === 'ok' ? 'سيبه' : 'نزّله'}</button>}{x.state === 'wait' && <button className="btn gh" disabled={busy} onClick={() => put(x.id, 'no')}>ارفض</button>}<button style={{ ...link, color: 'var(--red)' }} disabled={busy} onClick={() => put(x.id, 'gone')}>{sure === x.id ? 'متأكد؟ امسح' : 'امسح'}</button></div></div>)}</section>;

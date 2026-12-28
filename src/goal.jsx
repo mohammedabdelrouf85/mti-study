@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { SUBJECTS, at } from './pages.jsx';
-import { num, Wait, failText } from './ui.jsx';
+import { num, Wait, failText, Owner } from './ui.jsx';
 import { isOut } from './scope.jsx';
 
 // "توقّع درجتك" on the subject page, "جبت كام؟" after the results, and the admin's side of both. Grades are out of 100.
@@ -95,5 +95,5 @@ export function ResultsAdmin({ numbers }) {
             : sure === x.s ? <div className="row wrap"><button className="btn" disabled={busy} onClick={() => turn(x.s, true)}>أيوه، النتيجة ظهرت</button><button onClick={() => setSure('')} style={link}>رجوع</button></div>
               : <button className="btn" onClick={() => setSure(x.s)} style={{ alignSelf: 'flex-start' }}>شغّل "جبت كام؟"</button>)}
           {numbers && want.length > 0 && <p className="mut">متوسط الأهداف: {num(avg(want.map(w => w.want)))}</p>}{numbers && got.length > 0 && <p className="mut">متوسط النتايج: {num(avg(got.map(w => w.got)))}</p>}{numbers && x.declined > 0 && <p className="mut">مش عايزين يقولوا: {num(x.declined)}</p>}
-          {numbers && x.who.map(w => <div key={w.u} className="row line sp wrap"><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><span>هدفه: {w.want ?? '-'}، جاب: {w.got ?? '-'}</span></div>)}</div></details>; })}</section>;
+          {numbers && x.who.map(w => <div key={w.u} className="row line sp wrap"><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><Owner u={w.u} /><span>هدفه: {w.want ?? '-'}، جاب: {w.got ?? '-'}</span></div>)}</div></details>; })}</section>;
 }

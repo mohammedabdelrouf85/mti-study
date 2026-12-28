@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { server, local } from './pics.js';
-import { Icon, Avatar, Seg, Wait, num, pts, dur, FAIL, failText } from './ui.jsx';
+import { Icon, Avatar, Seg, Wait, num, pts, dur, FAIL, failText, Owner } from './ui.jsx';
 import { SUBJECTS, at } from './pages.jsx';
 
 // Friends: requests, the full ranking of the student's own circle, what is left to pass the next one, and the notes friends shared.
 // No messages between students. In focus mode the requests are not on the page (app.focus), like everything else that calls for attention.
 const link = { minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }, red = { ...link, color: 'var(--red)' };
-const nameOf = k => SUBJECTS.find(s => s[4] === k)?.[0] || k, Name = ({ u }) => <bdi style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u}</bdi>;
+const nameOf = k => SUBJECTS.find(s => s[4] === k)?.[0] || k, Name = ({ u }) => <><bdi style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u}</bdi><Owner u={u} /></>;
 const MEDAL = ['🥇', '🥈', '🥉'], some = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : `${num(n)} ${n < 11 ? few : many}`;
 const send = (name, u, x) => rpc(name, { p_name: server(u), ...x });
 
@@ -61,7 +61,7 @@ export function Friends({ app }) {
     <section className="card col" style={{ gap: 12 }}><div><h2>دوّر على صاحبك</h2><p className="mut">اكتب اسمه على الموقع. لو لسه مش صاحبك ابعتله طلب، ومش هتبقوا أصحاب غير لما يوافق.</p></div>
       <div className="row" style={{ position: 'relative' }}><span aria-hidden="true" style={{ position: 'absolute', insetInlineStart: 14, display: 'flex', color: 'var(--mut)' }}><Icon n="search" s={20} /></span><input type="text" enterKeyHint="search" aria-label="دوّر على صاحبك بالاسم" placeholder="nour" value={who} onChange={e => { setWho(e.target.value); setSaid(''); }} autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={30} style={{ width: '100%', paddingInlineStart: 44 }} /></div>
       {word.length > 1 ? <Found app={app} v={v} word={word} busy={busy} ask={ask} yes={u => run(async () => { await send('friend_answer', u, { p_ok: true }); setWho(''); setSaid(`بقيت انت و\u2068${u}\u2069 أصحاب.`); })} />
-        : near.length > 0 && <div className="row wrap" style={{ gap: 8 }} role="group" aria-label="آخر ناس كانوا هنا">{near.map(p => <button type="button" key={p.u} className="tag row" onClick={() => { setWho(p.u); setSaid(''); }} style={{ gap: 8 }}><Avatar u={p.u} s={26} /><bdi>{p.u}</bdi></button>)}</div>}
+        : near.length > 0 && <div className="row wrap" style={{ gap: 8 }} role="group" aria-label="آخر ناس كانوا هنا">{near.map(p => <button type="button" key={p.u} className="tag row" onClick={() => { setWho(p.u); setSaid(''); }} style={{ gap: 8 }}><Avatar u={p.u} s={26} /><bdi>{p.u}</bdi><Owner u={p.u} small /></button>)}</div>}
       {said && <p role="status">{said}</p>}
       {v.sent.length > 0 && <div><h3>طلبات مستني ردها</h3>{v.sent.map(x => <div key={x.u} className="row line sp"><span className="row" style={{ minWidth: 0 }}><Avatar u={x.u} s={32} /><Name u={x.u} /></span><button disabled={busy} onClick={() => drop(x.u)} style={{ ...red, flex: 'none' }}>{sure === x.u ? 'متأكد؟' : 'الغي الطلب'}</button></div>)}</div>}</section>
 
@@ -102,7 +102,7 @@ export function FriendNotes({ app, subject, all }) {
 }
 function Shared({ n, app, subject, gone }) {
   const [ask, setAsk] = useState(false), [busy, setBusy] = useState(false), u = local(n.u);
-  return <details className="line mynote"><summary><Avatar u={u} s={32} /><span className="col" style={{ gap: 2, flex: 1, minWidth: 0 }}><strong dir="auto" className="one">{n.t || n.b.split('\n')[0]}</strong><span className="mut"><bdi>{u}</bdi>{!subject && <> · <span className="en">{nameOf(n.s)}</span></>}</span></span><span className="chev"><Icon n="back" s={18} /></span></summary>
+  return <details className="line mynote"><summary><Avatar u={u} s={32} /><span className="col" style={{ gap: 2, flex: 1, minWidth: 0 }}><strong dir="auto" className="one">{n.t || n.b.split('\n')[0]}</strong><span className="mut"><bdi>{u}</bdi><Owner u={u} small />{!subject && <> · <span className="en">{nameOf(n.s)}</span></>}</span></span><span className="chev"><Icon n="back" s={18} /></span></summary>
     <p dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', paddingBlock: 8 }}>{n.b}</p>
     {ask ? <div className="row wrap" style={{ gap: 16 }}><span>النوتة هتتبعت للأدمن وتتشال من عندك.</span><button disabled={busy} style={red} onClick={() => app.act(async () => { await rpc('note_report', { p_id: n.id }); gone(); }, setBusy)}>بلّغ</button><button disabled={busy} style={link} onClick={() => setAsk(false)}>إلغاء</button></div> : <button style={link} onClick={() => setAsk(true)}>بلّغ عن النوتة</button>}</details>;
 }
@@ -114,7 +114,7 @@ export function Share({ n, done, close }) {
   const save = async () => { setBusy(true); setErr(''); try { done(await rpc('note_share', { p_id: n.id, p_names: on.filter(u => list.includes(u)) })); } catch (e) { setErr(failText(e)); setBusy(false); if (e.message === 'friend_gone') load(); } };
   return <div className="col" style={{ gap: 10, paddingBlock: 8 }}><strong style={{ fontWeight: 600 }}>مين يقدر يقراها؟</strong>
     {!list ? <Wait bad={err} again={load} n={2} /> : !list.length ? <p className="mut">لسه ماعندكش أصحاب على الموقع. ضيفهم من صفحة أصحابي الأول.</p> : <>
-      <div className="row wrap" style={{ gap: 8 }} role="group" aria-label="مين يقدر يقراها؟">{list.map(u => <button type="button" key={u} className="tag row" aria-pressed={on.includes(u)} disabled={busy} onClick={() => setOn(o => o.includes(u) ? o.filter(x => x !== u) : [...o, u])} style={{ gap: 8 }}><Avatar u={local(u)} s={26} /><bdi>{local(u)}</bdi>{on.includes(u) && <span aria-hidden="true">✓</span>}</button>)}</div>
+      <div className="row wrap" style={{ gap: 8 }} role="group" aria-label="مين يقدر يقراها؟">{list.map(u => <button type="button" key={u} className="tag row" aria-pressed={on.includes(u)} disabled={busy} onClick={() => setOn(o => o.includes(u) ? o.filter(x => x !== u) : [...o, u])} style={{ gap: 8 }}><Avatar u={local(u)} s={26} /><bdi>{local(u)}</bdi><Owner u={local(u)} small />{on.includes(u) && <span aria-hidden="true">✓</span>}</button>)}</div>
       <p className="mut">يقروها بس، ومايقدروش يعدّلوا فيها. تقدر توقف المشاركة في أي وقت.</p>{err && <p className="err" role="alert">{err}</p>}</>}
     <div className="row wrap">{list?.length > 0 && <button className="btn" disabled={busy} onClick={save}>{busy ? 'ثواني...' : 'احفظ'}</button>}<button className="btn gh" disabled={busy} onClick={close}>إلغاء</button></div></div>;
 }

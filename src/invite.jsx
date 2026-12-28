@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
-import { num, Wait, failText } from './ui.jsx';
+import { num, Wait, failText, Owner } from './ui.jsx';
 import { stamp } from './stamp.js';
 
 // The invite link of a student, "how did you hear about us?", and what the admin reads from both.
@@ -43,8 +43,8 @@ export function Invites() {
   const S = v.sources, answered = SOURCES.reduce((a, [k]) => a + (S[k] || 0), 0);
   return <><section className="card col"><div><h2>عرفونا منين</h2><p className="mut">ردوا {num(answered)}، وقفلوا السؤال من غير رد {num(S.skip || 0)}.</p></div>
     {SOURCES.map(([k, t]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{t}</span><strong className="en">{num(S[k] || 0)}</strong></div>)}
-    {v.notes.length > 0 && <details><summary>اللي اتكتب في "حاجة تانية" <span className="mut" style={{ marginInlineStart: 8 }}>({num(v.notes.length)})</span></summary>{v.notes.map(x => <div key={x.u} className="line"><strong className="en" style={{ overflowWrap: 'anywhere' }}>{x.u}</strong><p dir="auto" style={{ overflowWrap: 'anywhere' }}>{x.note}</p></div>)}</details>}</section>
+    {v.notes.length > 0 && <details><summary>اللي اتكتب في "حاجة تانية" <span className="mut" style={{ marginInlineStart: 8 }}>({num(v.notes.length)})</span></summary>{v.notes.map(x => <div key={x.u} className="line"><strong className="en" style={{ overflowWrap: 'anywhere' }}>{x.u}</strong><Owner u={x.u} /><p dir="auto" style={{ overflowWrap: 'anywhere' }}>{x.note}</p></div>)}</details>}</section>
     <section className="card col"><div><h2>مين جاب مين</h2><p className="mut">{num(v.invited)} حساب جديد جه من لينك دعوة.</p></div>
       {!v.who.length && <p className="mut">لسه محدش دخل من لينك دعوة.</p>}
-      {v.who.map(w => <details key={w.u}><summary><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong> <span className="mut" style={{ marginInlineStart: 10 }}>جاب {num(w.list.length)}</span></summary>{w.list.map(x => <div key={x.u} className="row line sp wrap"><strong className="en" style={{ overflowWrap: 'anywhere', fontWeight: 600 }}>{x.u}</strong><span className="mut">{stamp(x.at)}</span></div>)}</details>)}</section></>;
+      {v.who.map(w => <details key={w.u}><summary><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><Owner u={w.u} /> <span className="mut" style={{ marginInlineStart: 10 }}>جاب {num(w.list.length)}</span></summary>{w.list.map(x => <div key={x.u} className="row line sp wrap"><strong className="en" style={{ overflowWrap: 'anywhere', fontWeight: 600 }}>{x.u}</strong><Owner u={x.u} /><span className="mut">{stamp(x.at)}</span></div>)}</details>)}</section></>;
 }

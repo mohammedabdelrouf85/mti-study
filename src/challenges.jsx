@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { I3 } from './fx.jsx';
 import { WheelCard } from './wheel.jsx';
-import { Icon, Avatar, Meter, Seg, Wait, num, pts, dur, failText } from './ui.jsx';
+import { Icon, Avatar, Meter, Seg, Wait, num, pts, dur, failText, Owner } from './ui.jsx';
 
 // Study challenges: hours of real study a day, for some days. A public one is made by the admin, a solo one by the student.
 // The quiz between two students is another thing: duel.jsx.
@@ -27,7 +27,7 @@ function Mine({ x, busy, leave, today }) {
 function Open({ x, busy, join, see }) {
   return <div className="card col" style={{ gap: 10 }}><div className="row sp" style={{ alignItems: 'flex-start' }}><div style={{ flex: 1 }}><Title x={x} /><span className="mut">{time(x)}</span></div><span className="chip">{pts(x.pts)}</span></div>
     {x.n > 0 ? <details><summary style={{ color: 'inherit', fontWeight: 500, gap: 6, textDecoration: 'underline', textUnderlineOffset: 5 }}>{x.n === 1 ? 'دخله طالب واحد' : x.n === 2 ? 'دخله طالبين' : `دخله ${num(x.n)} ${x.n < 11 ? 'طلاب' : 'طالب'}`}{x.done > 0 && `، وخلّصه ${num(x.done)}`}</summary>
-      {x.who.map(p => <button key={p.u} className="row line" onClick={() => see(p.u)} style={{ width: '100%', paddingBlock: 8 }}><Avatar u={p.u} s={32} /><span className="en" style={{ flex: 1, textAlign: 'right', overflowWrap: 'anywhere' }}>{p.u}{p.me && <span className="mut"> (انت)</span>}</span><span style={{ color: p.ok ? 'var(--ok)' : 'var(--mut)', fontWeight: 600, fontSize: 14 }}>{p.ok ? 'خلّصه' : x.need > 1 ? `${num(p.met)} من ${days(x.need)}` : 'شغال'}</span></button>)}{x.n > x.who.length && <p className="mut" style={{ paddingTop: 8 }}>دول أول {num(x.who.length)}.</p>}</details> : <p className="mut">لسه محدش دخله. ابدأ انت.</p>}
+      {x.who.map(p => <button key={p.u} className="row line" onClick={() => see(p.u)} style={{ width: '100%', paddingBlock: 8 }}><Avatar u={p.u} s={32} /><span className="en" style={{ flex: 1, textAlign: 'right', overflowWrap: 'anywhere' }}>{p.u}<Owner u={p.u} />{p.me && <span className="mut"> (انت)</span>}</span><span style={{ color: p.ok ? 'var(--ok)' : 'var(--mut)', fontWeight: 600, fontSize: 14 }}>{p.ok ? 'خلّصه' : x.need > 1 ? `${num(p.met)} من ${days(x.need)}` : 'شغال'}</span></button>)}{x.n > x.who.length && <p className="mut" style={{ paddingTop: 8 }}>دول أول {num(x.who.length)}.</p>}</details> : <p className="mut">لسه محدش دخله. ابدأ انت.</p>}
     {x.in ? <p style={{ fontWeight: 600, color: 'var(--ok)', minHeight: 48, display: 'flex', alignItems: 'center' }}>انت جوه التحدي ده</p> : <button className="btn" disabled={busy || !x.can} onClick={() => join(x.id)} style={{ alignSelf: 'flex-start' }}>{x.can ? 'ادخل التحدي' : 'الوقت الفاضل مايكفيش'}</button>}</div>;
 }
 
@@ -86,5 +86,5 @@ export function AdminChallenges({ app }) {
     <section className="card"><h2>التحديات العامة</h2><p className="mut">تحديات الطلاب مع نفسهم: {num(v.solo.n)}، خلص منها {num(v.solo.done)}.</p>{!v.list.length && <p style={{ paddingTop: 10 }}>لسه مانزّلتش تحديات.</p>}
       {v.list.map(x => { const over = x.ends < v.today; return <div key={x.id} className="line col" style={{ gap: 6 }}><div className="row sp wrap" style={{ alignItems: 'flex-start' }}><div style={{ flex: '1 1 240px' }}><Title x={x} /><span className="mut">{time(x)} · {pts(x.pts)}</span></div>{over || x.closed ? <span className="chip">{over ? 'وقته خلص' : 'مقفول'}</span> : <button disabled={busy} onClick={() => close(x)} style={{ ...link, color: 'var(--red)' }}>{sure === x.id ? 'متأكد؟' : x.who.length ? 'اقفل الدخول' : 'امسحه'}</button>}</div>
         {sure === x.id && x.who.length > 0 && <p className="mut">محدش جديد هيدخل، واللي جواه هيكمّلوا وياخدوا نقطهم.</p>}
-        {x.who.length ? <details><summary>دخله {num(x.who.length)}، وخلّصه {num(x.who.filter(p => p.ok).length)}</summary>{x.who.map(p => <button key={p.u} className="row line sp" onClick={() => app.see(p.u)} style={{ width: '100%', paddingBlock: 8 }}><span className="en">{p.u}</span><span style={{ color: p.ok ? 'var(--ok)' : 'var(--mut)' }}>{p.ok ? 'خلّصه' : `${num(p.met)} من ${days(x.need)}`}</span></button>)}</details> : <span className="mut">لسه محدش دخله.</span>}</div>; })}</section></>;
+        {x.who.length ? <details><summary>دخله {num(x.who.length)}، وخلّصه {num(x.who.filter(p => p.ok).length)}</summary>{x.who.map(p => <button key={p.u} className="row line sp" onClick={() => app.see(p.u)} style={{ width: '100%', paddingBlock: 8 }}><span><span className="en">{p.u}</span><Owner u={p.u} /></span><span style={{ color: p.ok ? 'var(--ok)' : 'var(--mut)' }}>{p.ok ? 'خلّصه' : `${num(p.met)} من ${days(x.need)}`}</span></button>)}</details> : <span className="mut">لسه محدش دخله.</span>}</div>; })}</section></>;
 }

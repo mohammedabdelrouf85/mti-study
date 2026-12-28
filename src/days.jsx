@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Seg, Meter, num, dur } from './ui.jsx';
+import { Seg, Meter, num, dur, Owner } from './ui.jsx';
 import { Boxes, useAsk, people, date } from './stats.jsx';
 import { PeakHours } from './peak.jsx';
 
@@ -11,7 +11,7 @@ export const span = h => `من ${hour(h)} لـ ${hour(h + 1)}`;
 export const long = d => date(d, { weekday: 'long', day: 'numeric', month: 'long' });
 const name = w => date(`2000-01-0${2 + w}`, { weekday: 'long' });
 export const allHours = o => Array.from({ length: 24 }, (_, h) => o[h] || 0), top = list => list.indexOf(Math.max(...list));
-const Name = ({ x }) => <><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong>{x.admin && <span className="chip">أدمن</span>}{x.gone && <span className="chip">اتمسح</span>}</>;
+const Name = ({ x }) => <><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong><Owner u={x.u} />{x.admin && <span className="chip">أدمن</span>}{x.gone && <span className="chip">اتمسح</span>}</>;
 
 // the 24 hours of a day, as bars. The exact minutes are under the finger
 export function Clock({ list, h = 100 }) {
@@ -35,7 +35,7 @@ export function StudyDays({ admins }) {
   return <>
     <PeakHours v={v} />
     <Boxes list={[['أكتر يوم مذاكرة', dur(best.secs), `${long(best.day)}، ${people(best.users)}`], ['المذاكرة بتبقى أكتر', known ? span(peak) : '-', known ? `${dur(hours[peak])} في الساعة دي في كل الأيام` : ''],
-      ['أكتر واحد ذاكر في يوم', dur(one.secs), <><span className="en">{one.u}</span>، {long(one.day)}</>], ['متوسط اليوم', dur(sum(D.map(d => d.secs)) / sum(count)), `في ${num(sum(count))} ${sum(count) > 2 && sum(count) < 11 ? 'أيام' : 'يوم'}`]]} />
+      ['أكتر واحد ذاكر في يوم', dur(one.secs), <><span className="en">{one.u}</span><Owner u={one.u} small />، {long(one.day)}</>], ['متوسط اليوم', dur(sum(D.map(d => d.secs)) / sum(count)), `في ${num(sum(count))} ${sum(count) > 2 && sum(count) < 11 ? 'أيام' : 'يوم'}`]]} />
     <section className="card col"><h2>الساعة كام بيذاكروا</h2><p className="mut">مجموع وقت المذاكرة في كل ساعة، في كل الأيام.</p><Clock list={hours} h={120} />
       {v.from && <p className="mut">الساعات متسجلة من يوم {long(v.from)}. الوقت اللي قبل كده محسوب في اليوم من غير ساعة.</p>}</section>
     <section className="card"><h2>أيام الأسبوع</h2><p className="mut">متوسط المذاكرة في كل يوم من الأسبوع، ومين ذاكر فيه أكتر.</p>{week.map(x => <div key={x.w} className="line col" style={{ gap: 6 }}><div className="row sp wrap" style={{ gap: '2px 12px' }}><strong>{name(x.w)}</strong><span><strong>{dur(x.secs / x.n)}</strong>{x.n > 1 && <span className="mut"> {`في المتوسط على ${num(x.n)} ${x.n > 10 ? 'يوم' : 'أيام'}`}</span>}</span></div><Meter p={Math.round(100 * x.secs / x.n / most)} />

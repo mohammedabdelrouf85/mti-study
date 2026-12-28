@@ -2,7 +2,7 @@ import { Find } from './find.jsx';
 import { Suspense, useEffect, useState } from 'react';
 import { useKept } from './spot.js';
 import { rpc } from './api.js';
-import { Wait, Icon, Html, Meter, Seg, num, dur, failText } from './ui.jsx';
+import { Wait, Icon, Html, Meter, Seg, num, dur, failText, Owner } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { SUBJECTS } from './pages.jsx';
 import { Totals, Everyone } from './totals.jsx';
@@ -86,7 +86,7 @@ function Days({ admins }) {
 // every day with its date and numbers, the total on top, and who earned the most
 const DAY_COLS = [{ k: 'pts', name: 'النقط' }, { k: 'study', name: 'وقت المذاكرة', say: dur }, { k: 'secs', name: 'وقتهم على الموقع', say: dur }, { k: 'users', name: 'دخلوا', avg: true }, { k: 'first', name: 'نقط الأول' },
   { k: 'answers', name: 'أسئلة' }, { k: 'wrong', name: 'إجابات غلط' }, { k: 'cards', name: 'كروت' }, { k: 'exams', name: 'امتحانات' }, { k: 'games', name: 'ألعاب' }, { k: 'essays', name: 'مقالي' }, { k: 'new', name: 'حسابات جديدة' }];
-const Firsts = ({ title, list }) => list.length > 0 && <div className="col" style={{ gap: 6 }}><span className="mut">{title}</span>{list.slice(0, 3).map((x, i) => <div key={x.u + i} className="row sp" style={{ gap: 12 }}><span className="row" style={{ gap: 8, minWidth: 0 }}><span>{['🥇', '🥈', '🥉'][i]}</span><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong>{x.gone && <span className="chip">اتمسح</span>}</span><span style={{ whiteSpace: 'nowrap' }}>{`${num(x.pts)} نقطة`}</span></div>)}</div>;
+const Firsts = ({ title, list }) => list.length > 0 && <div className="col" style={{ gap: 6 }}><span className="mut">{title}</span>{list.slice(0, 3).map((x, i) => <div key={x.u + i} className="row sp" style={{ gap: 12 }}><span className="row" style={{ gap: 8, minWidth: 0 }}><span>{['🥇', '🥈', '🥉'][i]}</span><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong><Owner u={x.u} />{x.gone && <span className="chip">اتمسح</span>}</span><span style={{ whiteSpace: 'nowrap' }}>{`${num(x.pts)} نقطة`}</span></div>)}</div>;
 // the most points over several days together
 const leaders = days => Object.values(days.reduce((all, d) => { for (const x of d.who || []) (all[x.u] ||= { ...x, pts: 0 }).pts += x.pts; return all; }, {})).sort((a, b) => b.pts - a.pts || a.u.localeCompare(b.u));
 function EveryDay({ admins }) {
@@ -111,7 +111,7 @@ function Times({ admins }) {
 function Top({ list, k, title, note, none }) {
   const [more, setMore] = useState(20), l = list.filter(x => x[k] > 0).sort((a, b) => b[k] - a[k]), rest = list.length - l.length;
   return <section className="card"><h2>{title}</h2><p className="mut">{note}</p>
-    {l.length ? <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{l.slice(0, more).map((x, i) => <li key={x.u + i} className="line"><div className="row sp" style={{ gap: 12, paddingBottom: 6 }}><span className="row" style={{ gap: 12, minWidth: 0 }}><strong className="mut" style={{ width: 24, flex: 'none', textAlign: 'center' }}>{i + 1}</strong><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong>{x.admin && <span className="chip">أدمن</span>}{x.gone && <span className="chip">اتمسح</span>}</span><span style={{ whiteSpace: 'nowrap' }}>{dur(x[k])}</span></div><Meter p={pct(x[k], l[0][k])} /></li>)}</ol> : <p style={{ paddingTop: 10 }}>{none}</p>}
+    {l.length ? <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{l.slice(0, more).map((x, i) => <li key={x.u + i} className="line"><div className="row sp" style={{ gap: 12, paddingBottom: 6 }}><span className="row" style={{ gap: 12, minWidth: 0 }}><strong className="mut" style={{ width: 24, flex: 'none', textAlign: 'center' }}>{i + 1}</strong><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong><Owner u={x.u} />{x.admin && <span className="chip">أدمن</span>}{x.gone && <span className="chip">اتمسح</span>}</span><span style={{ whiteSpace: 'nowrap' }}>{dur(x[k])}</span></div><Meter p={pct(x[k], l[0][k])} /></li>)}</ol> : <p style={{ paddingTop: 10 }}>{none}</p>}
     {l.length > more && <button className="btn gh" onClick={() => setMore(more + 20)}>اعرض كمان</button>}{l.length > 0 && rest > 0 && <p className="mut" style={{ paddingTop: 10 }}>{people(rest)} من غير أي وقت في المدة دي.</p>}</section>;
 }
 
@@ -119,11 +119,11 @@ const LISTS = [['mcq', 'MCQ وصح وغلط', 'كل إجابة على السؤا
 // exactly where they fall in one subject: the small topics, the question that hurt most in each, and what the survey said about its easy explanation
 const MARK = { explain: 'الشرح', questions: 'الأسئلة' };
 // the names behind one question or card, with how often each one missed it
-const Names = ({ list }) => list?.length > 0 && <div className="row wrap" style={{ gap: 8 }}><span className="mut">مين وقع فيه:</span>{list.map((x, i) => <span key={x.u + i} className="chip"><span className="en">{x.u}</span>{x.n > 1 && <span className="en">×{x.n}</span>}{x.gone && <span className="mut">اتمسح</span>}</span>)}</div>;
+const Names = ({ list }) => list?.length > 0 && <div className="row wrap" style={{ gap: 8 }}><span className="mut">مين وقع فيه:</span>{list.map((x, i) => <span key={x.u + i} className="chip"><span className="en">{x.u}</span><Owner u={x.u} small />{x.n > 1 && <span className="en">×{x.n}</span>}{x.gone && <span className="mut">اتمسح</span>}</span>)}</div>;
 function Students({ list }) {
   const [more, setMore] = useState(20);
   return <section className="card"><h2>كل طالب وقع في كام سؤال</h2><p className="mut">عدد الأسئلة والكروت المختلفة اللي غلط فيها، وفي أنهي مادة. من الأكتر للأقل.</p>
-    {list.length ? <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{list.slice(0, more).map((x, i) => <li key={x.u + i} className="line col" style={{ gap: 8 }}><div className="row sp wrap" style={{ gap: '4px 14px' }}><span className="row" style={{ gap: 12, minWidth: 0 }}><strong className="mut" style={{ width: 24, flex: 'none', textAlign: 'center' }}>{i + 1}</strong><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong>{x.gone && <span className="chip">اتمسح</span>}</span><span><strong style={{ color: 'var(--red)' }}>{num(x.qs)}</strong> سؤال، {num(x.cards)} كارت</span></div>
+    {list.length ? <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{list.slice(0, more).map((x, i) => <li key={x.u + i} className="line col" style={{ gap: 8 }}><div className="row sp wrap" style={{ gap: '4px 14px' }}><span className="row" style={{ gap: 12, minWidth: 0 }}><strong className="mut" style={{ width: 24, flex: 'none', textAlign: 'center' }}>{i + 1}</strong><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong><Owner u={x.u} />{x.gone && <span className="chip">اتمسح</span>}</span><span><strong style={{ color: 'var(--red)' }}>{num(x.qs)}</strong> سؤال، {num(x.cards)} كارت</span></div>
       <div className="row wrap" style={{ gap: 8 }}>{Object.entries(x.subs).sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]).map(([k, [q, c]]) => <span key={k} className="chip"><span className="en">{subject(k)}</span><span>{num(q)} سؤال{c > 0 && `، ${num(c)} كارت`}</span></span>)}</div></li>)}</ol> : <p style={{ paddingTop: 10 }}>لسه محدش غلط.</p>}
     {list.length > more && <button className="btn gh" onClick={() => setMore(more + 20)}>اعرض كمان</button>}</section>;
 }

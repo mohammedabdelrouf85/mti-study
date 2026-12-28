@@ -1,4 +1,5 @@
 // The card of the closing page: the term as an exam paper that was answered and marked. Drawn on the student's own device, for a story or a post.
+import { isOwner } from './pics.js';
 import { AL, SITE, hours, num, pen, photo, picture } from './story.js';
 import { EN } from './lang.js';
 export { SITE };
@@ -13,7 +14,7 @@ export const clock = h => { const n = h % 12 || 12; return h < 4 ? `${n} بعد 
 export function answers(me, v, { name, rank }) {
   const S = Object.entries(me.subs), sum = k => S.reduce((a, [, s]) => a + s[k], 0), secs = sum('secs'), ok = sum('ok'), known = sum('known'), top = S.reduce((a, b) => b[1].secs > a[1].secs ? b : a, S[0]), hour = v.hours.indexOf(Math.max(...v.hours)), n = v.days.length;
   if (secs < 60 && !ok) return null;
-  return { name: name && me.name !== 'wait' ? me.username : '', list: [
+  return { name: name && me.name !== 'wait' ? (isOwner(me.username) ? `${me.username} \u{1F451}` : me.username) : '', list: [
     secs >= 60 && ['كام ساعة مذاكرة؟', long(secs)],
     n > 0 && ['كام يوم مذاكرة؟', v.best > 1 ? v.best === n ? `${days(n)} ورا بعض` : `${days(n)}، منهم ${v.best} ورا بعض` : days(n)],
     top[1].secs >= 60 && ['أكتر مادة خدت وقت؟', SHORT[top[0]] || top[0], 1],
