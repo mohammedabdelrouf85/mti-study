@@ -3,7 +3,7 @@ import { Icon, num } from './ui.jsx';
 import { unread } from './read.js';
 import { ExamNote, isOut } from './scope.jsx';
 import { carried } from './carry.js';
-import { ROUNDS, SHORT, cost, round } from './timer.jsx';
+import { ROUNDS, SHORT, cost, round, LIMITS, clamp } from './timer.jsx';
 import PlanSurvey from './survey.jsx';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
@@ -19,7 +19,17 @@ export const STEP = {
   exam: { page: 'exams', name: 'امتحان شامل', how: 'لما تكون ذاكرت معظم المادة. الوقت شغال وعلى قد أسئلته.', unit: 'امتحان', opts: [1] },
 };
 const mins = x => Math.ceil(x - 1e-6), minutes = x => x === 1 ? 'دقيقة' : x === 2 ? 'دقيقتين' : `${x} ${x < 11 ? 'دقايق' : 'دقيقة'}`;
-const mode = () => { try { const v = +localStorage.getItem('pomo-mode'); return ROUNDS[v] ? v : 0; } catch { return 0; } };
+const mode = () => { try { const v = localStorage.getItem('pomo-mode'); return v === 'c' ? 'c' : ROUNDS[+v] ? +v : 0; } catch { return 0; } };
+const own = () => { let x = {}; try { x = JSON.parse(localStorage.getItem('pomo-own') || '{}') || {}; } catch { /* the usual numbers */ } return { len: clamp('len', x.len || 30), rest: clamp('rest', x.rest || 5), n: clamp('n', x.n || 2) }; };
+// one of the student's own numbers: minus, the number (which can be typed), plus. What is typed counts when the box is left
+function Stepper({ name, v, k, by, set }) {
+  const [text, setText] = useState(null), put = x => { setText(null); set(clamp(k, x)); };
+  const side = (to, label, sign) => <button type="button" aria-label={label} disabled={clamp(k, to) === v} onClick={() => put(to)} style={{ width: 44, height: 44, flex: 'none', display: 'grid', placeItems: 'center', padding: 0, borderRadius: '50%', background: 'var(--soft)', fontSize: 22, opacity: clamp(k, to) === v ? .35 : 1 }}>{sign}</button>;
+  return <div className="row sp wrap" style={{ gap: 8 }}><span>{name}</span><span className="row" dir="ltr" style={{ gap: 6 }}>
+    {side(v % by ? Math.floor(v / by) * by : v - by, `قلّل: ${name}`, '−')}
+    <input type="number" inputMode="numeric" className="en" aria-label={name} min={LIMITS[k][0]} max={LIMITS[k][1]} value={text ?? v} onChange={e => setText(e.target.value)} onBlur={() => text !== null && put(text)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} onFocus={e => e.target.select()} style={{ width: 68, minHeight: 44, textAlign: 'center', font: 'inherit', fontWeight: 700, color: 'var(--ink)', background: 'var(--bg)', border: '1.5px solid var(--line)', borderRadius: 10 }} />
+    {side(Math.floor(v / by) * by + by, `زوّد: ${name}`, '+')}</span></div>;
+}
 const START = { lesson: 10, due: 10, learn: 10, cards: 10, mcq: 10, tf: 10, wrong: 10, essay: 1, exam: 0 };
 // slides count only where the explanation is open to this student
 // new things, and the ones still being learned or got wrong, are counted only from what the exam covers
@@ -39,12 +49,22 @@ const Num = ({ children, on }) => <span className="en" aria-hidden="true" style=
 
 export function Plan({ app, days }) {
   const { plan, setPlan, runPlan } = app, kinds = Object.keys(STEP).filter(k => k !== 'lesson' && k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0);
-  // the explanation goes up by 10 to the last slide of the subject, the other steps have their own short lists. In a timer round only what fits in it
-  const [len, setLen] = useState(mode), opts = (k, m = len) => { const c = k === 'wrong' ? 99 : count(k, app), all = m ? SHORT[k] : k === 'lesson' ? Array.from({ length: Math.ceil(c / 10) }, (_, i) => 10 * (i + 1)) : STEP[k].opts, o = all.filter(x => x <= c), list = [0, ...o, ...(c < all.at(-1) && !o.includes(c) ? [c] : [])]; return m ? list.filter(x => x * cost(k, app.sub) <= m + 1e-6) : list; };
+  // the explanation goes up by 10 to the last slide of the subject, the other steps have their own short lists. With a timer only what fits in its study time
+  const [pick, setPick] = useState(mode), [mine, setMine] = useState(own);
+  const time = (p, o = mine) => p === 'c' ? o.len * o.n : p;   // all the study minutes of the timer
+  const len = time(pick), opts = (k, m = len) => {
+    const c = k === 'wrong' ? 99 : count(k, app), usualList = k === 'lesson' ? Array.from({ length: Math.ceil(c / 10) }, (_, i) => 10 * (i + 1)) : STEP[k].opts;
+    const all = !m ? usualList : pick === 'c' ? [...new Set([...SHORT[k], ...usualList])].sort((a, b) => a - b) : SHORT[k], o = all.filter(x => x <= c), list = [0, ...o, ...(c < all.at(-1) && !o.includes(c) ? [c] : [])];
+    return m ? list.filter(x => x * cost(k, app.sub) <= m + 1e-6) : list;
+  };
   const usual = m => Object.fromEntries(kinds.map(k => [k, m ? 0 : opts(k, 0).filter(x => x <= START[k]).at(-1)]));
+  const sum = x => kinds.reduce((a, k) => a + (x[k] || 0) * cost(k, app.sub), 0);
   const [n, setN] = useState(() => usual(len)), any = kinds.some(k => n[k]), first = kinds.find(k => n[k]);
-  const used = kinds.reduce((a, k) => a + (n[k] || 0) * cost(k, app.sub), 0), fits = (k, x) => !len || used - (n[k] || 0) * cost(k, app.sub) + x * cost(k, app.sub) <= len + 1e-6;
-  const pickLen = m => { setLen(m); setN(usual(m)); try { localStorage.setItem('pomo-mode', m); } catch { /* private window */ } };
+  const used = sum(n), fits = (k, x) => !len || used - (n[k] || 0) * cost(k, app.sub) + x * cost(k, app.sub) <= len + 1e-6;
+  const keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
+  const pickLen = p => { setPick(p); setN(usual(time(p))); keep('pomo-mode', p); };
+  // a shorter time than what is already picked clears the picks, a longer one keeps them
+  const change = (k, v) => { const o = { ...mine, [k]: v }; setMine(o); keep('pomo-own', JSON.stringify(o)); if (sum(n) > time('c', o) + 1e-6) setN(usual(time('c', o))); };
   const left = count('cards', app), qs = count('mcq', app) + count('tf', app), day = x => Math.ceil(x / days);
   if (plan) { const now = plan.end ? -1 : plan.i; return <><section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>{plan.end ? 'خلصت خطتك. عاش!' : 'خطتك شغالة'}</h2></div>
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{plan.steps.map((s, i) => <li key={s.k} className="row line"><Num on={i === now || full(s)}>{full(s) ? '✓' : i + 1}</Num><strong style={{ flex: 1, fontWeight: 600 }}>{STEP[s.k].name}</strong><span className="mut">{full(s) ? `${num(s.n)} ${STEP[s.k].unit}` : `${num(s.done)} من ${num(s.n)}`}</span></li>)}</ol>
@@ -54,12 +74,14 @@ export function Plan({ app, days }) {
     <ExamNote sub={app.sub}>الخطة بتختار من الشباتر دي بس.</ExamNote>
     <div><h2>تبدأ منين؟</h2><p>اختار العدد ودوس ابدأ، وهتدخل خطوة ورا خطوة بالترتيب ده. الأهم والمتوقع بييجي الأول.</p>{days > 0 && left + qs > 0 && <p className="mut">{days > 1 ? `فاضل ${days} ${days > 10 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'} على الامتحان. `.replace('2 يومين', 'يومين') : 'الامتحان قرب جدًا. '}عشان تلحق المادة كلها محتاج {num(day(left))} كارت و{num(day(qs))} سؤال في اليوم.</p>}</div>
     <div className="col" style={{ gap: 8 }}><strong style={{ fontWeight: 600 }}>تايمر المذاكرة (بومودورو)</strong>
-      <div className="seg" role="group" aria-label="تايمر المذاكرة" style={{ flexWrap: 'wrap' }}>{[[0, 'من غير تايمر'], [25, '25 دقيقة + 5 راحة'], [45, '45 دقيقة + 15 راحة']].map(([m, name]) => <button key={m} aria-pressed={len === m} onClick={() => pickLen(m)}>{name}</button>)}</div>
+      <div className="seg" role="group" aria-label="تايمر المذاكرة" style={{ flexWrap: 'wrap' }}>{[[0, 'من غير تايمر'], [25, '25 دقيقة + 5 راحة'], [45, '45 دقيقة + 15 راحة'], ['c', 'على مزاجك']].map(([m, name]) => <button key={m} aria-pressed={pick === m} onClick={() => pickLen(m)}>{name}</button>)}</div>
+      {pick === 'c' && <div className="col" style={{ gap: 8, maxWidth: 360 }}><Stepper name="دقايق المذاكرة" k="len" by={5} v={mine.len} set={v => change('len', v)} /><Stepper name="دقايق البريك" k="rest" by={5} v={mine.rest} set={v => change('rest', v)} /><Stepper name="عدد البريكات" k="n" by={1} v={mine.n} set={v => change('n', v)} />
+        <p className="mut">كل جولة {mine.len} دقيقة مذاكرة وبعدها {mine.rest} دقيقة بريك. عدد الجولات: {mine.n}.</p></div>}
       {len > 0 && <><p className="mut">ولما الجولة تبدأ، زرار فوكس مود في التايمر بيخفي الإشعارات والأونلاين لحد ما وقت المذاكرة يخلص.</p><p className="mut">اختار اللي يكفي الجولة. اللي مايدخلش في الوقت الفاضل مش هتقدر تختاره.</p><p role="status">اخترت حوالي <strong>{minutes(mins(used))}</strong> من {len}، وفاضل <strong>{minutes(len - mins(used))}</strong>.</p><span className="meter" style={{ display: 'block' }}><i style={{ '--p': Math.min(100, 100 * used / len) }} /></span></>}
     </div>
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{kinds.map((k, i) => <li key={k} className="row line wrap" style={{ alignItems: 'flex-start', gap: '10px 14px' }}><Num on={n[k] > 0}>{i + 1}</Num><div style={{ flex: '1 1 220px' }}><strong style={{ fontWeight: 600 }}>{STEP[k].name}</strong><p className="mut">{STEP[k].how}</p>{len > 0 && <p className="mut">{n[k] ? `حوالي ${minutes(mins(n[k] * cost(k, app.sub)))}` : opts(k).length < 2 && count(k, app) > 0 ? 'أطول من الجولة دي' : ''}</p>}</div>
       <div className="row" role="group" aria-label={`عدد: ${STEP[k].name}`} style={{ gap: 6, flexWrap: 'wrap' }}>{opts(k).map(x => <button key={x} disabled={!fits(k, x)} aria-pressed={n[k] === x} aria-label={x ? `${x} ${STEP[k].unit}` : 'من غير'} onClick={() => setN({ ...n, [k]: x })} style={{ opacity: fits(k, x) ? 1 : .35, minWidth: 48, minHeight: 44, padding: '4px 10px', textAlign: 'center', borderRadius: 9, fontWeight: 600, border: `1.5px solid ${n[k] === x ? 'var(--pri)' : 'var(--line)'}`, background: n[k] === x ? 'var(--pri)' : 'transparent', color: n[k] === x ? 'var(--onpri)' : 'var(--ink)' }}>{x || 'لأ'}</button>)}</div></li>)}</ol>
-    <button className="btn" disabled={!any} onClick={() => { const p = { i: 0, steps: kinds.filter(k => n[k]).map(k => ({ k, n: n[k], done: 0 })) }; if (len) app.setTimer(round(len, app.sub)); runPlan(p, 0); }} style={{ alignSelf: 'flex-start', minWidth: 220 }}>{any ? len ? `ابدأ الجولة: ${len} دقيقة` : `ابدأ بـ ${num(n[first])} ${STEP[first].unit}` : 'اختار حاجة واحدة على الأقل'}</button>
+    <button className="btn" disabled={!any} onClick={() => { const p = { i: 0, steps: kinds.filter(k => n[k]).map(k => ({ k, n: n[k], done: 0 })) }; if (pick === 'c') app.setTimer(round(mine.len, app.sub, mine.rest, mine.n)); else if (pick) app.setTimer(round(pick, app.sub)); runPlan(p, 0); }} style={{ alignSelf: 'flex-start', minWidth: 220 }}>{any ? pick ? `ابدأ الجولة: ${pick === 'c' ? mine.len : pick} دقيقة` : `ابدأ بـ ${num(n[first])} ${STEP[first].unit}` : 'اختار حاجة واحدة على الأقل'}</button>
   </section>;
 }
 

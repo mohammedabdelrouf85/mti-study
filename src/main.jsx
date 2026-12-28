@@ -20,7 +20,7 @@ import { Search, TopSearch, useHot } from './search.jsx';
 import { Look, LookCard, useLook } from './looks.jsx';
 import { Support, Reports, ReportBox } from './support.jsx';
 import { PlanBar, STEP, count, full, nextStep, usePlan, sendPlan } from './plan.jsx';
-import { Clock, useTimer, focused } from './timer.jsx';
+import { Clock, useTimer, focused, at } from './timer.jsx';
 import { Night, NightBar, useNight, running, sendNight } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
 import { spot, place, leave, forget, keepScroll, restore } from './spot.js';
@@ -104,7 +104,8 @@ function App() {
 
   // focus mode: the page is drawn again when the study time of the round is over, so what was hidden comes back
   const [timer, setTimer] = useTimer(id), focus = focused(timer), [, wake] = useState(0);
-  useEffect(() => { if (!focus || timer.paused) return; const t = setTimeout(() => wake(n => n + 1), timer.end - Date.now() + 50); return () => clearTimeout(t); }, [focus, timer]);
+  const beat = timer && at(timer), turn0 = beat ? `${beat.phase} ${beat.i}` : '';   // study, break, study: the page follows each change
+  useEffect(() => { if (!timer?.focus || timer.paused || at(timer).phase === 'over') return; const t = setTimeout(() => wake(n => n + 1), at(timer).left + 50); return () => clearTimeout(t); }, [timer, turn0]);
 
   // one popup per visit, on the home page, and never over a challenge link. In focus mode it waits
   const modalRef = useRef(modal); modalRef.current = modal; const focusRef = useRef(focus); focusRef.current = focus;
