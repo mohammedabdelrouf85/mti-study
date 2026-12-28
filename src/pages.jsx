@@ -73,6 +73,7 @@ export function Home({ app }) {
     <section className="col"><h2>التخصص</h2><div className="picks">{MAJORS.map(([k, n]) => <button key={k} className="pic" aria-pressed={major === k} onClick={() => setMajor(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{n}</strong><span className="mut">{k === 'mis' ? 'نظم المعلومات الإدارية' : 'المحاسبة'}</span></span></button>)}</div></section>
     <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s)}%</span></span><Meter p={progress(s)} /></> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
     {!(app.focus && me.duels > 0) && <button className="card row cover" onClick={() => app.dare()} style={{ gap: 16, width: '100%', ...(me.duels > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!me.duels ? 'اتحدى صاحبك' : me.duels === 1 ? 'عندك تحدي مستنيك' : me.duels === 2 ? 'عندك تحديين مستنيينك' : `عندك ${me.duels} تحديات مستنياك`}</strong><span className="mut">نفس الأسئلة، والأسرع يكسب.</span></span></button>}
+    <button className="card row cover" onClick={() => go('challenges')} style={{ gap: 16, width: '100%' }}><I3 n="cup" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>تحديات المذاكرة</strong><span className="mut">{me.chals?.on > 0 ? `تحدياتك الشغالة: ${num(me.chals.on)}. شوف وصلت لفين.` : me.chals?.new > 0 ? `تحديات عامة مفتوحة: ${num(me.chals.new)}. ادخل مع زمايلك.` : 'ذاكر عدد ساعات معين كل يوم وخد نقط زيادة.'}</span></span></button>
     <FriendsCard app={app} />
     {!app.focus && <button className="card row cover" onClick={() => go('posts')} style={{ gap: 16, width: '100%' }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>بوستات الدفعة</strong><span className="mut">اقرا كلمة تشجعك، واكتب واحدة لزمايلك.</span></span></button>}
     <section className="col wide"><h2 style={{ fontSize: 28 }}>إزاي تستخدم الموقع</h2><Film /></section>
@@ -146,10 +147,10 @@ function Here({ people, see }) {
 export const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الكويز', mcq: 'بيحل أسئلة', game: 'بيلعب الأسرع', duel: 'في تحدي', exam: 'في امتحان', essay: 'بيحل مقالي', board: 'بيبص على الترتيب', home: 'على الموقع' };
 export const Dot = ({ on }) => <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: on ? 'var(--ok)' : '#8b8f9c' }} />;
 
-export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحديات', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي', goal: 'هدف النهارده', wheel: 'عجلة الحظ' };
+export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحدي اتنين', chal: 'تحديات المذاكرة', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي', goal: 'هدف النهارده', wheel: 'عجلة الحظ' };
 const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
-// in its own file: only the admin ever needs it
-const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminPosts = later(() => import('./posts.jsx'), 'AdminPosts', 1);
+// in their own files: only the admin ever needs them
+const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminPosts = later(() => import('./posts.jsx'), 'AdminPosts', 1), AdminChallenges = later(() => import('./challenges.jsx'), 'AdminChallenges', 1);
 export function Admin({ app }) {
   const [v, setV] = useState(null), [busy, setBusy] = useState(false), again = useRef(() => {}), [to, setTo] = useState(''), area = useRef(null), [tab, setTab] = useKept('admin.tab', 'home'), [view, setView] = useKept('admin.view', 'recent'), write = useRef(false);
   useEffect(() => { if (app.want === 'inbox') setTab('home'); if (app.want === 'posts') setTab('posts'); }, [app.want]);
@@ -164,9 +165,13 @@ export function Admin({ app }) {
   const message = u => { setTo(u); write.current = true; setTab('home'); };
   const save = () => app.act(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })); a.download = `backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, setBusy);
   return <><div className="row sp wrap"><h1>داشبورد الأدمن</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['posts', 'البوستات'], ['invite', 'الدعوات'], ['log', 'التحديثات']]} />
+    {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
+    {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
+    {tab === 'home' && !wait.length && !asks.length && <p className="card mut" role="status">مفيش أسامي مستنية موافقتك دلوقتي.</p>}
+    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['chal', 'التحديات'], ['posts', 'البوستات'], ['invite', 'الدعوات'], ['log', 'التحديثات']]} />
     {tab === 'log' && <Suspense fallback={<Wait />}><UpdatesLog /></Suspense>}
     {tab === 'posts' && <Suspense fallback={<Wait />}><AdminPosts app={app} /></Suspense>}
+    {tab === 'chal' && <Suspense fallback={<Wait />}><AdminChallenges app={app} /></Suspense>}
     {tab === 'invite' && <Invites />}
     {tab === 'users' && <People v={v} view={view} setView={setView} message={message} judge={judge} busy={busy} />}
     {tab === 'online' && <Online app={app} v={v} message={message} judge={judge} busy={busy} />}
@@ -176,8 +181,6 @@ export function Admin({ app }) {
     <HourAnswers />
     <ResultsAdmin />
     <Inbox app={app} />
-    {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
-    {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
     <ClosingPreview app={app} />
     <Ratings />
     <Send app={app} users={v.list} to={to} setTo={setTo} area={area} />
