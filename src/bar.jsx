@@ -22,6 +22,7 @@ export function Me({ app }) {
     {on && <div className="memenu pop"><div className="mehead"><strong className="en">{me.username}</strong><span className="mut">{num(me.total)} نقطة</span></div>
       <button onClick={run(() => app.go('account'))}><Icon n="user" />حسابي</button>
       <button onClick={run(() => app.go('friends'))}><Icon n="duo" />أصحابي{me.friend_asks > 0 && !app.focus && <span className="chip en">{num(me.friend_asks)}</span>}</button>
+      {!app.focus && <button onClick={run(() => app.askTo())}><Icon n="help" />اسأل زميلك{me.asks > 0 && <span className="chip en">{num(me.asks)}</span>}</button>}
       {!app.focus && <button onClick={run(() => app.go('posts'))}><Icon n="mail" />البوستات</button>}
       <button onClick={run(() => app.setModal('look'))}><Icon n="brush" />ثيم الموقع</button>
       <button onClick={run(() => setTheme(theme === 'light' ? 'dark' : 'light'))}><Icon n="sun" />{theme === 'light' ? 'الوضع الغامق' : 'الوضع الفاتح'}</button>
