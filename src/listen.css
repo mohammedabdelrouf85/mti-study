@@ -1,0 +1,6 @@
+.app .listen{max-width:720px;width:100%;margin:0 auto}
+.app .listen .paper.still{animation:none;cursor:auto}
+.app .listen .lctl{display:flex;justify-content:center;align-items:center;gap:20px}
+.app .listen .round{width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;justify-content:center;display:inline-flex;align-items:center}
+.app .listen .round.big{width:72px;height:72px;min-height:72px}
+.app .listen .mirror{display:inline-flex;transform:scaleX(-1)}
