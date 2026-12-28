@@ -2,6 +2,7 @@ import { I3 } from './fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
 import { SUBJECTS } from './pages.jsx';
+import { REFUSED, adminWhy } from './review.js';
 import { Icon, Seg, num, pts, ago } from './ui.jsx';
 
 const PLACE = ['الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع', 'التامن', 'التاسع', 'العاشر'];
@@ -13,10 +14,12 @@ const say = x => {
   if (x.kind === 'duel') { const u = `\u2068${x.title}\u2069`, s = `\u2068${SUBJECTS.find(y => y[4] === x.body)?.[0] || x.body}\u2069`, p = x.pts ? ` كسبت ${pts(x.pts)}.` : ''; return { i: 'duo', to: 'duels', ...[{ t: `${u} بيتحداك`, d: `10 أسئلة في ${s}. عندك يوم تلعب فيه.` }, { t: `كسبت ${u}`, d: `في تحدي ${s}.${p}` }, { t: `${u} كسبك المرة دي`, d: `في تحدي ${s}.${p}` }, { t: `تعادلت مع ${u}`, d: `في تحدي ${s}.${p}` }, { t: `${u} مالعبش`, d: `وقت تحدي ${s} خلص من غير كسبان.` }, { t: `${u} رفض التحدي`, d: `كان في ${s}. اتحدى حد تاني.` }, { t: `${u} دخل تحديك`, d: `بالكود، في ${s}.` }][x.n] }; }
   if (x.kind === 'msg') return { t: x.title || 'رسالة من الأدمن', d: x.body, i: 'mail', from: x.title ? 'رسالة من الأدمن' : '' };
   if (x.kind === 'ask') return { t: 'طلب تغيير اسم', d: `\u2068${x.title}\u2069 عايز يبقى \u2068${x.body}\u2069. وافق أو ارفض من صفحة الأدمن.`, i: 'shield', to: 'admin' };
-  if (x.kind === 'reset') return { t: x.n ? 'الباسورد بتاعك اتغير' : 'اتعمل كود رجوع جديد لحسابك', d: x.n ? 'اتغير بكود الرجوع، والأجهزة التانية خرجت من حسابك.' : 'الكود القديم وقف. لو مش انت اللي عملته، اعمل واحد جديد من صفحة حسابي.', i: 'lock', to: 'account' };
+  if (x.kind === 'reset') return { t: x.n ? 'الباسورد بتاعك اتغير' : 'اتعمل كود رجوع جديد لحسابك', d: x.n ? 'اتغير بكود الرجوع، والأجهزة التانية خرجت من حسابك.' : 'الكود القديم وقف. لو مش انت اللي عملته، اعمل واحد جديد من صفحة حسابي.', i: 'lock', to: 'mydata' };
   if (x.kind === 'name') return x.n ? { t: 'اتوافق على اسمك الجديد', d: `بقيت \u2068${x.body}\u2069. لو بتدخل باسم وباسورد، ادخل بالاسم ده من دلوقتي.`, i: 'shield', to: 'profile' } : { t: 'اسمك الجديد اترفض', d: `الاسم \u2068${x.body}\u2069 ماتقبلش، واسمك فضل زي ما هو. تقدر تختار اسم تاني.`, i: 'x', to: 'profile' };
   if (x.kind === 'ticket') return { t: x.n === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `في ${num(x.n)} ${x.n < 11 ? 'بلاغات ورسايل مستنية' : 'بلاغ ورسالة مستنيين'} ردك`, d: 'دوس هنا تشوفهم وترد.', i: 'flag', to: 'inbox' };
   if (x.kind === 'reply') return { t: x.title === 'report' ? 'الأدمن رد على بلاغك' : 'الأدمن رد على رسالتك', d: x.body, i: 'mail', to: 'support' };
+  if (x.kind === 'post') { const q = `\u2068${x.body}\u2069`; return [{ t: x.title === 'sad' || x.title === 'care' ? 'رسالة ليك' : 'كلامك مانزلش', d: x.title === 'sad' || x.title === 'care' ? REFUSED[x.title] : `${REFUSED[x.title] || ''}\n${q}`, i: x.title === 'sad' || x.title === 'care' ? 'mail' : 'x', to: x.title === 'sad' ? 'support' : 'posts' }, { t: 'الأدمن وافق على كلامك', d: q, i: 'check', to: 'posts' }, { t: 'الأدمن مسح كلام ليك', d: q, i: 'trash', to: 'posts' }][x.n]; }
+  if (x.kind === 'mod') { const [why, ...b] = x.body.split('\n'); return { t: [`اترفض كلام من \u2068${x.title}\u2069`, `كلام من \u2068${x.title}\u2069 مستني مراجعتك`, `بلاغ عن كلام \u2068${x.title}\u2069`, `\u2068${x.title}\u2069 محتاج حد يطمن عليه`][x.n], d: `${adminWhy(why)}\n\u2068${b.join('\n')}\u2069`, i: x.n > 1 ? 'flag' : x.n ? 'shield' : 'x', to: 'mod' }; }
   return { t: x.title || 'جديد في الموقع', d: x.body, i: 'bell', from: x.title ? 'جديد في الموقع' : '' };
 };
 const when = at => { const s = (Date.now() - new Date(at)) / 1000; return s < 60 ? 'دلوقتي' : s < 120 ? 'من دقيقة' : ago(s); };
@@ -26,7 +29,8 @@ const Item = ({ x, fresh, go }) => {
     <span style={{ flex: 1 }}><strong style={{ display: 'block', fontWeight: 600 }}>{s.t}</strong>{s.d && <span className="say">{s.d}</span>}<span className="mut" style={{ display: 'block', fontSize: 13 }}>{fresh && <strong style={{ color: 'var(--pri)' }}>جديد · </strong>}{s.from && `${s.from} · `}{when(x.at)}</span></span></T>;
 };
 
-export function Bell({ me, setMe, go, load: again }) {
+// quiet: focus mode. Nothing of the bell is on the page, and what arrives meanwhile is kept and shown after it
+export function Bell({ me, setMe, go, load: again, quiet }) {
   const [on, setOn] = useState(false), [v, setV] = useState(null), [bad, setBad] = useState(false), [pop, setPop] = useState(null), box = useRef(null), btn = useRef(null), told = useRef(me.bell.last?.id || 0), asked = useRef(0), n = me.bell.n, last = me.bell.last;
   const load = () => rpc('notices').then(x => {
     setBad(false); setV(o => ({ ...x, seen: o ? Math.min(o.seen, x.seen) : x.seen })); const id = x.list[0]?.id; told.current = Math.max(told.current, id || 0);
@@ -43,12 +47,14 @@ export function Bell({ me, setMe, go, load: again }) {
   useEffect(() => { if (me.total === first.current) return; const t = setTimeout(() => { asked.current = Date.now(); first.current = me.total; rpc('bell').then(b => setMe(m => m && { ...m, bell: b })).catch(() => {}); }, Math.max(2000, asked.current + 15000 - Date.now())); return () => clearTimeout(t); }, [me.total, setMe]);
   useEffect(() => { if (!last || last.id <= told.current) return; told.current = last.id; if (on) load(); else setPop(last); }, [last?.id]);
   useEffect(() => { if (last && ['name', 'ask', 'ticket', 'reply'].includes(last.kind)) again(); }, [last?.id]);   // the name, or the count of waiting names, is not the one on the page any more
-  useEffect(() => { if (pop) { const t = setTimeout(() => setPop(null), 7000); return () => clearTimeout(t); } }, [pop]);
+  useEffect(() => { if (pop && !quiet) { const t = setTimeout(() => setPop(null), 7000); return () => clearTimeout(t); } }, [pop, quiet]);
+  useEffect(() => { if (quiet) setOn(false); }, [quiet]);
   useEffect(() => {
     if (!on) return; box.current?.focus({ preventScroll: true });
     const key = e => e.key === 'Escape' && close(), out = e => !box.current?.contains(e.target) && !btn.current?.contains(e.target) && setOn(false);
     addEventListener('keydown', key); addEventListener('pointerdown', out); return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', out); };
   }, [on]);
+  if (quiet) return null;
   return <><button ref={btn} className="ring3" onClick={() => on ? close() : open()} aria-expanded={on} aria-label={n ? `الإشعارات، ${n} جديد` : 'الإشعارات'} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', position: 'relative' }}><I3 n="bell" />{n > 0 && <span className="badge en" aria-hidden="true">{n > 9 ? '9+' : n}</span>}</button>
     {on && <section ref={box} tabIndex={-1} role="dialog" aria-label="الإشعارات" className="card panel pop"><div className="row sp"><h2>الإشعارات</h2><button onClick={close} aria-label="اقفل" style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="x" s={20} /></button></div>
       {v?.list.length > 0 && <div className="row wrap" style={{ gap: 16 }}><button className="link" disabled={busy || !v.list.some(x => x.id > v.seen)} onClick={() => mark(true)}>علّم الكل مقروء</button><button className="link" disabled={busy || v.list.every(x => x.id > v.seen)} onClick={() => mark(false)}>علّم الكل غير مقروء</button></div>}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
+import { carried } from './carry.js';
 import { EN } from './lang.js';
 import { Wait, Icon, Html, Meter, num, failText, main } from './ui.jsx';
 import { fmt, body } from './format.js';
@@ -28,19 +29,25 @@ function build(app, h) {
   });
   // the trial mixes the topics: every third one is true/false
   steps.filter(s => s.k === 'mini').forEach(s => { const per = Array.from({ length: s.n }, (_, i) => { const t = N.stops[i % N.stops.length][1].split(' '); return take((i % 3 === 2 ? data.tf : data.qs).filter(x => t.includes(x.t)), me.qs, 1); }); s.ids = per.flat(); });
-  return { h, v: data.version, t0: Date.now(), seen: Date.now(), i: 0, at: 0, in: Date.now(), blocks, steps, bad: {} };
+  return { h, born: Date.now(), v: data.version, t0: Date.now(), seen: Date.now(), i: 0, at: 0, in: Date.now(), blocks, steps, bad: {} };
 }
 const planned = r => r.steps.slice(0, r.i).reduce((a, s) => a + s.mins, 0) + (r.steps[r.i]?.ids?.length ? r.steps[r.i].mins * Math.min(1, r.at / r.steps[r.i].ids.length) : 0);
 const late = (r, now) => { const s = r.steps[r.i], open = s.ids?.length ? 0 : Math.min(s.mins, (now - r.in) / MIN); return (now - r.t0) / MIN - planned(r) - open; };
 export const running = r => !!r && !r.end;
 
-// kept on this device. A break of more than 3 minutes away from the page moves the clock of the map
+// kept on the device and on the account. A break of more than 3 minutes away from the page moves the clock of the map
+const maps = carried({
+  fn: 'night_sync', valid: x => !!(x.steps?.[x.i] && x.blocks), moves: x => [x.born, x.h, x.v, x.i, x.at, x.end, x.bad, x.steps],
+  // a map from before it was saved on the account: one that was never used gives way to any other
+  legacy: x => x.i || x.at || x.end || Object.keys(x.bad || {}).length ? x.seen : 1,
+  show: x => { const gap = Date.now() - x.seen; return gap > 3 * MIN ? { ...x, t0: x.t0 + gap, in: x.in + gap, seen: Date.now() } : x; },
+  leave: x => !x.end,
+});
+export const sendNight = maps.send;
 export function useNight(key, read, write) {
-  const [r, put] = useState(null), ref = useRef(null); ref.current = r;
-  useEffect(() => { let x = null; try { x = key && JSON.parse(read(key, 'null')); } catch { /* start again */ } if (!x?.steps?.[x.i] || !x.blocks) x = null; else { const gap = Date.now() - x.seen; if (gap > 3 * MIN) x = { ...x, t0: x.t0 + gap, in: x.in + gap, seen: Date.now() }; } put(x); }, [key]);
-  const set = f => put(o => { const n = typeof f === 'function' ? f(o) : f; write(key, JSON.stringify(n)); return n; });
-  useEffect(() => { const i = setInterval(() => { const x = ref.current; if (!running(x) || !key) return; const now = Date.now(), gap = now - x.seen; set(o => o && (gap > 3 * MIN ? { ...o, t0: o.t0 + gap, in: o.in + gap, seen: now } : { ...o, seen: now })); }, 30000); return () => clearInterval(i); }, [key]);
-  return [r, set];
+  const [r, set, pull, ready] = maps.useCarried(key, read, write), ref = useRef(null); ref.current = r;
+  useEffect(() => { const i = setInterval(() => { const x = ref.current; if (!running(x) || !key || document.hidden) return; const now = Date.now(), gap = now - x.seen; set(o => o && (gap > 3 * MIN ? { ...o, t0: o.t0 + gap, in: o.in + gap, seen: now } : { ...o, seen: now })); }, 30000); return () => clearInterval(i); }, [key]);
+  return [r, set, pull, ready];
 }
 
 export function NightBar({ app, page }) {
@@ -53,8 +60,9 @@ export function NightCard({ app, exam }) {
 }
 
 export function Night({ app }) {
-  const { night: r, exam, me, go, name } = app, [sheet, setSheet] = useState(false), [pick, setPick] = useState(false);
+  const { night: r, nightReady, exam, me, go, name } = app, [sheet, setSheet] = useState(false), [pick, setPick] = useState(false);
   if (!nightOpen(exam) && !me.admin) return <div className="col"><Back go={go}><span className="en">{name}</span></Back><p className="card">المراجعة دي بتفتح قبل الامتحان بـ 24 ساعة، وبتقفل مع بدايته.</p></div>;
+  if (!nightReady) return <div className="col"><Back go={go}><span className="en">{name}</span></Back><Wait /></div>;
   if (sheet && r) return <div className="col"><button onClick={() => setSheet(false)} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />ارجع للمراجعة</button><Sheet app={app} /></div>;
   if (!r || pick) return <Pick app={app} close={r && (() => setPick(false))} done={() => setPick(false)} />;
   if (r.v !== app.data.version && r.steps.some(s => ['cards', 'mcq', 'tf', 'mini'].includes(s.k) && s.ids?.some(id => !(s.k === 'cards' ? app.data.cards : app.data.all).some(x => x.id === id)))) return <Pick app={app} done={() => {}} note="نزل محتوى جديد في المادة. اعمل خريطة جديدة، واللي حليته محفوظ." />;

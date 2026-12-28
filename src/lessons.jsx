@@ -9,6 +9,7 @@ import { count, full } from './plan.jsx';
 import { scope } from './topic.jsx';
 import { Flag } from './support.jsx';
 import { Show } from './show.jsx';
+import { recall, keep } from './spot.js';
 
 const slides = n => n === 1 ? 'سلايد واحد' : n === 2 ? 'سلايدين' : `${n} ${n < 11 ? 'سلايدات' : 'سلايد'}`;
 const voiced = n => n === 1 ? 'فيه شرح بالصوت والحركة' : n === 2 ? 'فيه شرحين بالصوت والحركة' : `فيه ${n} ${n < 11 ? 'شروح' : 'شرح'} بالصوت والحركة`;
@@ -16,8 +17,9 @@ const voiced = n => n === 1 ? 'فيه شرح بالصوت والحركة' : n ==
 const inPlan = app => app.step?.k === 'lesson';
 export function Lessons({ app }) {
   const { sub, name, go, me } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [one, setOne] = useState(null), [voice, setVoice] = useState({}), done = seen(me);
-  const load = () => { setBad(''); rpc('lesson_list', { p_subject: sub }).then(r => { setL(r); if (inPlan(app)) setOne(r.list.find(x => unread(me, x)) || null); }).catch(e => setBad(failText(e))); };
+  const load = () => { setBad(''); rpc('lesson_list', { p_subject: sub }).then(r => { setL(r); const was = recall('lesson.one'); if (was !== undefined) setOne(r.list.find(x => x.id === was) || null); else if (inPlan(app)) setOne(r.list.find(x => unread(me, x)) || null); }).catch(e => setBad(failText(e))); };
   useEffect(load, [sub]);
+  useEffect(() => { if (l) keep('lesson.one', one?.id || null); }, [l, one]);
   useEffect(() => { let on = true; shows(sub).then(s => { const n = {}; for (const x of Object.values(s)) n[x[2]] = (n[x[2]] || 0) + 1; if (on) setVoice(n); }); return () => { on = false; }; }, [sub]);
   // opened from a topic page (its own slides) or from the search (a whole lesson, at one slide)
   if (app.topic) { const s = app.topic.startsWith('l:') ? { lessons: [app.topic.slice(2)] } : scope(app.data, app.topic); return <Lesson key={app.topic + app.first} app={app} only={s} start={app.first} close={() => s.title ? go('part', '', app.topic) : go('lessons')} />; }
@@ -41,10 +43,13 @@ export function Pic({ p, big, ...x }) {
 
 function Lesson({ app, id, only, start, next, open, close }) {
   const { me, go } = app, [d, setD] = useState(null), [bad, setBad] = useState(''), [at, setAt] = useState(0), [zoom, setZoom] = useState(false), top = useRef(null);
+  // the slide that was up before a refresh
+  const which = only ? app.topic : id, here = r => { const w = recall('lesson.at'); return w && w.k === which ? Math.min(w.at, r.pages.length) : null; };
   // several lessons: every slide knows where it came from, and nothing is marked as read because the lesson was not read in order
   const some = async () => { const ls = await Promise.all((only.lessons || [...new Set(only.pages.map(p => p[0]))]).map(p_id => rpc('lesson', { p_id }))), at = new Map(ls.flatMap(l => l.pages.map(p => [`${l.id}#${p.pic}`, p]))), pages = only.pages ? only.pages.map(p => at.get(`${p[0]}#${p[1]}`)).filter(Boolean) : ls.flatMap(l => l.pages); return { title: only.title || ls[0].title, topic: only.title ? app.topic : ls[0].topic, pages }; };
-  const load = () => { setBad(''); if (only) some().then(r => { setAt(Math.max(0, r.pages.findIndex(p => p.pic === start))); setD(r); }).catch(e => setBad(failText(e))); else rpc('lesson', { p_id: id }).then(r => { const s = seen(me)[id]; setAt(s && s.at + 1 < r.pages.length ? s.at : 0); setD(r); }).catch(e => setBad(failText(e))); };
+  const load = () => { setBad(''); if (only) some().then(r => { setAt(here(r) ?? Math.max(0, r.pages.findIndex(p => p.pic === start))); setD(r); }).catch(e => setBad(failText(e))); else rpc('lesson', { p_id: id }).then(r => { const s = seen(me)[id]; setAt(here(r) ?? (s && s.at + 1 < r.pages.length ? s.at : 0)); setD(r); }).catch(e => setBad(failText(e))); };
   useEffect(load, [id]);
+  useEffect(() => { if (d) keep('lesson.at', { k: which, at }); }, [d, at]);
   const n = d?.pages.length || 0, end = d && at === n, p = d?.pages[at], over = !only && inPlan(app) && (full(app.step) || count('lesson', app) === 0);
   useEffect(() => { if (!d || end) return; if (!only && at >= (seen(me)[id]?.max || 0)) app.did('lesson'); if (!only) mark(me, id, at, n); const q = d.pages[at + 1]; if (q) picture(q.pic, q.v).catch(() => {}); }, [d, at]);   // the next picture is ready before it is asked for
   const move = i => { setAt(i); setZoom(false); top.current?.scrollIntoView({ block: 'start' }); };

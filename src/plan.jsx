@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Icon, num } from './ui.jsx';
 import { unread } from './read.js';
+import { carried } from './carry.js';
 import { ROUNDS, SHORT, cost, round } from './timer.jsx';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
@@ -21,6 +22,14 @@ const START = { lesson: 10, due: 10, learn: 10, cards: 10, mcq: 10, tf: 10, wron
 // slides count only where the explanation is open to this student
 export const count = (k, { me, data }) => k === 'lesson' ? (data.lessons?.list || []).reduce((a, l) => a + unread(me, l), 0) : k === 'due' ? Object.keys(me.due).length : k === 'learn' ? data.cards.filter(c => me.cards[c.id] === 0).length : k === 'cards' ? data.cards.filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? data.qs.filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? data.tf.filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? data.all.filter(q => me.qs[q.id] === 0).length : 99;
 export const full = s => s.done >= s.n;
+// the running plan of a subject, kept on the device and on the account. A closed one is kept as {gone}, so it closes everywhere
+const plans = carried({
+  fn: 'plan_sync', valid: x => !!(x.gone || x.steps?.[x.i] && x.steps.every(s => STEP[s.k])), moves: x => [x.gone, x.i, x.end, x.steps],
+  // a plan from before it was saved on the account: of two, the one that got further stays, and any later move beats both
+  legacy: x => 1 + x.i * 1e5 + x.steps.reduce((a, s) => a + s.done, 0) + (x.end ? 1e7 : 0),
+  show: x => x.gone ? null : x,
+});
+export const usePlan = plans.useCarried, sendPlan = plans.send;
 // the next step that still has something in it, or -1
 export const nextStep = (p, app, from = p.i + 1) => p.steps.findIndex((s, i) => i >= from && !full(s) && count(s.k, app) > 0);
 const Num = ({ children, on }) => <span className="en" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', fontWeight: 700, background: on ? 'var(--pri)' : 'var(--soft)', color: on ? 'var(--onpri)' : 'var(--ink)' }}>{children}</span>;
@@ -41,7 +50,7 @@ export function Plan({ app, days }) {
     <div><h2>تبدأ منين؟</h2><p>اختار العدد ودوس ابدأ، وهتدخل خطوة ورا خطوة بالترتيب ده. الأهم والمتوقع بييجي الأول.</p>{days > 0 && left + qs > 0 && <p className="mut">{days > 1 ? `فاضل ${days} ${days > 10 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'} على الامتحان. `.replace('2 يومين', 'يومين') : 'الامتحان قرب جدًا. '}عشان تلحق المادة كلها محتاج {num(day(left))} كارت و{num(day(qs))} سؤال في اليوم.</p>}</div>
     <div className="col" style={{ gap: 8 }}><strong style={{ fontWeight: 600 }}>تايمر المذاكرة (بومودورو)</strong>
       <div className="seg" role="group" aria-label="تايمر المذاكرة" style={{ flexWrap: 'wrap' }}>{[[0, 'من غير تايمر'], [25, '25 دقيقة + 5 راحة'], [45, '45 دقيقة + 15 راحة']].map(([m, name]) => <button key={m} aria-pressed={len === m} onClick={() => pickLen(m)}>{name}</button>)}</div>
-      {len > 0 && <><p className="mut">اختار اللي يكفي الجولة. اللي مايدخلش في الوقت الفاضل مش هتقدر تختاره.</p><p role="status">اخترت حوالي <strong>{minutes(mins(used))}</strong> من {len}، وفاضل <strong>{minutes(len - mins(used))}</strong>.</p><span className="meter" style={{ display: 'block' }}><i style={{ '--p': Math.min(100, 100 * used / len) }} /></span></>}
+      {len > 0 && <><p className="mut">ولما الجولة تبدأ، زرار فوكس مود في التايمر بيخفي الإشعارات والأونلاين لحد ما وقت المذاكرة يخلص.</p><p className="mut">اختار اللي يكفي الجولة. اللي مايدخلش في الوقت الفاضل مش هتقدر تختاره.</p><p role="status">اخترت حوالي <strong>{minutes(mins(used))}</strong> من {len}، وفاضل <strong>{minutes(len - mins(used))}</strong>.</p><span className="meter" style={{ display: 'block' }}><i style={{ '--p': Math.min(100, 100 * used / len) }} /></span></>}
     </div>
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{kinds.map((k, i) => <li key={k} className="row line wrap" style={{ alignItems: 'flex-start', gap: '10px 14px' }}><Num on={n[k] > 0}>{i + 1}</Num><div style={{ flex: '1 1 220px' }}><strong style={{ fontWeight: 600 }}>{STEP[k].name}</strong><p className="mut">{STEP[k].how}</p>{len > 0 && <p className="mut">{n[k] ? `حوالي ${minutes(mins(n[k] * cost(k, app.sub)))}` : opts(k).length < 2 && count(k, app) > 0 ? 'أطول من الجولة دي' : ''}</p>}</div>
       <div className="row" role="group" aria-label={`عدد: ${STEP[k].name}`} style={{ gap: 6, flexWrap: 'wrap' }}>{opts(k).map(x => <button key={x} disabled={!fits(k, x)} aria-pressed={n[k] === x} aria-label={x ? `${x} ${STEP[k].unit}` : 'من غير'} onClick={() => setN({ ...n, [k]: x })} style={{ opacity: fits(k, x) ? 1 : .35, minWidth: 48, minHeight: 44, padding: '4px 10px', textAlign: 'center', borderRadius: 9, fontWeight: 600, border: `1.5px solid ${n[k] === x ? 'var(--pri)' : 'var(--line)'}`, background: n[k] === x ? 'var(--pri)' : 'transparent', color: n[k] === x ? 'var(--onpri)' : 'var(--ink)' }}>{x || 'لأ'}</button>)}</div></li>)}</ol>

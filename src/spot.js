@@ -1,0 +1,34 @@
+// Where the student is, kept for this tab only. A refresh, or a phone that reloads the page by itself,
+// comes back to the same page, the same card or question, and the same height. A new tab starts at home.
+import { useEffect, useState } from 'react';
+const KEY = 'spot';
+let s = (() => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { return {}; } })(), want = 0;   // want: the height still to go back to
+const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private window */ } };
+
+export const spot = () => s;
+export const place = p => { s = { ...s, ...p }; save(); };
+// the student moved somewhere else: what was kept inside the page that was left is dropped
+export const leave = () => { want = 0; s.k = {}; s.y = 0; save(); };
+export const forget = () => { want = 0; s = {}; save(); };
+// something inside a page: which card, which tab
+export const recall = name => name ? s.k?.[name] : undefined;
+export const keep = (name, v) => { if (name) { (s.k ??= {})[name] = v; save(); } };
+export function useKept(name, initial) {
+  const [v, set] = useState(() => recall(name) !== undefined ? recall(name) : typeof initial === 'function' ? initial() : initial);
+  useEffect(() => keep(name, v), [v]);
+  return [v, set];
+}
+
+// the height on the page. The browser tries too early, before the page has its content, so it is done here
+export function keepScroll() {
+  try { history.scrollRestoration = 'manual'; } catch { /* old browser */ }
+  want = s.y || 0; const until = Date.now() + 20000; let t;
+  const note = () => { if (!want) { s.y = Math.round(scrollY); save(); } };
+  ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, () => { want = 0; }, { passive: true }));   // the student took over
+  addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(note, 150); }, { passive: true });
+  addEventListener('pagehide', note);
+  // the parts above may still be arriving, so it is put back until the page has stopped growing for a second
+  let tall = 0, calm = 0;
+  const go = () => { if (!want) return; scrollTo({ top: want, behavior: 'instant' }); const h = document.documentElement.scrollHeight; calm = h === tall && Math.abs(scrollY - want) < 2 ? calm + 1 : 0; tall = h; if (calm >= 8 || Date.now() > until) want = 0; else setTimeout(go, 120); };
+  go();
+}

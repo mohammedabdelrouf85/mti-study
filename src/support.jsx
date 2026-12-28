@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useKept } from './spot.js';
 import { rpc, content } from './api.js';
 import { Icon, Html, Seg, num, ago } from './ui.jsx';
 import { fmt, body } from './format.js';
@@ -117,7 +118,7 @@ function Ticket({ t, all, app, load }) {
 }
 
 export function Inbox({ app }) {
-  const [l, setL] = useState(null), [bad, setBad] = useState(false), [f, setF] = useState('wait'), [n, setN] = useState(30), box = useRef(null), jump = useRef(app.want === 'inbox');
+  const [l, setL] = useState(null), [bad, setBad] = useState(false), [f, setF] = useKept('inbox.f', 'wait'), [n, setN] = useState(30), box = useRef(null), jump = useRef(app.want === 'inbox');
   const load = () => rpc('admin_tickets').then(x => { setL(x); setBad(false); }).catch(() => setBad(true));
   useEffect(() => { load(); const i = setInterval(() => !document.hidden && load(), 30000); return () => clearInterval(i); }, []);
   useEffect(() => { if (l && jump.current) { jump.current = false; box.current?.scrollIntoView({ block: 'start' }); } }, [l]);

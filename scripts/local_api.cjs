@@ -4,10 +4,11 @@ const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), token = u
 const user = async (w, v) => { const u = (await db.query(`select u.id, u.email, exists(select 1 from auth.identities i where i.user_id=u.id) g from auth.users u where ${w}`, [v])).rows[0]; return u && { id: u.id, email: u.email, aud: 'authenticated', app_metadata: { providers: [u.g ? 'google' : 'email'] }, user_metadata: {} }; };
 const session = u => ({ access_token: token(u), token_type: 'bearer', expires_in: 9e5, expires_at: 4e9, refresh_token: 'r' + u.id, user: u });
 http.createServer(async (q, r) => {
-  let b = ''; for await (const x of q) b += x; const u = new URL(q.url, 'http://x'), p = u.pathname, say = (o, s = 200) => { r.writeHead(s, { 'content-type': 'application/json', 'content-encoding': 'gzip', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-max-age': '3600' }); r.end(require('zlib').gzipSync(JSON.stringify(o ?? null))); };
+  let b = ''; for await (const x of q) b += x; const u = new URL(q.url, 'http://x'), p = u.pathname, say = (o, s = 200) => { r.writeHead(s, { 'content-type': 'application/json', 'content-encoding': 'gzip', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET,POST,PUT,DELETE', 'access-control-max-age': '3600' }); r.end(require('zlib').gzipSync(JSON.stringify(o ?? null))); };
   if (q.method === 'OPTIONS') return say({}); try { b = JSON.parse(b || '{}'); } catch { b = {}; } const me = who(q.headers.authorization || '');
   try {
     if (p === '/auth/v1/settings') return say({ external: { google: true } });
+    if (p === '/auth/v1/user' && q.method === 'PUT') { if (!me) return say({ code: 403, msg: 'none' }, 403); const s = await db.query('update auth.users set pw=$2 where id=$1 and pw is distinct from $2', [me, b.password]); return s.rowCount ? say(await user('u.id=$1', me)) : say({ code: 422, error_code: 'same_password', msg: 'same' }, 422); }
     if (p === '/auth/v1/user') { const x = me && await user('u.id=$1', me); return x ? say(x) : say({ code: 403, msg: 'none' }, 403); }
     if (p === '/auth/v1/logout') return say({});
     if (p === '/auth/v1/authorize') { const id = (await db.query("insert into auth.users(email) values($1) returning id", [`g${Date.now()}@gmail.com`])).rows[0].id; await db.query("insert into auth.identities values($1,'google')", [id]); G.id = id; r.writeHead(302, { location: u.searchParams.get('redirect_to') + '?code=abc' }); return r.end(); }

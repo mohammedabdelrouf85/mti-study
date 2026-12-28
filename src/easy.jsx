@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useKept } from './spot.js';
 import { rpc } from './api.js';
 import { Icon, Html, Seg, Wait, failText } from './ui.jsx';
 import { fmt } from './format.js';
@@ -24,8 +25,8 @@ export function Easy({ app }) {
 }
 
 function Topic({ app, x }) {
-  const [say, steps, trap] = x.data[EN ? 'en' : 'ar'];
-  return <details className="card topic"><summary className="row wrap" style={{ gap: '4px 14px' }}><span style={{ flex: '1 1 200px' }}><strong className="en" style={{ display: 'block', fontSize: 18, fontWeight: 600, textAlign: 'right' }}>{x.title[0]}</strong><Html as="span" lang="ar" className="mut" h={fmt(x.title[1])} /></span>{x.pct != null && <span className="mut">{x.pct}% من الإجابات غلط</span>}{x.mine > 0 && <span className="chip">وقعت فيه انت كمان</span>}<Icon n="back" s={18} /></summary>
+  const [say, steps, trap] = x.data[EN ? 'en' : 'ar'], [open, setOpen] = useKept(`easy.${x.id}`, false);
+  return <details className="card topic" open={open} onToggle={e => setOpen(e.currentTarget.open)}><summary className="row wrap" style={{ gap: '4px 14px' }}><span style={{ flex: '1 1 200px' }}><strong className="en" style={{ display: 'block', fontSize: 18, fontWeight: 600, textAlign: 'right' }}>{x.title[0]}</strong><Html as="span" lang="ar" className="mut" h={fmt(x.title[1])} /></span>{x.pct != null && <span className="mut">{x.pct}% من الإجابات غلط</span>}{x.mine > 0 && <span className="chip">وقعت فيه انت كمان</span>}<Icon n="back" s={18} /></summary>
     <div className="col easy" style={{ gap: 14, paddingTop: 12 }}><Html as="p" h={fmt(say)} style={{ fontSize: 18 }} />
       <ol>{steps.map((s, i) => <Html as="li" key={i} h={fmt(s)} />)}</ol>
       <pre className="code">{x.data.ex}</pre>
