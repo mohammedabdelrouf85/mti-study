@@ -2,7 +2,7 @@
 // New Arabic text in a page needs a line here. "npm run english" lists the ones that are missing; until then the page shows them in Arabic.
 export default {
   // scope.jsx: what the exam covers
-  "أسئلة الاختيار والصح والغلط في الامتحانات الشاملة كلها من الشباتر دي. أي سؤال برّاها عليه علامة «مش في الامتحان».": "The multiple choice and true/false questions of the full exams all come from these chapters. Any question outside them is marked “Not on the exam”.",
+  "أسئلة الامتحانات الشاملة، والمقالي كمان، كلها من الشباتر دي.": "The questions of the full exams, the written ones too, all come from these chapters.",
   "Use Case Diagram (شابتر 3)": "Use Case Diagram (chapter 3)",
   "Activity Diagram (شابتر 4)": "Activity Diagram (chapter 4)",
   "Sequence Diagram (شابتر 5)": "Sequence Diagram (chapter 5)",
