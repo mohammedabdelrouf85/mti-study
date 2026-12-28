@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useKept } from './spot.js';
 import { rpc } from './api.js';
 import { Icon, Avatar, Seg, Meter, num, pts, ago, dur, failText, Wait } from './ui.jsx';
 import { SUBJECTS, Dot, DOING } from './pages.jsx';
@@ -15,23 +16,26 @@ const sex = u => u.g === 'm' ? 'ولد' : u.g === 'f' ? 'بنت' : 'ماختار
 const count = (n) => n === 1 ? 'طالب واحد' : n === 2 ? 'طالبين' : `${num(n)} ${n < 11 && n > 0 ? 'طلاب' : 'طالب'}`;
 const link = { minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 };
 
-// one student: a line that opens to everything the site knows about the account
-function Person({ u, at, medal, value, note, time, message, judge, busy }) {
-  const [open, setOpen] = useState(false), subs = SUBJECTS.filter(s => u.study[s[4]] > 0), max = Math.max(1, ...subs.map(s => u.study[s[4]]));
+// one student. Pressing the line opens the profile, and the arrow opens everything the site knows about the account.
+// A name that waits or was refused has no profile to open, and my own is my account page: there the line opens the facts
+function Person({ u, at, medal, value, note, time, message, judge, busy, see, me }) {
+  const profile = u.name !== 'wait' && u.name !== 'no' && u.u !== me;
+  const [open, setOpen] = useKept(`admin.open.${u.u}`, false), flip = () => setOpen(o => !o), subs = SUBJECTS.filter(s => u.study[s[4]] > 0), max = Math.max(1, ...subs.map(s => u.study[s[4]]));
   const facts = [['واتساب', <span className="en">{u.phone}</span>], ['الإيميل', u.email ? <span className="en" style={{ overflowWrap: 'anywhere' }}>{u.email}</span> : 'مالوش، داخل باسم وباسورد'], ['النوع', sex(u)], ['الجهاز', device(u.device)], ['آخر دخول', stamp(u.last_in)], ['آخر خروج', stamp(u.last_out)], ['سجّل يوم', stamp(u.created_at)], ['كل النقط', num(u.total)], ['نقط النهارده', num(u.today)], ['مذاكرة النهارده', dur(u.secs_today)], ['كل المذاكرة', dur(studied(u))], ...(time ? [['وقت على الموقع', dur(time.site)]] : [])];
-  return <li className="line"><button onClick={() => setOpen(o => !o)} aria-expanded={open} className="row" style={{ width: '100%', gap: 12, minHeight: 52, textAlign: 'start' }}>
+  return <li className="line"><div className="row" style={{ gap: 2 }}><button onClick={profile ? () => see(u.u) : flip} aria-expanded={profile ? undefined : open} className="row" style={{ flex: 1, minWidth: 0, gap: 8, minHeight: 52, textAlign: 'start' }}>
       {at > 0 && <strong style={{ width: 28, flex: 'none', textAlign: 'center', fontSize: medal && at < 4 ? 22 : 15 }}>{medal && at < 4 ? ['🥇', '🥈', '🥉'][at - 1] : <span className="mut">{at}</span>}</strong>}
       <span style={{ position: 'relative', flex: 'none' }}><Avatar u={u.u} s={40} />{u.ago < 120 && <span style={{ position: 'absolute', bottom: -2, insetInlineEnd: -2, border: '2px solid var(--card)', borderRadius: '50%', display: 'flex' }}><Dot on /></span>}</span>
       <span style={{ flex: 1, minWidth: 0 }}><span className="row wrap" style={{ gap: 6 }}><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u.u}</strong>{u.g && <span className="chip">{sex(u)}</span>}{u.role === 'admin' && <span className="chip">أدمن</span>}{Date.now() - Date.parse(u.created_at) < 86400000 && <span className="chip">جديد</span>}{u.name === 'wait' && u.role !== 'admin' && <span className="chip">مستني</span>}{u.name === 'no' && <span className="chip">مرفوض</span>}</span><span className="mut" style={{ display: 'block', fontSize: 14 }}>{note}</span></span>
-      <strong style={{ flex: 'none', fontWeight: 600, textAlign: 'end', maxWidth: '46%', fontSize: 15 }}>{value}</strong></button>
+      <strong style={{ flex: 'none', fontWeight: 600, textAlign: 'end', maxWidth: '34%', fontSize: 15 }}>{value}</strong></button>
+      <button onClick={flip} aria-expanded={open} aria-label={`تفاصيل ${u.u}`} title="التفاصيل" style={{ flex: 'none', width: 32, height: 52, marginInlineEnd: -6, display: 'grid', placeItems: 'center', color: 'var(--mut)' }}><span style={{ display: 'flex', transform: open ? 'rotate(180deg)' : undefined }}><Icon n="down" /></span></button></div>
     {open && <div className="col" style={{ gap: 14, padding: '12px 0 4px' }}>
       <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(140px,45%),1fr))', gap: 12, margin: 0 }}>{facts.map(([a, b]) => <div key={a}><dt className="mut" style={{ fontSize: 13 }}>{a}</dt><dd style={{ margin: 0, fontWeight: 600 }}>{b}</dd></div>)}</dl>
       {subs.map(s => <div key={s[4]}><div className="row sp" style={{ paddingBottom: 4, fontSize: 14 }}><span className="en">{s[0]}</span><span style={{ whiteSpace: 'nowrap' }}>{dur(u.study[s[4]])}</span></div><Meter p={100 * u.study[s[4]] / max} /></div>)}
       <div className="row wrap">{wa(u.phone) && <a className="btn" style={{ textDecoration: 'none' }} href={wa(u.phone)} target="_blank" rel="noreferrer">كلّمه واتساب</a>}<button className="btn gh" onClick={() => message(u.u)}><Icon n="mail" />ابعتله رسالة</button>{u.role !== 'admin' && u.name !== 'no' && u.name !== 'wait' && <button disabled={busy} onClick={() => judge(u.u, false)} style={{ ...link, color: 'var(--red)' }}>ارفض الاسم</button>}</div></div>}</li>;
 }
 
-function Rows({ rows, row, none, ...x }) {
-  const [n, setN] = useState(30);
+function Rows({ rows, row, none, kept, ...x }) {
+  const [n, setN] = useKept(`admin.n.${kept}`, 30);
   return rows.length ? <><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{rows.slice(0, n).map((u, i) => <Person key={u.u} u={u} {...row(u, i)} {...x} />)}</ol>{rows.length > n && <button onClick={() => setN(n + 30)} style={link}>اعرض كمان</button>}</> : <p className="mut">{none}</p>;
 }
 
@@ -40,14 +44,15 @@ export function Online({ app, v, ...x }) {
   return <section className="card col"><div className="row sp wrap"><h2 className="row" style={{ gap: 10 }}><Dot on />أونلاين دلوقتي</h2><strong style={{ fontSize: 34, lineHeight: 1.2, color: 'var(--ok)' }}>{num(rows.length)}</strong></div>
     <p>ولاد <strong>{of('m')}</strong>، بنات <strong>{of('f')}</strong>، ماختاروش <strong>{of('')}</strong></p>
     <p className="mut">موبايل {num(phones)}، لابتوب {num(rows.length - phones)}. بيتحدث لوحده كل 30 ثانية.{admins > 0 && ` ومعاهم ${num(admins)} أدمن.`}</p>
-    <Rows rows={rows} none="مفيش طلاب أونلاين دلوقتي." row={u => ({ value: DOING[doing[u.u]] || 'على الموقع', note: `${device(u.device)}، دخل ${stamp(u.last_in)}` })} {...x} /></section>;
+    <Rows kept="online" rows={rows} none="مفيش طلاب أونلاين دلوقتي." row={u => ({ value: DOING[doing[u.u]] || 'على الموقع', note: `${device(u.device)}، دخل ${stamp(u.last_in)}` })} {...x} /></section>;
 }
 
 const VIEWS = [['recent', 'داخلين قريب'], ['today', 'دخلوا النهارده'], ['new', 'أحدث حسابات'], ['time', 'أكتر وقت'], ['points', 'أكتر نقط'], ['away', 'غايبين من يوم'], ['none', 'ماذاكروش لسه'], ['gone', 'اتمسحوا'], ['all', 'كل الحسابات'], ['admin', 'الأدمنز']];
 const NOTE = { recent: 'الطلاب بالترتيب من اللي ظهر آخر واحد.', today: 'كل اللي ظهر من أول اليوم.', new: 'من أحدث تسجيل للأقدم.', time: 'من اللي قعد أكتر للأقل.', points: 'من الأعلى نقط للأقل.', away: 'طلاب ماظهروش بقالهم 24 ساعة أو أكتر.', none: 'سجّلوا وماحسبلهمش أي وقت مذاكرة.', gone: 'بيانات مذاكرتهم محفوظة كلها. دوس على أي حساب تشوف تفاصيله. اللي اتمسحوا قبل ليلة 27 ديسمبر محفوظ عنهم الاسم والمجموع بس.', all: 'كل الحسابات بالأبجدية.', admin: 'حسابات الأدمن.' };
 
 export function People({ v, view, setView, ...x }) {
-  const [f, setF] = useState(''), [dev, setDev] = useState(''), [g, setG] = useState(''), [sub, setSub] = useState(''), [seen, setSeen] = useState('seen'), [span, setSpan] = useState('all'), [kind, setKind] = useState('site'), [pt, setPt] = useState('total');
+  // the filters are kept, so coming back from a profile or a refresh finds the same list
+  const [f, setF] = useKept('admin.f', ''), [dev, setDev] = useKept('admin.dev', ''), [g, setG] = useKept('admin.g', ''), [sub, setSub] = useKept('admin.sub', ''), [seen, setSeen] = useKept('admin.seen', 'seen'), [span, setSpan] = useKept('admin.span', 'all'), [kind, setKind] = useKept('admin.kind', 'site'), [pt, setPt] = useKept('admin.pt', 'total');
   const [times, setTimes] = useState(null), [gone, setGone] = useState(null), [bad, setBad] = useState('');
   const load = () => {
     if (view === 'time') rpc('admin_times', { p_days: span === 'all' ? null : +span, p_admins: true }).then(l => { setTimes({ span, by: Object.fromEntries(l.filter(t => !t.gone).map(t => [t.u, t])) }); setBad(''); }).catch(e => setBad(failText(e)));
@@ -84,5 +89,5 @@ export function People({ v, view, setView, ...x }) {
     <p className="mut">{view === 'time' && sub ? 'وقت المذاكرة في المادة من أول يوم، من الأكتر للأقل.' : NOTE[view]} {view !== 'gone' && <strong>{count(rows.length)}</strong>}</p>
     {view === 'gone' ? (!gone ? <Wait bad={bad} again={load} n={2} /> : goneRows.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{goneRows.map((g, i) => g.more ? <One key={g.u + g.at} x={g.more} i={i} k="all" by="study" /> : <li key={g.u + g.at} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ fontWeight: 600 }}>{g.u}</strong><span className="mut">اتمسح {stamp(g.at)}</span></div><p className="mut">{g.u === 'loader_tmp' ? 'حساب مؤقت اتعمل عشان تحميل محتوى مادة Audit واتمسح بعدها، مش طالب.' : g.total === null ? 'اتمسح قبل ما نبدأ نسجل تفاصيل الحسابات، فمعروف اسمه وميعاده بس.' : <>سجّل {stamp(g.from)}. كان معاه {pts(g.total)}، وذاكر {dur(g.study)}، وقعد على الموقع {dur(g.site)}.</>}</p></li>)}</ul> : <p className="mut">محدش مسح حسابه.</p>)
       : view === 'time' && !sub && !t ? <Wait bad={bad} again={load} n={3} />
-      : <Rows key={[view, q, dev, g, sub, pt, span, kind].join()} rows={rows} row={row} none="مفيش حد هنا." {...x} />}</section>;
+      : <Rows key={[view, q, dev, g, sub, pt, span, kind].join()} kept={[view, q, dev, g, sub, pt, span, kind].join()} rows={rows} row={row} none="مفيش حد هنا." {...x} />}</section>;
 }

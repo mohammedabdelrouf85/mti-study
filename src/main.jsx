@@ -23,7 +23,7 @@ import { PlanBar, STEP, count, full, nextStep, usePlan, sendPlan } from './plan.
 import { Clock, useTimer, focused } from './timer.jsx';
 import { Night, NightBar, useNight, running, sendNight } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
-import { spot, place, leave, forget, keepScroll } from './spot.js';
+import { spot, place, leave, forget, keepScroll, restore } from './spot.js';
 import { popup, stillHere } from './popups.js';
 import { aim, isOut } from './scope.jsx';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Admin, Modal } from './pages.jsx';
@@ -114,7 +114,8 @@ function App() {
   useEffect(() => { const r = id && read('ref', ''); if (r) rpc('claim_invite', { p_code: r }).then(() => write('ref', '')).catch(() => { /* asked again at the next opening */ }); }, [id]);
 
   const [rep, setRep] = useState(null), [told, setTold] = useState([]), sent = k => told.includes(k) || !!me?.support?.refs.includes(k), reports = { sent, open: x => setRep({ ...x, again: sent(`${x.k}:${x.id}`), done: () => setTold(l => [...l, `${x.k}:${x.id}`]) }) };
-  const [who, setWho] = useState(was.who || ''), see = u => { if (!u || u === me?.username) return go('account'); setWho(u); go('profile'); };   // whose profile is open. My own is my account
+  const [who, setWho] = useState(was.who || ''), see = u => { if (!u || u === me?.username) return go('account'); setFrom(page === 'admin' ? { k: spot().k, y: Math.round(scrollY) } : null); setWho(u); go('profile'); };   // whose profile is open. My own is my account
+  const [from, setFrom] = useState(was.from || null), backToAdmin = () => { go('admin'); restore(from.k, from.y); };   // the place in the admin lists a profile was opened from
   // challenges between two students. foe: the name to start with. fight opens one
   const [duel, setDuel] = useState(was.duel || ''), [foe, setFoe] = useState(''), dare = (u = '') => { setFoe(u); go('duels'); }, fight = d => { setDuel(d.id); return open(d.s, 'duel'); }, join = async c => fight(await rpc('duel_join', { p_code: c.trim() }));
   useEffect(() => { const c = id && read('join', ''); if (c) { write('join', ''); act(() => join(c)); } }, [id]);
@@ -122,7 +123,7 @@ function App() {
   const [ask, setAsk] = useState({}), askTo = (x = {}) => { setAsk(x); go('asks'); };
   const [turn, setTurn] = useState(0), go = (p, pile = '', about = '', one = '') => { leave(); want.current = pile; topic.current = about; first.current = one; setPage(p); setTurn(n => n + 1); scrollTo(0, 0); };   // pile: the questions to start with. about: a topic, a part (p:id) or a lesson (l:id). one: the card, question or slide to start at
   // where this tab is, for the next refresh
-  useEffect(() => { if (user) place({ id: user, page, sub, about: topic.current, first: first.current, want: want.current, who, duel }); }, [user, page, sub, turn, who, duel]);
+  useEffect(() => { if (user) place({ id: user, page, sub, about: topic.current, first: first.current, want: want.current, who, duel, from }); }, [user, page, sub, turn, who, duel, from]);
   // back after a refresh: a page inside a subject needs the subject again. It waits for the fresh answer of the server (new content has a new version); with the net down it waits on the same page
   useEffect(() => {
     if (!back || !me || !live) return; setBack(false);
@@ -156,7 +157,7 @@ function App() {
 
   if (me.name === 'no') return <div className={skin}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
-  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, ask, askTo, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook: l => reveal(() => flushSync(() => setLook(l))), theme, setTheme: t => reveal(() => flushSync(() => setTheme(t))), noCode, setNoCode, plan, setPlan, runPlan, advance, timer, setTimer, focus, did, night, setNight, nightReady, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
+  const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, from, backToAdmin, duel, foe, dare, ask, askTo, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook: l => reveal(() => flushSync(() => setLook(l))), theme, setTheme: t => reveal(() => flushSync(() => setTheme(t))), noCode, setNoCode, plan, setPlan, runPlan, advance, timer, setTimer, focus, did, night, setNight, nightReady, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
   // on the home page these go under the subjects (Home draws them), on the other pages they stay on top
   const cards = <>{me.name === 'wait' && <p className="card" role="status">اسمك لسه بيتراجع. زمايلك هيشوفوه أول ما يتوافق عليه، ونقطك بتتحسب عادي.</p>}{noCode && !focus && ['home', 'account'].includes(page) && <button className="card row sp" onClick={() => setModal('code')} style={{ textAlign: 'right' }}><span style={{ flex: 1, minWidth: 0 }}>حسابك مالوش كود رجوع. اعمله عشان لو نسيت الباسورد ترجع لنقطك.</span><strong style={{ flex: 'none' }}>اعمله</strong></button>}{me.names > 0 && !focus && page !== 'admin' && <button className="card row sp" onClick={() => go('admin')} style={{ textAlign: 'right' }}><span>{me.names === 1 ? 'في اسم مستني مراجعتك' : me.names === 2 ? 'في اسمين مستنيين مراجعتك' : `في ${me.names} ${me.names < 11 ? 'أسماء مستنية' : 'اسم مستني'} مراجعتك`}</span><strong>راجعهم</strong></button>}{me.support?.wait > 0 && !focus && page !== 'admin' && <button className="card row sp" onClick={() => go('admin', 'inbox')} style={{ textAlign: 'right' }}><span>{me.support.wait === 1 ? 'في بلاغ أو رسالة مستنية ردك' : `البلاغات والرسايل اللي مستنية ردك: ${me.support.wait}`}</span><strong>رد عليهم</strong></button>}{page === 'home' && !focus && !me.gender && <AskGender app={app} />}{page === 'home' && !focus && <HarvestCard app={app} />}{page === 'home' && !focus && <LookCard app={app} />}</>; app.cards = cards;
   const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'challenges', 'easy', 'mine', 'hard', 'posts', 'asks', 'streak', 'listen']], ['friends', 'أصحابي', 'people', ['friends', 'duels', 'duel']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story', 'closing', 'harvest']], ['numbers', 'تحليل', 'list', ['numbers']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];

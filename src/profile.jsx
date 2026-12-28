@@ -15,7 +15,7 @@ export function Profile({ app }) {
   const { go, who } = app, own = !who || who === app.me.username, [v, setV] = useState(null), [bad, setBad] = useState(''), [again, setAgain] = useState(0);
   useEffect(() => { if (own) go('account'); }, [own]);
   useEffect(() => { if (own) return; let on = true; setV(null); setBad(''); rpc('profile', { p_name: who }).then(x => on && setV(x)).catch(e => on && setBad(e.message === 'no_student' ? 'البروفايل ده مش موجود. ممكن يكون اسمه اتغير أو مسح حسابه.' : failText(e))); return () => { on = false; }; }, [who, again]);
-  const pal = v?.friend === 'yes', back = <button onClick={() => go(pal ? 'friends' : 'board')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />{pal ? 'أصحابي' : 'الترتيب'}</button>;
+  const pal = v?.friend === 'yes', admin = app.me.admin && app.from, back = <button onClick={() => admin ? app.backToAdmin() : go(pal ? 'friends' : 'board')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)', alignSelf: 'flex-start' }}><Icon n="back" s={18} />{admin ? 'الأدمن' : pal ? 'أصحابي' : 'الترتيب'}</button>;
   if (!v || own) return <>{back}<Wait bad={bad} again={() => setAgain(again + 1)} /></>;
   const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), u = v.u, most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
   return <>{back}

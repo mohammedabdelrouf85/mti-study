@@ -181,8 +181,8 @@ export function Admin({ app }) {
     {tab === 'chal' && <Suspense fallback={<Wait />}><AdminChallenges app={app} /></Suspense>}
     {tab === 'asks' && <Suspense fallback={<Wait />}><AdminAsks app={app} /></Suspense>}
     {tab === 'invite' && <Invites />}
-    {tab === 'users' && <People v={v} view={view} setView={setView} message={message} judge={judge} busy={busy} />}
-    {tab === 'online' && <Online app={app} v={v} message={message} judge={judge} busy={busy} />}
+    {tab === 'users' && <People v={v} view={view} setView={setView} see={app.see} me={app.me.username} message={message} judge={judge} busy={busy} />}
+    {tab === 'online' && <Online app={app} v={v} see={app.see} me={app.me.username} message={message} judge={judge} busy={busy} />}
     {tab === 'home' && <><div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{big.map(([a, b, c], i) => { const to = OPENS[i], Box = to ? 'button' : 'div'; return <Box key={a} {...(to && { onClick: () => { setTab(to[0]); if (to[1]) setView(to[1]); scrollTo(0, 0); }, style: { textAlign: 'start', display: 'flex', flexDirection: 'column' } })}><div className="mut" style={to && { textDecoration: 'underline', textUnderlineOffset: 5 }}>{a}</div><strong style={{ display: 'block', fontSize: i < 3 ? 40 : 28, lineHeight: 1.3, color: i === 1 ? 'var(--ok)' : 'inherit' }}>{b}</strong><div className="mut">{c}</div></Box>; })}</div>
     <Notes />
     <AfterAnswers />
