@@ -19,14 +19,21 @@ export function useKept(name, initial) {
   return [v, set];
 }
 
+// back to a page that was left for another one: what was open inside it, and the height (call it right after go())
+export function restore(k, y) { s.k = { ...k }; s.y = y; save(); scrollBack(y); }
+
 // the height on the page. The browser tries too early, before the page has its content, so it is done here
 export function keepScroll() {
   try { history.scrollRestoration = 'manual'; } catch { /* old browser */ }
-  want = s.y || 0; const until = Date.now() + 20000; let t;
+  let t;
   const note = () => { if (!want) { s.y = Math.round(scrollY); save(); } };
   ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, () => { want = 0; }, { passive: true }));   // the student took over
   addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(note, 150); }, { passive: true });
   addEventListener('pagehide', note);
+  scrollBack(s.y);
+}
+function scrollBack(y) {
+  want = y || 0; const until = Date.now() + 20000;
   // the parts above may still be arriving, so it is put back until the page has stopped growing for a second
   let tall = 0, calm = 0;
   const go = () => { if (!want) return; scrollTo({ top: want, behavior: 'instant' }); const h = document.documentElement.scrollHeight; calm = h === tall && Math.abs(scrollY - want) < 2 ? calm + 1 : 0; tall = h; if (calm >= 8 || Date.now() > until) want = 0; else setTimeout(go, 120); };
