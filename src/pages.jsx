@@ -200,7 +200,7 @@ export function Modal({ app, kind }) {
   if (kind === 'intro') return <Intro app={app} close={close} />;
   if (kind === 'closing') return <ClosingPopup app={app} close={close} />;
   if (kind === 'source') return <SourceAsk close={close} />;
-  if (kind === 'donate') return <Donate close={close} />;
+  if (kind === 'donate') return <Donate me={me.id} close={close} />;
   if (kind === 'tip') return <Tip close={close} />;
   if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
   if (kind.startsWith('hours:')) return <HoursAsk mark={+kind.slice(6)} close={close} />;

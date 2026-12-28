@@ -2,6 +2,11 @@
 // New Arabic text in a page needs a line here. "npm run english" lists the ones that are missing; until then the page shows them in Arabic.
 export default {
   // donate.jsx: the support popup
+  "شكوى أو اقتراح": "Complaint or idea",
+  "ادعم الموقع 🤍": "Support the site 🤍",
+  "ادعم الموقع": "Support the site",
+  "مبسوطين إن الموقع عاجبك 💙": "We're glad you like the site 💙",
+  "لو حابب تساعده يكمّل، تقدر تدعمه بأي مبلغ. ده اختياري تمامًا.": "If you'd like to help it keep going, you can support it with any amount. It is completely optional.",
   "اطلب": "Dial",
   "على موبايلك، اختار تحويل الأموال، والزق الرقم.": "on your phone, choose money transfer, and paste the number.",
   "donate.jsx|ج": "EGP",

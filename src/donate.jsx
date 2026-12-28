@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { sb } from './api.js';
 import instapay from './pics/instapay.webp';
 
-// The support popup (asked by Raouf). Paying is optional and gives nothing on the site, so nothing about it is stored or sent.
+// The support popup and card (asked by Raouf). Paying is optional and gives nothing on the site, so nothing about it is stored or sent.
 const NUMBER = '01098539085';
 // The payment link Raouf makes inside InstaPay (QR Code, then Share link), https://ipn.eg/S/... Empty: no button that opens the app.
 const INSTAPAY_LINK = '';
@@ -16,15 +17,22 @@ const tile = { width: 56, height: 56, borderRadius: 12, background: '#fff', disp
 const box = { border: '1px solid var(--line)', borderRadius: 14, padding: 14, gap: 10 };
 const wide = { width: '100%' };
 
-export function Donate({ close }) {
+// The popup opens by itself once for each account, ever: it is written on the account, so another device knows too
+const seenHere = id => `donate:${id}`;
+export async function donateDue(me) {
+  try { if (localStorage.getItem(seenHere(me.id))) return ''; } catch { return ''; }
+  const { data } = await sb.auth.getUser();
+  return data?.user && !data.user.user_metadata?.donate_seen && 'donate';
+}
+const seen = id => { try { localStorage.setItem(seenHere(id), '1'); } catch { /* private window */ } sb.auth.updateUser({ data: { donate_seen: true } }).catch(() => { /* this device still remembers */ }); };
+
+// The words and the two ways of paying, shown by the popup and by the card on the support page
+function Pay() {
   const [amount, setAmount] = useState(10), [said, setSaid] = useState('');
-  useEffect(() => { const k = e => e.key === 'Escape' && close(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const code = `*9*7*${NUMBER}*${amount}#`;
   const copy = async (text, done) => { try { await navigator.clipboard.writeText(text); setSaid(done); } catch { setSaid('النسخ ماشتغلش. دوس على الرقم مطوّل وانسخه.'); } };
   const number = <button className="btn gh" style={wide} onClick={() => copy(NUMBER, 'الرقم اتنسخ')}>انسخ الرقم</button>;
-  return <div className="veil pop" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" aria-labelledby="donate-title" className="card col" style={{ margin: 'auto', maxWidth: 460, width: '100%', padding: '22px 18px', gap: 14, position: 'relative' }}>
-    <button onClick={close} aria-label="اقفل" style={{ position: 'absolute', top: 8, insetInlineEnd: 8, width: 44, height: 44, fontSize: 26, color: 'var(--mut)' }}>×</button>
-    <h2 id="donate-title" className="ruq" style={{ fontSize: 25, textAlign: 'center', paddingInline: 34 }}>الموقع مجاني وهيفضل مجاني لكل الناس 💙</h2>
+  return <>
     <div className="col" style={{ gap: 6, textAlign: 'center' }}>
       <p>لو فادك وحابب تساعد في مصاريف تشغيله وتطويره، تقدر تدعمه بأي مبلغ، <strong>حتى لو جنيه واحد</strong> 🪙 مفيش مبلغ قليل، وكل جنيه بيفرق.</p>
       <p className="mut">ده اختياري تمامًا، ومش هيفرق في نقطك ولا في أي حاجة على الموقع.</p>
@@ -37,7 +45,7 @@ export function Donate({ close }) {
     </section>
     <section className="col" style={box} aria-label="Vodafone Cash">
       <div className="row" style={{ gap: 12 }}><span style={tile}><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="#e60000"><path d={CASH} /></svg></span><div><h3 className="en">Vodafone Cash</h3><p className="mut">أقل تحويل 5 جنيه، ومن خط فودافون عليه محفظة.</p></div></div>
-      {!CODE_TRIED ? <><p>اطلب <span dir="ltr" className="en">*9*7#</span> على موبايلك، اختار تحويل الأموال، والزق الرقم.</p>{number}</> : <>
+      {!CODE_TRIED ? <><p>اطلب <span dir="ltr" className="en" style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>*9*7#</span> على موبايلك، اختار تحويل الأموال، والزق الرقم.</p>{number}</> : <>
       <div role="group" aria-label="المبلغ بالجنيه" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>{AMOUNTS.map(a => <button key={a} className={amount === a ? 'btn' : 'btn gh'} aria-pressed={amount === a} onClick={() => { setAmount(a); setSaid(''); }} style={{ padding: '4px 0', minHeight: 44 }}>{a} ج</button>)}</div>
       {PHONE && !IOS ? <><a className="btn" style={{ ...wide, textDecoration: 'none' }} href={`tel:${code.replace('#', '%23')}`}>افتح الكود في التليفون</a><p className="mut">هيفتح الاتصال والكود مكتوب. دوس اتصال، وأكد بالرقم السري بتاعك.</p></>
         : <><button className="btn" style={wide} onClick={() => copy(code, 'الكود اتنسخ')}>انسخ كود التحويل</button><p className="mut">{IOS ? 'الآيفون مابيسمحش للمواقع تفتح الكود. انسخه، والزقه في الاتصال، ودوس اتصال.' : 'اكتب الكود ده في الاتصال على موبايلك.'}</p></>}
@@ -46,6 +54,16 @@ export function Donate({ close }) {
     </section>
     <p role="status" style={{ textAlign: 'center', color: 'var(--ok)', fontWeight: 600, marginBlock: said ? 0 : -7 }}>{said}</p>
     <p className="mut" style={{ textAlign: 'center' }}>ودعوة حلوة أو إنك تبعته لصاحبك دعم كبير برضه 🙏</p>
+  </>;
+}
+const TITLE = 'الموقع مجاني وهيفضل مجاني لكل الناس 💙';
+export const DonateCard = () => <section className="card col" style={{ gap: 14 }} aria-labelledby="donate-card"><h2 id="donate-card">ادعم الموقع 🤍</h2><p style={{ textAlign: 'center', fontWeight: 600 }}>{TITLE}</p><Pay /></section>;
+export function Donate({ me, close }) {
+  useEffect(() => { seen(me); const k = e => e.key === 'Escape' && close(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  return <div className="veil pop" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" aria-labelledby="donate-title" className="card col" style={{ margin: 'auto', maxWidth: 460, width: '100%', padding: '22px 18px', gap: 14, position: 'relative' }}>
+    <button onClick={close} aria-label="اقفل" style={{ position: 'absolute', top: 8, insetInlineEnd: 8, width: 44, height: 44, fontSize: 26, color: 'var(--mut)' }}>×</button>
+    <h2 id="donate-title" className="ruq" style={{ fontSize: 25, textAlign: 'center', paddingInline: 34 }}>{TITLE}</h2>
+    <Pay />
     <button onClick={close} style={{ alignSelf: 'center', minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>مش دلوقتي</button>
   </div></div>;
 }
