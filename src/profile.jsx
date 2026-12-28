@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Wait, Icon, Avatar, Meter, num, failText } from './ui.jsx';
 import { SUBJECTS } from './pages.jsx';
+import { OnProfile } from './challenges.jsx';
 import { Badges } from './badges.jsx';
 import { FriendButton } from './friends.jsx';
 
@@ -24,5 +25,6 @@ export function Profile({ app }) {
     <section className="card"><h2>النقط في كل مادة</h2>
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
-      {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section></>;
+      {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>
+    <OnProfile list={v.chals} go={go} /></>;
 }
