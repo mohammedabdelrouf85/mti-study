@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { I3 } from './fx.jsx';
+import { WheelCard } from './wheel.jsx';
 import { Icon, Avatar, Meter, Seg, Wait, num, pts, dur, failText } from './ui.jsx';
 
 // Study challenges: hours of real study a day, for some days. A public one is made by the admin, a solo one by the student.
@@ -39,6 +40,7 @@ export function Challenges({ app }) {
   const on = v?.mine.filter(x => ['on', 'soon'].includes(x.state)) || [], old = v?.mine.filter(x => ['done', 'over'].includes(x.state)) || [], solo = on.some(x => !x.c);
   return <>
     <section className="col" style={{ gap: 6 }}><p style={{ fontSize: 17 }}>ذاكر عدد ساعات معين كل يوم، ولما تخلّص التحدي تاخد نقط زيادة. ادخل تحدي عام مع زمايلك، أو اتحدى نفسك.</p>{v && <p style={{ fontWeight: 600 }}>كل ساعة في التحدي بـ {pts(v.rate)}، فالأكبر نقطه أكتر.</p>}</section>
+    <WheelCard app={app} />
     {!v ? <Wait bad={bad} again={load} /> : <>
       <p role="status" style={said ? { color: 'var(--ok)', fontWeight: 600 } : { display: 'none' }}>{said}</p>
       {on.length > 0 && <section className="col"><h2>تحدياتك الشغالة</h2><div style={grid}>{on.map(x => <Mine key={x.id} x={x} today={v.today} busy={busy} leave={i => does('challenge_leave', { p_id: i }, 'خرجت من التحدي.')} />)}</div></section>}

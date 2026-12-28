@@ -5,6 +5,7 @@ import { Wait, Icon, Html, Seg, pts, num, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Tables } from './study.jsx';
 import { Flag } from './support.jsx';
+import { Out, ExamNote, aim, essayOut } from './scope.jsx';
 
 const mark = n => String(Math.round(n)), color = n => n >= 7 ? 'var(--ok)' : n >= 5 ? 'var(--pri)' : 'var(--red)', MARK = [['none', 'ناقصة', 'var(--red)'], ['half', 'نصها', 'var(--pri)'], ['full', 'كاملة', 'var(--ok)']];
 
@@ -14,17 +15,18 @@ export const TableEssays = ({ app }) => <Essays app={app} tables />;
 
 export function Essays({ app, tables }) {
   const { sub, name, go } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null), [k, setK] = useKept('essay.k', tables ? 'tables' : 'all'), was = useRef(recall('essay'));
-  const load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(setL).catch(x => setBad(failText(x))); }; useEffect(() => { if (!e) load(); }, [e]);
+  const load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(r => setL({ ...r, list: aim(sub, r.list, x => essayOut(sub, x)) })).catch(x => setBad(failText(x))); }; useEffect(() => { if (!e) load(); }, [e]);
   // the question that was open before a refresh is opened again
   useEffect(() => { const id = was.current; if (!l || !id) return; was.current = null; const all = l.list, mix = all.some(isTable), i = (!mix || k === 'all' ? all : all.filter(x => isTable(x) === (k === 'tables'))).findIndex(x => x.id === id); const x = all.find(x => x.id === id); if (x) setE({ ...x, i: Math.max(0, i) }); }, [l]);
   useEffect(() => { if (e) keep('essay', e.id); }, [e]);
   if (e) return <Essay key={e.id} app={app} e={e} close={() => { keep('essay', null); setE(null); scrollTo(0, 0); }} />;
   const mix = l?.list.some(isTable), list = !mix || k === 'all' ? l?.list : l.list.filter(x => isTable(x) === (k === 'tables'));
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>مقالي بالكاميرا</h1><p>{k === 'tables' ? 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.' : 'حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.'}</p></div>
+    <ExamNote sub={sub} />
     {!l ? <Wait bad={bad} again={load} /> : <>
       {mix && <Seg v={k} set={setK} items={[['all', 'كل الأسئلة'], ['tables', 'جداول'], ['other', 'باقي المقالي']]} />}
       <div className="row sp wrap"><span className="chip" style={{ fontSize: 14 }}>فاضلك النهارده {num(l.left)} من 8 صور</span><span className="mut">حليت {list.filter(x => x.tries).length} من {list.length}</span></div>
-      <section className="card" style={{ padding: '4px 20px' }}>{list.map((x, i) => <button key={x.id} onClick={() => { setE({ ...x, i }); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}><strong className="en" style={{ width: 26, color: 'var(--mut)' }}>{i + 1}</strong><span style={{ flex: 1 }}><Html as="span" lang="en" style={{ display: 'block', direction: 'ltr', textAlign: 'left', fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut" lang="ar" style={{ display: 'block', whiteSpace: 'pre-line' }} h={fmt(x.q[1])} /></span><span className="col" style={{ gap: 6, alignItems: 'center', flex: 'none' }}>{isTable(x) && <span className="chip">جداول</span>}{x.tries ? <strong className="en" style={{ fontSize: 20, color: color(x.best), whiteSpace: 'nowrap' }}>{mark(x.best)}/10</strong> : <span className="chip">جديد</span>}</span></button>)}</section></>}
+      <section className="card" style={{ padding: '4px 20px' }}>{list.map((x, i) => <button key={x.id} onClick={() => { setE({ ...x, i }); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}><strong className="en" style={{ width: 26, color: 'var(--mut)' }}>{i + 1}</strong><span style={{ flex: 1 }}><Html as="span" lang="en" style={{ display: 'block', direction: 'ltr', textAlign: 'left', fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut" lang="ar" style={{ display: 'block', whiteSpace: 'pre-line' }} h={fmt(x.q[1])} /></span><span className="col" style={{ gap: 6, alignItems: 'center', flex: 'none' }}>{isTable(x) && <span className="chip">جداول</span>}<Out on={essayOut(sub, x)} />{x.tries ? <strong className="en" style={{ fontSize: 20, color: color(x.best), whiteSpace: 'nowrap' }}>{mark(x.best)}/10</strong> : <span className="chip">جديد</span>}</span></button>)}</section></>}
   </>;
 }
 
@@ -46,7 +48,7 @@ export function Essay({ app, e, close, back = 'كل الأسئلة' }) {
   const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'var(--cur-on, pointer)' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
   return <div className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 18 }}>
     <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{back}</button>
-    <div className="col"><div className="row sp"><strong>سؤال {e.i + 1}</strong><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820 || !!e.db?.startsWith('T')} /></div>
+    <div className="col"><div className="row sp"><span className="row" style={{ gap: 8 }}><strong>سؤال {e.i + 1}</strong><Out on={essayOut(app.sub, e)} /></span><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820 || !!e.db?.startsWith('T')} /></div>
     <section className="card col">
       {shot ? <><img src={shot.url} alt="صورة ورقتك" style={{ maxWidth: '100%', maxHeight: 420, objectFit: 'contain', borderRadius: 8, alignSelf: 'center' }} /><p>الخط باين وكل الإجابة في الصورة؟</p>
         <div className="row wrap"><button className="btn" disabled={busy || !s} onClick={send}>{busy ? 'بيقرا ورقتك...' : 'صحّح الورقة'}</button><button className="btn gh" disabled={busy} onClick={() => { setShot(null); setErr(''); }}>صوّر تاني</button></div>{busy && <p className="mut" aria-live="polite">ممكن ياخد لحد دقيقة. ماتقفلش الصفحة.</p>}</>

@@ -4,7 +4,7 @@ import { rpc } from './api.js';
 import { Wait, Icon, Seg, num, dur, failText } from './ui.jsx';
 import { Line } from './chart.jsx';
 
-// "أناليسز": the numbers of the whole site, for every student. The server sends totals only, never a name.
+// "تحليل": the numbers of the whole site, for every student. The server sends totals only, never a name.
 const cairo = (t, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'Africa/Cairo' }).format(new Date(t));
 const day = (d, o) => cairo(d + 'T12:00:00Z', o);
 const hour = t => cairo(t, { hour: 'numeric', minute: '2-digit' });
@@ -21,7 +21,7 @@ export function Numbers() {
     load(); const i = setInterval(() => !document.hidden && load(), 60000);
     return () => { on = false; clearInterval(i); };
   }, []);
-  const head = <div className="row sp wrap"><h1>أناليسز</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />أرقام مجمّعة من غير أسماء</span></div>;
+  const head = <div className="row sp wrap"><h1>تحليل</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />أرقام مجمّعة من غير أسماء</span></div>;
   if (!v) return <>{head}<Wait bad={bad} /></>;
   const age = v.days.length, say = k === 'came' ? students : dur;
   const points = by === 'hours'

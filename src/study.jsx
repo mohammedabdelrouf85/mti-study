@@ -5,6 +5,7 @@ import { half, toss } from './motion.js';
 import { fmt, body } from './format.js';
 import { DRAW } from './draw.js';
 import { Row } from './pages.jsx';
+import { Out, isOut } from './scope.jsx';
 import { STEP, full } from './plan.jsx';
 import { scope, isPart, back as goBack } from './topic.jsx';
 import { Flag } from './support.jsx';
@@ -17,7 +18,7 @@ export const Back = ({ go, children }) => <button onClick={() => go('subject')} 
 const Fig = ({ n }) => n && DRAW[n] ? <Html className="fig" h={DRAW[n]()} /> : null;
 const Pick = ({ label, v, set, items }) => <select aria-label={label} value={v} onChange={e => set(e.target.value)}>{items.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>;
 // about: the small topic (part) that was open, if there is one
-const topicItems = (list, data, about) => { const T = data.extra.topics; return [...(isPart(about) ? [[about, scope(data, about).title[0]]] : []), ['all', 'كل المواضيع'], ...Object.keys(T).filter(t => list.some(x => x.t === t)).map(t => [t, T[t]])]; };
+const topicItems = (list, data, about) => { const T = data.extra.topics; return [...(isPart(about) ? [[about, scope(data, about).title[0]]] : []), ['all', 'كل المواضيع'], ...Object.keys(T).filter(t => list.some(x => x.t === t)).map(t => [t, isOut(data.sub, t) ? `${T[t]} (مش في الامتحان)` : T[t]])]; };
 // the card or question that was asked for comes first
 const lead = (list, id) => id && list.some(x => x.id === id) ? [list.find(x => x.id === id), ...list.filter(x => x.id !== id)] : list;
 
@@ -53,7 +54,7 @@ export function Flash({ app, ids, at, onAt }) {
       {!ids && <div className="row wrap"><div style={{ flex: '1 1 300px' }} className="seg">{[['new', 'جديدة'], ['learn', 'لسه بتعلمها'], ['known', 'حفظتها']].map(([k, n]) => <button key={k} aria-pressed={pile === k} onClick={() => change(setPile)(k)}>{n} ({of(k).length})</button>)}</div><Pick label="الموضوع" v={topic} set={change(setTopic)} items={topicItems(data.cards, data, app.topic)} /></div>}
       {c ? <>
         <div ref={paper} className={`paper ${how}`} key={c.id + back} role="button" tabIndex={0} aria-label="اقلب الكارت" onClick={flip} onKeyDown={e => { if (e.key === 'Enter') flip(); }}>
-          <div className="row sp"><span className="chip" style={{ background: '#17224d', color: '#fff' }}>{LEVEL[c.m]}</span><span style={{ fontSize: 14, color: '#4a5480' }}>{data.extra.topics[c.t]} · {back ? 'الإجابة' : 'السؤال'}</span></div>
+          <div className="row sp"><span className="row" style={{ gap: 6 }}><span className="chip" style={{ background: '#17224d', color: '#fff' }}>{LEVEL[c.m]}</span><Out on={isOut(data.sub, c.t)} /></span><span style={{ fontSize: 14, color: '#4a5480' }}>{data.extra.topics[c.t]} · {back ? 'الإجابة' : 'السؤال'}</span></div>
           <div className="face">{back ? <><Html className="ena" lang="en" h={body(c.a[0], 1)} /><hr /><Html lang="ar" h={body(c.a[1])} /><Fig n={c.b || c.f} />{c.n && <Html className="note" h={fmt(c.n[1])} />}</> : <><Html className="enq" lang="en" h={fmt(c.q[0], 1)} /><Html className="arq" lang="ar" h={fmt(c.q[1])} /><Fig n={c.f} /></>}</div>
           <span style={{ textAlign: 'center', color: '#4a5480', fontSize: 14 }}>{back ? 'اضغط عشان ترجع للسؤال' : 'فكّر في الإجابة، وبعدها اضغط عشان تقلبه'}</span>
         </div>
@@ -75,7 +76,7 @@ export function Question({ q, data, res, pick, busy, choice, on, next, cta, chip
   const box = useRef(null); useEffect(() => { if (res && !still) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [res]);
   useEffect(() => { if (still) return; const k = e => { if (e.target.closest('input,select')) return; const i = 'abcd'.indexOf(e.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(e.key.toLowerCase()) : '1234'.indexOf(e.key); if (!res && !busy && i >= 0 && i < q.o.length && e.key.length === 1) pick(i); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   return <>
-    <div className="row wrap"><span className="chip" style={{ background: 'var(--pri)', color: 'var(--onpri)' }}>{LEVEL[q.m]}</span><span className="chip">{data.extra.topics[q.t]}</span>{q.tf && <span className="chip">صح وغلط</span>}{chips}{(!timed || res) && <Flag k="q" id={q.id} />}</div>
+    <div className="row wrap"><span className="chip" style={{ background: 'var(--pri)', color: 'var(--onpri)' }}>{LEVEL[q.m]}</span><span className="chip">{data.extra.topics[q.t]}</span><Out on={isOut(data.sub, q.t)} />{q.tf && <span className="chip">صح وغلط</span>}{chips}{(!timed || res) && <Flag k="q" id={q.id} />}</div>
     <Html className="q" lang="en" h={fmt(q.q, 1)} />{q.code && <pre className="code">{q.code}</pre>}
     <Tables t={data.extra.tables?.[q.db]} open={timed || innerWidth > 820} />
     <div className={q.tf ? 'tf' : 'col'} style={{ gap: 10 }}>{q.o.map((o, i) => <button key={i} className={`opt ${res ? (i === res.right ? 'good' : i === choice ? 'bad' : '') : i === choice ? 'sel' : ''}`} disabled={!!res || busy} onClick={() => pick(i)}>{!q.tf && <strong>{'ABCD'[i]}</strong>}<Html as="span" style={{ flex: 1 }} h={fmt(o, 1)} />{res && (i === res.right || i === choice) && <span style={{ fontWeight: 600, fontSize: 14, direction: 'rtl' }}>{i !== res.right ? 'إجابتك' : q.tf ? 'الإجابة' : 'صح'}</span>}</button>)}</div>

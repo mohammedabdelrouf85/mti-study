@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { SUBJECTS, at } from './pages.jsx';
 import { num, Wait, failText } from './ui.jsx';
+import { isOut } from './scope.jsx';
 
 // "توقّع درجتك" on the subject page, "جبت كام؟" after the results, and the admin's side of both. Grades are out of 100.
 const name = k => SUBJECTS.find(s => s[4] === k)?.[0] || k;
@@ -65,7 +66,7 @@ export function Goal({ app, r }) {
       <form className="row wrap" onSubmit={e => { e.preventDefault(); n !== null && save(n); }}><input type="text" inputMode="numeric" maxLength={3} value={v} onChange={e => setV(e.target.value)} aria-label="درجة تانية" placeholder="درجة تانية، من 50 لـ 100" style={{ flex: '1 1 160px', minWidth: 0 }} /><button className="btn" disabled={busy || n === null}>احفظ</button></form>
       {bad && <p role="alert" style={{ color: 'var(--red)' }}>{bad}</p>}
       {want && <div className="row wrap" style={{ gap: '0 22px' }}><button onClick={() => setEdit(false)} style={link}>رجوع</button><button onClick={() => save(null)} disabled={busy} style={link}>امسح الهدف</button></div>}</section>; }
-  const T = data.extra.topics, todo = left(r.topics.filter(t => T[t.t]), want), cards = data.cards.length - Object.values(me.cards).filter(x => x).length;
+  const T = data.extra.topics, todo = left(r.topics.filter(t => T[t.t]), want), cards = data.cards.filter(c => !isOut(sub, c.t) && !me.cards[c.id]).length;
   return <section className="card col">{head}
     <div className="row sp wrap"><p>هدفك <strong className="en" style={{ fontSize: 32 }}>{want}</strong> من 100{r.pct !== null && <>، وجاهزيتك دلوقتي <strong className="en">{r.pct}%</strong></>}</p><button onClick={() => { setV(''); setEdit(true); }} style={link}>غيّر الهدف</button></div>
     {todo.n ? <><h3>فاضلك حوالي {asked(todo.n)} صح{days > 1 ? <>، يعني {asked(Math.ceil(todo.n / days))} في اليوم</> : null}</h3>
