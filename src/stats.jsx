@@ -10,6 +10,7 @@ import { Line } from './chart.jsx';
 import { NEWS, BORN, LIVE, DAY1 } from './news.js';
 import { RATES } from './easy.jsx';
 import { StudyDays } from './days.jsx';
+import { Periods, DayList, isDay } from './daylist.jsx';
 import { Confused } from './confused.jsx';
 import { Opinions } from './opinions.jsx';
 
@@ -38,7 +39,7 @@ export function Stats({ app }) {
 
 const KIND = [['users', 'اللي دخلوا'], ['peak', 'أونلاين مع بعض'], ['secs', 'الوقت على الموقع'], ['study', 'وقت المذاكرة'], ['answers', 'أسئلة اتحلت'], ['wrong', 'إجابات غلط'], ['new', 'حسابات جديدة']];
 const clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t));
-const SPANS = [['1', 'آخر يوم'], ['7', '7 أيام'], ['90', '3 شهور'], ['365', 'سنة']], cairo = (t, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'Africa/Cairo' }).format(new Date(t));
+const SPANS = [['1', 'آخر يوم'], ['3', '3 أيام'], ['7', '7 أيام'], ['90', '3 شهور'], ['365', 'سنة']], cairo = (t, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'Africa/Cairo' }).format(new Date(t));
 const dayOf = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), hourOf = t => Math.floor(new Date(t) / 36e5);
 // the line: day by day, or hour by hour for the last day. The triangles under it are the updates that went live then
 function Trend({ days, hours, k }) {
@@ -54,6 +55,7 @@ function Days({ admins }) {
   const D = v.days.filter(d => d.day >= DAY1), t = D[0], y = D[1], sum = f => D.reduce((a, d) => a + d[f], 0), hourly = Math.max(1, ...v.hours), subs = SUBJECTS.filter(s => v.subjects[s[4]]).sort((a, b) => v.subjects[b[4]].secs - v.subjects[a[4]].secs), most = Math.max(1, ...subs.map(s => v.subjects[s[4]].secs));
   const Bars = ({ list, top, h = 170 }) => <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: h + 24 }}>{list.map(([key, x, tip, mark]) => <div key={key} title={tip} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>{x > 0 && <span style={{ fontSize: 12, lineHeight: '20px', visibility: x === top || list.length <= 14 ? 'visible' : 'hidden' }}>{num(x)}</span>}<div style={{ width: '100%', maxWidth: 36, height: Math.max(x > 0 ? 4 : 1, h * x / top), background: x > 0 ? 'var(--pri)' : 'var(--line)', borderRadius: x > 0 ? '4px 4px 0 0' : 0, opacity: mark ? 1 : .72 }} /></div>)}</div>;
   return <>
+    <EveryDay admins={admins} />
     <Boxes list={[['أكتر عدد أونلاين مع بعض النهارده', num(t.peak?.n), t.peak?.n ? `الساعة ${clock(t.peak.at)}` : 'لسه محدش دخل'], ['أعلى رقم من الأول', num(v.best?.n), v.best?.n ? `${new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(v.best.at))}، الساعة ${clock(v.best.at)}` : '']]} />
     <Boxes list={[['دخلوا النهارده', num(t.users), y && `امبارح ${num(y.users)}`], ['وقتهم على الموقع', dur(t.secs), t.users ? `${dur(t.secs / t.users)} لليوزر في المتوسط` : y && `امبارح ${dur(y.secs)}`], ['منه مذاكرة', dur(t.study), y && `امبارح ${dur(y.study)}`], ['أسئلة اتحلت', num(t.answers), t.answers ? `${num(t.wrong)} غلط (${pct(t.wrong, t.answers)}%)` : y && `امبارح ${num(y.answers)}`], ['حسابات جديدة', num(t.new), y && `امبارح ${num(y.new)}`]]} />
     <section className="card col"><h2>{n === '1' ? 'ساعة بساعة' : 'يوم بيوم'}</h2>
@@ -70,6 +72,17 @@ function Days({ admins }) {
     <About /></>;
 }
 
+// every day with its date and numbers, the total on top, and who earned the most
+const DAY_COLS = [{ k: 'pts', name: 'النقط' }, { k: 'study', name: 'وقت المذاكرة', say: dur }, { k: 'secs', name: 'وقتهم على الموقع', say: dur }, { k: 'users', name: 'دخلوا', avg: true }, { k: 'first', name: 'نقط الأول' },
+  { k: 'answers', name: 'أسئلة' }, { k: 'wrong', name: 'إجابات غلط' }, { k: 'cards', name: 'كروت' }, { k: 'exams', name: 'امتحانات' }, { k: 'games', name: 'ألعاب' }, { k: 'essays', name: 'مقالي' }, { k: 'new', name: 'حسابات جديدة' }];
+const Firsts = ({ title, list }) => list.length > 0 && <div className="col" style={{ gap: 6 }}><span className="mut">{title}</span>{list.slice(0, 3).map((x, i) => <div key={x.u + i} className="row sp" style={{ gap: 12 }}><span className="row" style={{ gap: 8, minWidth: 0 }}><span>{['🥇', '🥈', '🥉'][i]}</span><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong>{x.gone && <span className="chip">اتمسح</span>}</span><span style={{ whiteSpace: 'nowrap' }}>{`${num(x.pts)} نقطة`}</span></div>)}</div>;
+// the most points over several days together
+const leaders = days => Object.values(days.reduce((all, d) => { for (const x of d.who || []) (all[x.u] ||= { ...x, pts: 0 }).pts += x.pts; return all; }, {})).sort((a, b) => b.pts - a.pts || a.u.localeCompare(b.u));
+function EveryDay({ admins }) {
+  const [v, wait] = useAsk('admin_days', { p_days: 366, p_admins: admins }); if (!v) return wait;
+  return <DayList id="stats.days" days={v.days.map(d => ({ ...d, first: d.who?.[0]?.pts || 0 }))} cols={DAY_COLS} more={d => <Firsts title="الأوائل في اليوم" list={d.who || []} />} top={list => <Firsts title="الأوائل في المدة دي" list={leaders(list)} />} />;
+}
+
 // when the site was made, and everything that was added since
 function About() {
   const [all, setAll] = useState(false), days = Math.floor((Date.parse(dayOf(Date.now())) - Date.parse(DAY1)) / 864e5) + 1, list = [...NEWS].reverse(), when = t => cairo(t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -79,10 +92,10 @@ function About() {
 }
 
 // everyone in order: first by study time, then by all the time on the site
-const SPAN = [['1', 'النهارده'], ['7', 'آخر 7 أيام'], ['all', 'من الأول']];
+const SPAN = [['1', 'النهارده'], ['3', 'آخر 3 أيام'], ['7', 'آخر 7 أيام'], ['all', 'من الأول']];
 function Times({ admins }) {
-  const [n, setN] = useState('all'), [v, wait] = useAsk('admin_times', { p_days: n === 'all' ? null : +n, p_admins: admins });
-  return <><Seg v={n} set={setN} items={SPAN} />{!v ? wait : <><Top key={'a' + n + admins} list={v} k="study" title="الأكتر مذاكرة" note="وقت المذاكرة جوه المواد بس، من الأكتر للأقل." none="لسه محدش ذاكر في المدة دي." /><Top key={'b' + n + admins} list={v} k="site" title="الأكتر وقت على الموقع" note="كل الوقت على الموقع بالمذاكرة، من الأكتر للأقل. بدأ يتحسب يوم 25 ديسمبر." none="لسه محدش دخل في المدة دي." /></>}</>;
+  const [n, setN] = useState('all'), [v, wait] = useAsk('admin_times', isDay(n) ? { p_day: n, p_admins: admins } : { p_days: n === 'all' ? null : +n, p_admins: admins });
+  return <><Periods items={SPAN} v={n} set={setN} />{!v ? wait : <><Top key={'a' + n + admins} list={v} k="study" title="الأكتر مذاكرة" note="وقت المذاكرة جوه المواد بس، من الأكتر للأقل." none="لسه محدش ذاكر في المدة دي." /><Top key={'b' + n + admins} list={v} k="site" title="الأكتر وقت على الموقع" note="كل الوقت على الموقع بالمذاكرة، من الأكتر للأقل. بدأ يتحسب يوم 25 ديسمبر." none="لسه محدش دخل في المدة دي." /></>}</>;
 }
 function Top({ list, k, title, note, none }) {
   const [more, setMore] = useState(20), l = list.filter(x => x[k] > 0).sort((a, b) => b[k] - a[k]), rest = list.length - l.length;
