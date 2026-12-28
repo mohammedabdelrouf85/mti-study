@@ -51,6 +51,7 @@ export function One({ x, i, k, by }) {
       <span style={{ flex: 1, minWidth: 0 }}><span className="row wrap" style={{ gap: 6 }}><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong><span className="chip">{x.g === 'm' ? 'ولد' : x.g === 'f' ? 'بنت' : 'ماختارش'}</span>{x.admin && <span className="chip">أدمن</span>}<Off x={x} /></span><span style={{ display: 'block', fontSize: 14, color: live ? 'var(--ok)' : 'var(--mut)' }}>{x.gone ? (x.self ? `مسح حسابه بنفسه ${stamp(x.gone)}` : `اتمسح من الأدمن ${stamp(x.gone)}`) : live ? 'أونلاين دلوقتي' : `أوفلاين، ${ago(x.ago)}`}</span></span>
       <strong style={{ flex: 'none', fontWeight: 600, textAlign: 'end', maxWidth: '40%' }}>{main}</strong></button>
     {open && <div className="col" style={{ gap: 18, padding: '12px 0 6px' }}>
+      {!x.gone && <p>الإيميل: {x.email ? <strong className="en" style={{ overflowWrap: 'anywhere' }}>{x.email}</strong> : <span className="mut">مالوش، داخل باسم وباسورد</span>}</p>}
       {x.rank > 0 && <p>{x.gone ? 'ترتيبه وقت المسح: ' : 'ترتيبه دلوقتي: '}<strong>{num(x.rank)}</strong> من {num(x.of)}. {x.won?.[0] > 0 ? <>دخل أول 10 في اليوم <strong>{num(x.won[0])}</strong> {x.won[0] > 2 && x.won[0] < 11 ? 'مرات' : 'مرة'}، وأحسن مركز <strong>{num(x.won[1])}</strong>.</> : 'ماكانش في أول 10 في أي يوم لسه.'}</p>}
       <p className="mut">الوقت بالدقايق.</p><Table min={270} head={['الفترة', 'مذاكرة', 'على الموقع', 'نقط']} rows={SPANS.map(([s, name]) => { const [a, b, c] = x.by[s] || [0, 0, 0]; return [name, <strong>{mins(a)}</strong>, mins(b), num(c)]; })} />
       <div><strong>مذاكرة كل مادة، {nameOf(k)}</strong><Bars none="ماذاكرش في الفترة دي." list={subs.map(s => [s[4], s[0], x.subs[s[4]], inMins(x.subs[s[4]]), 1])} /></div>
@@ -60,11 +61,11 @@ export function One({ x, i, k, by }) {
 const ORDER = [['study', 'الأكتر مذاكرة'], ['site', 'الأكتر وقت على الموقع'], ['pts', 'الأكتر نقط'], ['answers', 'الأكتر أسئلة']];
 export function Everyone({ admins }) {
   const [k, setK] = useState('today'), [by, setBy] = useState('study'), [g, setG] = useState(''), [on, setOn] = useState(''), [f, setF] = useState(''), [more, setMore] = useState(30), [v, wait] = useAsk('admin_people', { p_span: k, p_admins: admins });
-  const q = f.trim().toLowerCase(), live = x => !x.gone && x.ago < 120, list = (v || []).filter(x => (!g || (x.g || 'none') === g) && (!on || (on === 'gone' ? !!x.gone : !x.gone && live(x) === (on === 'on'))) && x.u.toLowerCase().includes(q)).sort((a, b) => (b[by] || 0) - (a[by] || 0)), sum = n => list.reduce((a, x) => a + (x[n] || 0), 0);
+  const q = f.trim().toLowerCase(), live = x => !x.gone && x.ago < 120, list = (v || []).filter(x => (!g || (x.g || 'none') === g) && (!on || (on === 'gone' ? !!x.gone : !x.gone && live(x) === (on === 'on'))) && (x.u.toLowerCase().includes(q) || x.email?.toLowerCase().includes(q))).sort((a, b) => (b[by] || 0) - (a[by] || 0)), sum = n => list.reduce((a, x) => a + (x[n] || 0), 0);
   const pick = set => e => { set(e.target.value); setMore(30); }, wide = { flex: '1 1 150px' };
   return <><Seg v={k} set={x => { setK(x); setMore(30); }} items={SPANS} />
     <section className="card col" style={{ gap: 14 }}><div className="row wrap">
-      <input type="search" placeholder="دوّر بالاسم" aria-label="دوّر بالاسم" value={f} onChange={pick(setF)} style={{ flex: '2 1 200px' }} />
+      <input type="search" placeholder="دوّر بالاسم أو الإيميل" aria-label="دوّر بالاسم أو الإيميل" value={f} onChange={pick(setF)} style={{ flex: '2 1 200px' }} />
       <select aria-label="النوع" value={g} onChange={pick(setG)} style={wide}><option value="">ولاد وبنات</option>{GENDERS.map(([x, n]) => <option key={x} value={x}>{n}</option>)}</select>
       <select aria-label="أونلاين ولا أوفلاين" value={on} onChange={pick(setOn)} style={wide}><option value="">كل الحسابات</option><option value="on">أونلاين دلوقتي</option><option value="off">أوفلاين</option><option value="gone">اتمسحوا</option></select>
       <select aria-label="الترتيب" value={by} onChange={pick(setBy)} style={wide}>{ORDER.map(([x, n]) => <option key={x} value={x}>{n}</option>)}</select></div>
