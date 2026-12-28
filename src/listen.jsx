@@ -5,6 +5,7 @@ import { Icon, Html, Meter, num } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { EN } from './lang.js';
 import { useKept } from './spot.js';
+import { voiced } from './audio.js';
 import { scope } from './topic.jsx';
 import { EXAM, isOut, aim, Out } from './scope.jsx';
 import './listen.css';
@@ -18,8 +19,8 @@ const read = (k, v) => { try { return +localStorage.getItem(k) || v; } catch { r
 const path = (sub, id) => `${sub}/${EN ? 'en' : 'ar'}/${id}.mp3`;
 
 // the file is kept on the device after the first time, so hearing it again costs no data
-// v2: the voices the owner kept. A card that has no v2 file yet is still played from the first set
-const clip = p => fetchClip(`v2/${p}`).catch(e => { if (e.message === 'none') return fetchClip(p); throw e; });
+// v2: the voices the owner kept (the first set, in another voice, is not played any more)
+const clip = p => fetchClip(`v2/${p}`);
 async function fetchClip(p) {
   const url = `${URL_}/storage/v1/object/authenticated/cards-audio/${p}`, box = await window.caches?.open('cards-audio').catch(() => null);
   let r = await box?.match(url).catch(() => null);
@@ -33,9 +34,9 @@ async function fetchClip(p) {
 }
 
 export function Listen({ app }) {
-  const { data, go, sub, name } = app, exam = EXAM[sub];
+  const { data, go, sub, name } = app, exam = EXAM[sub], all = voiced(sub, data.cards);
   const [about, setAbout] = useKept('listen.about', exam ? 'exam' : 'all'), [at, setAt] = useKept('listen.at', 0), [rate, setRate] = useState(() => read('listen-rate', 1)), [playing, setPlaying] = useState(false), [wait, setWait] = useState(false), [bad, setBad] = useState('');
-  const list = about === 'exam' && exam ? exam.only.flatMap(t => data.cards.filter(c => c.t === t)) : aim(sub, data.cards.filter(scope(data, about).has));
+  const list = about === 'exam' && exam ? exam.only.flatMap(t => all.filter(c => c.t === t)) : aim(sub, all.filter(scope(data, about).has));
   const i = Math.min(at, Math.max(0, list.length - 1)), c = list[i];
   const au = useRef(null), urls = useRef(new Map()), want = useRef(false), turn = useRef(0), now = useRef({});
   now.current = { list, i, rate, c };
@@ -77,7 +78,7 @@ export function Listen({ app }) {
   const pick = v => { stop(); setAbout(v); setAt(0); };
   return <div className="col listen">
     <div className="row sp wrap"><button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} /><span className="en">{name}</span></button><span className="mut">{c ? `كارت ${num(i + 1)} من ${num(list.length)}` : ''}</span></div>
-    <select aria-label="الموضوع" value={about} onChange={e => pick(e.target.value)}>{exam && <option value="exam">اللي في الامتحان بس</option>}<option value="all">كل الكروت</option>{Object.entries(data.extra.topics).filter(([t]) => data.cards.some(x => x.t === t)).map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
+    <select aria-label="الموضوع" value={about} onChange={e => pick(e.target.value)}>{exam && <option value="exam">اللي في الامتحان بس</option>}<option value="all">كل الكروت</option>{Object.entries(data.extra.topics).filter(([t]) => all.some(x => x.t === t)).map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
     <Meter p={list.length ? Math.round(100 * (i + 1) / list.length) : 0} />
     <div className="lctl" dir="ltr">
       <button className="btn gh round" onClick={() => move(i - 1)} disabled={i <= 0} aria-label="الكارت اللي قبله"><span className="mirror"><Icon n="skip" /></span></button>
