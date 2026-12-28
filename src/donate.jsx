@@ -5,7 +5,7 @@ import instapay from './pics/instapay.webp';
 // The support popup and card (asked by Raouf). Paying is optional and gives nothing on the site, so nothing about it is stored or sent.
 const NUMBER = '01098539085';
 // The payment link Raouf makes inside InstaPay (QR Code, then Share link), https://ipn.eg/S/... Empty: no button that opens the app.
-const INSTAPAY_LINK = '';
+const INSTAPAY_LINK = 'https://ipn.eg/S/raouf.85/instapay/2QITC6';
 // The code with the number and amount in it is off until it has been tried on a real phone. Until then: the number and Vodafone's own menu
 const CODE_TRIED = false;
 const AMOUNTS = [5, 10, 20, 50];   // Vodafone Cash does not send less than 5 pounds
