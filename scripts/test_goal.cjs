@@ -18,7 +18,7 @@ const { Client } = require('pg'), assert = require('assert');
   await no(as('set_goal', [0, 2, 0, 0, 0]), 'goal_small'); await no(as('set_goal', [-1, 40, 0, 0, 0]), 'goal_bad'); await no(as('set_goal', [0, 301, 0, 0, 0]), 'goal_bad');
   await say(qs[0]); await study(3600);   // done before the goal: must not count
   let g = (await as('set_goal', [1, 10, 4, 2, 0])).goal;
-  assert.deepEqual(g.have, { mins: 0, mcq: 0, tf: 0, cards: 0, slides: 0 }); assert.equal(g.pts, Math.floor(0.5 + 5 + 1 + 1)); assert.equal(g.need, Math.max(1, Math.ceil((10 * 5 + 4 * 4 + 2 * 3) / 60))); console.log('set: starts from zero, worth', g.pts);
+  assert.deepEqual(g.have, { mins: 0, mcq: 0, tf: 0, cards: 0, slides: 0 }); assert.equal(g.pts, 7, 'a small goal is not multiplied'); assert.equal(g.need, Math.max(1, Math.ceil((10 * 5 + 4 * 4 + 2 * 3) / 60))); console.log('set: starts from zero, worth', g.pts);
   await no(as('set_goal', [1, 9, 4, 2, 0]), 'goal_down');
   await a.query('delete from app.goals where user_id=$1', [u]); await as('set_goal', [10, 3, 2, 2, 0]); g = (await as('set_goal', [10, 5, 2, 2, 0])).goal; assert.equal(g.want.mcq, 5); console.log('bigger yes, smaller no');
   await say(qs[1]); await say(qs[1]); await say(qs[1]); assert.equal((await as('my_goal')).goal.have.mcq, 1); console.log('the same question counts once');
@@ -29,7 +29,9 @@ const { Client } = require('pg'), assert = require('assert');
   await study(600); await say(qs[6]); await as('my_goal'); assert.equal((await paid()).k, 1); await no(as('set_goal', [600, 300, 300, 300, 100]), 'goal_paid'); console.log('paid once, then closed');
   assert.equal((await a.query('select (select total from app.profiles where id=$1) - (select sum(pts)::int from app.points where user_id=$1) d', [u])).rows[0].d, 0);
   // the cap
-  await a.query('delete from app.goals where user_id=$1', [u]); g = (await as('set_goal', [600, 300, 300, 300, 100])).goal; assert.equal(g.pts, 150); console.log('cap 150');
+  await a.query('delete from app.goals where user_id=$1', [u]); g = (await as('set_goal', [600, 300, 300, 300, 100])).goal; assert.equal(g.pts, 1550);
+  for (const [w, n] of [[[30, 20, 10, 10, 0], 32], [[60, 40, 20, 30, 5], 90], [[120, 80, 40, 50, 20], 217], [[300, 200, 100, 100, 40], 730]]) { await a.query('delete from app.goals where user_id=$1', [u]); assert.equal((await as('set_goal', w)).goal.pts, n, String(w)); }
+  await a.query('delete from app.goals where user_id=$1', [u]); await as('set_goal', [600, 300, 300, 300, 100]); console.log('bigger goals are multiplied, up to 1550');
   // slides: at most one every 9 seconds, only a real one
   await a.query("insert into app.lesson_pics(id,subject,pic) select x,'db1',decode(repeat('ab',200),'hex') from unnest(array['goal_test_1','goal_test_2']) x on conflict do nothing");
   const pic = (await a.query("select id, subject from app.lesson_pics order by id like 'goal_test%' desc, id limit 2")).rows;

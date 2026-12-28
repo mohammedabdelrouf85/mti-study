@@ -8,7 +8,12 @@ import './dailygoal.css';
 const PARTS = [['mins', 'دقايق مذاكرة', 15, 600], ['mcq', 'أسئلة MCQ', 10, 300], ['tf', 'صح وغلط', 10, 300], ['cards', 'فلاش كاردز', 10, 300], ['slides', 'سلايدات شرح', 5, 100]];
 const EASY = [['خفيف', { mins: 30, mcq: 20, tf: 10, cards: 10, slides: 0 }], ['متوسط', { mins: 60, mcq: 40, tf: 20, cards: 30, slides: 5 }], ['تقيل', { mins: 120, mcq: 80, tf: 40, cards: 50, slides: 20 }]];
 const NONE = Object.fromEntries(PARTS.map(p => [p[0], 0]));
-const worth = (v, w) => Math.min(v.cap, Math.floor(PARTS.reduce((n, [k]) => n + w[k] * v.rates[k], 0)));
+// the size of a goal is the points of its parts. A bigger one is paid more for each: tiers are [from this size, percent paid]
+const size = (v, w) => Math.floor(PARTS.reduce((n, [k]) => n + w[k] * v.rates[k], 0));
+const tier = (v, n) => (v.tiers || [[0, 100]]).filter(t => t[0] <= n).pop()[1];
+const worth = (v, w) => Math.floor(size(v, w) * tier(v, size(v, w)) / 100);
+const next = (v, w) => (v.tiers || []).find(t => t[0] > size(v, w));
+const times = p => <bdi className="en">×{p / 100}</bdi>;
 const least = (v, w) => Math.max(w.mins, Math.ceil(PARTS.reduce((n, [k]) => n + w[k] * (v.secs[k] || 0), 0) / 60));
 const share = (have, want) => want ? Math.min(1, have / want) : 1;
 
@@ -30,7 +35,7 @@ export function GoalCard({ app }) {
   if (!v) return bad ? null : <section className="card"><h2>هدف النهارده</h2><Wait n={2} /></section>;   /* no answer, or a database without it yet: the home page stays as it was */
   const g = v.goal;
   if (w) {
-    const got = worth(v, w), need = least(v, w), low = g?.want || NONE, same = g && PARTS.every(([k]) => w[k] === g.want[k]);
+    const got = worth(v, w), up = next(v, w), now = tier(v, size(v, w)), need = least(v, w), low = g?.want || NONE, same = g && PARTS.every(([k]) => w[k] === g.want[k]);
     const put = (k, n, most) => setW(o => ({ ...o, [k]: Math.max(low[k], Math.min(most, n || 0)) }));
     const save = () => app.act(async () => { await flush(); take(await rpc('set_goal', Object.fromEntries(PARTS.map(([k]) => ['p_' + k, w[k]])))); setW(null); }, setBusy);
     return <section className="card col"><h2>{g ? 'كبّر هدف النهارده' : 'حدد هدف النهارده'}</h2>
@@ -39,7 +44,8 @@ export function GoalCard({ app }) {
         <button type="button" className="goalstep" aria-label={`قلّل: ${n}`} disabled={w[k] <= low[k]} onClick={() => put(k, w[k] - step, most)}>−</button>
         <input id={`goal-${k}`} className="en" inputMode="numeric" value={w[k]} onChange={e => setW(o => ({ ...o, [k]: Math.min(most, +e.target.value.replace(/\D/g, '') || 0) }))} onBlur={() => put(k, w[k], most)} />
         <button type="button" className="goalstep" aria-label={`زوّد: ${n}`} disabled={w[k] >= most} onClick={() => put(k, w[k] + step, most)}>+</button></span></div>)}</div>
-      <p aria-live="polite">لو خلصته كله تاخد <strong>{pts(got)}</strong> زيادة.{got >= v.cap && <span className="mut"> ده أقصى حاجة في اليوم.</span>}{need > w.mins && <span className="mut"> وأقل وقت مذاكرة للهدف ده: {num(need)} دقيقة.</span>}</p>
+      <p aria-live="polite">لو خلصته كله تاخد <strong>{pts(got)}</strong> زيادة.{now > 100 && <span> فيها مكافأة الهدف الكبير {times(now)}.</span>}{need > w.mins && <span className="mut"> وأقل وقت مذاكرة للهدف ده: {num(need)} دقيقة.</span>}</p>
+      {up && <p className="mut">كبّر الهدف لحد {pts(Math.floor(up[0] * up[1] / 100))} أو أكتر، وكل جزء فيه يتحسب {times(up[1])}.</p>}
       <p className="note">مفيش نقط على نص الهدف. وبعد ما تبدأ تقدر تكبّره، بس مش هتقدر تصغّره النهارده.</p>
       <div className="row wrap"><button className="btn" disabled={busy || same || got < v.least || PARTS.some(([k]) => w[k] < low[k])} onClick={save}>{g ? 'كبّره' : 'ابدأ'}</button><button className="btn gh" onClick={() => setW(null)}>إلغاء</button></div></section>;
   }

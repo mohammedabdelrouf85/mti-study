@@ -96,7 +96,7 @@ export const Rules = () => <ul style={{ margin: 0, paddingInlineStart: 20, displ
   <li><strong>غلطاتك:</strong> لو رجعت حليتها صح بعد 10 دقايق أو أكتر بتاخد نص نقط السؤال، مرة واحدة.</li>
   <li><strong>عجلة الحظ:</strong> كل ساعة مذاكرة في اليوم بلفة، وكل لفة تحدي صغير بـ 5 أو 8 نقط.</li>
   <li><strong>أول 10 كل يوم:</strong> من 50 نقطة للأول لحد 3 للعاشر.</li>
-  <li><strong>هدف النهارده:</strong> لو خلصت الهدف اللي حددته كله بتاخد نقط زيادة، لحد 150 في اليوم.</li>
+  <li><strong>هدف النهارده:</strong> لو خلصت الهدف اللي حددته كله بتاخد نقط زيادة، وكل ما الهدف يكبر النقط تتضرب أكتر، لحد الضعف.</li>
   <li><strong>الكروت:</strong> نقطها بتتثبت بعد الكويز.</li></ul>;
 const MEDALS = [['🥇', 'الأول', '#f6d860'], ['🥈', 'التاني', '#d9dfdc'], ['🥉', 'التالت', '#e0a173'], ['', 'الرابع', '#9fc6e8']];
 export const Row = ({ p, see }) => <button className="row line" onClick={() => see(p.u)} style={{ width: p.me ? 'calc(100% + 20px)' : '100%', ...(p.me && { background: 'var(--soft)', borderRadius: 10, paddingInline: 10, marginInline: -10 }) }}><span style={{ width: 34, fontWeight: 700, fontSize: p.r < 4 ? 24 : 17, textAlign: 'center', flex: 'none' }}>{p.r < 4 ? <span role="img" aria-label={MEDALS[p.r - 1][1]}>{MEDALS[p.r - 1][0]}</span> : p.r}</span><Avatar u={p.u} /><span className="en" style={{ flex: 1, fontWeight: 500, textAlign: 'right', overflowWrap: 'anywhere' }}>{p.u}{p.me && <span className="mut"> (انت)</span>}</span><strong className={p.secs === undefined ? 'en' : ''}>{p.secs === undefined ? num(p.pts) : dur(p.secs)}</strong></button>;
