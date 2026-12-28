@@ -6,6 +6,7 @@ import { SUBJECTS, FROM } from './pages.jsx';
 import { EN } from './lang.js';
 import { StoryCard } from './story.jsx';
 import { I3 } from './fx.jsx';
+import { DayList } from './daylist.jsx';
 
 // The student's own progress: the last hour, 3 hours and 6 hours, and today against yesterday. The server answers about the one who asks only.
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(t));
@@ -25,7 +26,16 @@ export function Progress({ app }) {
   if (!v) return <>{head}<Wait bad={bad} /></>;
   return <>{head}<button className="card row cover" onClick={() => app.go('harvest')} style={{ gap: 14, width: '100%' }}><I3 n="chart" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>حصادك</strong><span className="mut">ملخص سريع لليوم والأسبوع والشهر.</span></span></button>{bad && <p className="err" role="alert">{bad} الأرقام دي من الساعة {clock(v.now)}.</p>}
     <div className="spans">{SPANS.map(([id, name]) => <button key={id} className="card span" aria-pressed={k === id} onClick={() => setK(id)}><span className="mut">{name}</span><strong>{num(v[id].pts)}</strong><span>{v[id].pts > 2 && v[id].pts < 11 ? 'نقط' : 'نقطة'}</span><span className="mut">{dur(v[id].study)} مذاكرة</span></button>)}</div>
-    <Window v={v} k={k} card={<StoryCard app={app} />} /></>;
+    <Window v={v} k={k} card={<StoryCard app={app} />} />
+    <MyDays flush={flush} /></>;
+}
+
+// every day of the student, with its date and numbers
+const COLS = [{ k: 'pts', name: 'النقط' }, { k: 'study', name: 'وقت المذاكرة', say: dur }, { k: 'site', name: 'على الموقع', say: dur }, { k: 'answers', name: 'أسئلة حليتها' }, { k: 'right', name: 'إجابات صح' }, { k: 'cards', name: 'كروت راجعتها' }];
+function MyDays({ flush }) {
+  const [days, setDays] = useState(null);
+  useEffect(() => { let on = true; flush().then(() => rpc('my_days')).then(x => on && setDays(x.days.map(d => ({ ...d, right: d.answers - d.wrong })))).catch(() => { /* the page works without it */ }); return () => { on = false; }; }, [flush]);
+  return days && <DayList id="progress.days" days={days} cols={COLS} />;
 }
 
 function Window({ v, k, card }) {
