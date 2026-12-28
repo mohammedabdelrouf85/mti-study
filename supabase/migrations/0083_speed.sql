@@ -12,6 +12,17 @@ do $$ declare a text := pg_get_functiondef('public.readiness()'::regprocedure); 
   execute b;
 end $$;
 
+-- the words "asked for most" (public.hot) are counted again every 10 minutes: each topic was compared with every answer of the week. The same count, 142 ms to 39 ms.
+do $$ declare a text := pg_get_functiondef('public.hot()'::regprocedure); b text := a; old text; new text; begin
+  for old, new in values
+    ('app.parts p join app.attempts a on a.q_id = any(p.qs)', 'app.parts p cross join lateral unnest(p.qs) q(id) join app.attempts a on a.q_id = q.id'),
+    ('app.parts p join app.card_states c on c.card_id = any(p.cards)', 'app.parts p cross join lateral unnest(p.cards) q(id) join app.card_states c on c.card_id = q.id')
+  loop
+    a := b; b := replace(a, old, new); if a = b then raise exception 'speed: %', old; end if;
+  end loop;
+  execute b;
+end $$;
+
 -- Several reading calls in one trip. A page asks for up to ten things as it opens; each one had its own trip, its own permission check
 -- and often its own new connection to the database, which costs more than the answer itself. src/api.js puts together what is asked for at the same moment.
 -- It runs as the student who calls it, so each function checks the same things as when it is called alone. Only the names below can be asked for.
