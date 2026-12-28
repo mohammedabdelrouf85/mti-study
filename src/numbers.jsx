@@ -15,14 +15,15 @@ const SPANS = [['today', 'النهارده'], ['h24', 'آخر 24 ساعة'], ['d
 const WHAT = [['study', 'المذاكرة'], ['site', 'على الموقع'], ['came', 'دخلوا']];
 const cell = { padding: '10px 3px', textAlign: 'start' };
 
-export function Numbers() {
+// inside: shown as a tab of the admin's analysis page, which has its own title
+export function Numbers({ inside }) {
   const [v, setV] = useState(null), [bad, setBad] = useState(''), [k, setK] = useKept('numbers.k', 'study'), [by, setBy] = useKept('numbers.by', 'days');
   useEffect(() => {
     let on = true; const load = () => rpc('site_stats').then(x => { if (on) { setV(x); setBad(''); } }).catch(e => on && setBad(failText(e)));
     load(); const i = setInterval(() => !document.hidden && load(), 60000);
     return () => { on = false; clearInterval(i); };
   }, []);
-  const head = <div className="row sp wrap"><h1>تحليل</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />أرقام مجمّعة من غير أسماء</span></div>;
+  const head = !inside && <div className="row sp wrap"><h1>تحليل</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />أرقام مجمّعة من غير أسماء</span></div>;
   if (!v) return <>{head}<Wait bad={bad} /></>;
   const age = v.days.length, say = k === 'came' ? students : dur;
   const points = by === 'hours'

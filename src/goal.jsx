@@ -79,20 +79,21 @@ export function Goal({ app, r }) {
     <p className="mut">ده دليل مذاكرة محسوب من حلّك على الموقع، مش وعد بالدرجة.</p></section>;
 }
 
-export function ResultsAdmin() {
+// numbers: targets and results, for the analysis page. Without it, the switch of the question, for the admin page
+export function ResultsAdmin({ numbers }) {
   const [v, setV] = useState(null), [bad, setBad] = useState(''), [sure, setSure] = useState(''), [busy, setBusy] = useState(false);
   const load = () => rpc('admin_results').then(x => { setV(x); setBad(''); }).catch(e => setBad(failText(e)));
   useEffect(() => { load(); }, []);
   if (!v) return <Wait bad={bad} again={load} n={1} />;
   const turn = async (s, on) => { setBusy(true); try { await rpc('admin_results_open', { p_subject: s, p_on: on }); await load(); } catch (e) { setBad(failText(e)); } setSure(''); setBusy(false); };
-  return <section className="card col"><div><h2>الدرجات: المتوقعة واللي جابوها</h2><p className="mut">لما نتيجة مادة تظهر، شغّل "جبت كام؟" بتاعتها، وكل طالب هيتسأل أول ما يفتح الموقع.</p></div>
+  return <section className="card col"><div><h2>{numbers ? 'الدرجات: المتوقعة واللي جابوها' : 'سؤال "جبت كام؟"'}</h2><p className="mut">{numbers ? 'تشغيل سؤال "جبت كام؟" من الأدمن، تاب الرسايل والإعدادات.' : 'لما نتيجة مادة تظهر، شغّل "جبت كام؟" بتاعتها، وكل طالب هيتسأل أول ما يفتح الموقع.'}</p></div>
     {bad && <p role="alert" style={{ color: 'var(--red)' }}>{bad}</p>}
     {v.map(x => { const got = x.who.filter(w => w.got !== null), want = x.who.filter(w => w.want !== null), avg = l => l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0;
       return <details key={x.s}><summary><span><strong className="en">{name(x.s)}</strong><span className="mut" style={{ display: 'block' }}>{x.open ? 'شغال' : x.ended ? 'مقفول' : 'الامتحان لسه'}، هدف: {num(want.length)}، نتيجة: {num(got.length)}</span></span></summary>
         <div className="col" style={{ paddingBlock: 10 }}>
-          {!x.ended ? <p className="mut">تقدر تشغّله بعد ما الامتحان يخلص.</p> : x.open ? <button className="btn gh" disabled={busy} onClick={() => turn(x.s, false)} style={{ alignSelf: 'flex-start' }}>وقّف السؤال</button>
+          {!numbers && (!x.ended ? <p className="mut">تقدر تشغّله بعد ما الامتحان يخلص.</p> : x.open ? <button className="btn gh" disabled={busy} onClick={() => turn(x.s, false)} style={{ alignSelf: 'flex-start' }}>وقّف السؤال</button>
             : sure === x.s ? <div className="row wrap"><button className="btn" disabled={busy} onClick={() => turn(x.s, true)}>أيوه، النتيجة ظهرت</button><button onClick={() => setSure('')} style={link}>رجوع</button></div>
-              : <button className="btn" onClick={() => setSure(x.s)} style={{ alignSelf: 'flex-start' }}>شغّل "جبت كام؟"</button>}
-          {want.length > 0 && <p className="mut">متوسط الأهداف: {num(avg(want.map(w => w.want)))}</p>}{got.length > 0 && <p className="mut">متوسط النتايج: {num(avg(got.map(w => w.got)))}</p>}{x.declined > 0 && <p className="mut">مش عايزين يقولوا: {num(x.declined)}</p>}
-          {x.who.map(w => <div key={w.u} className="row line sp wrap"><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><span>هدفه: {w.want ?? '-'}، جاب: {w.got ?? '-'}</span></div>)}</div></details>; })}</section>;
+              : <button className="btn" onClick={() => setSure(x.s)} style={{ alignSelf: 'flex-start' }}>شغّل "جبت كام؟"</button>)}
+          {numbers && want.length > 0 && <p className="mut">متوسط الأهداف: {num(avg(want.map(w => w.want)))}</p>}{numbers && got.length > 0 && <p className="mut">متوسط النتايج: {num(avg(got.map(w => w.got)))}</p>}{numbers && x.declined > 0 && <p className="mut">مش عايزين يقولوا: {num(x.declined)}</p>}
+          {numbers && x.who.map(w => <div key={w.u} className="row line sp wrap"><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><span>هدفه: {w.want ?? '-'}، جاب: {w.got ?? '-'}</span></div>)}</div></details>; })}</section>;
 }

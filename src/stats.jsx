@@ -1,5 +1,5 @@
 import { Find } from './find.jsx';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useKept } from './spot.js';
 import { rpc } from './api.js';
 import { Wait, Icon, Html, Meter, Seg, num, dur, failText } from './ui.jsx';
@@ -13,6 +13,16 @@ import { StudyDays } from './days.jsx';
 import { Periods, DayList, isDay } from './daylist.jsx';
 import { Confused } from './confused.jsx';
 import { Opinions } from './opinions.jsx';
+import { Overview } from './overview.jsx';
+import { later } from './load.jsx';
+import { AfterAnswers } from './after.jsx';
+import { HourAnswers } from './hours.jsx';
+import { ResultsAdmin } from './goal.jsx';
+import { Ratings } from './support.jsx';
+import { Invites } from './invite.jsx';
+
+// the students' page, shown here as a tab. It stays in its own file
+const Numbers = later(() => import('./numbers.jsx'), 'Numbers');
 
 // The analysis page. The server refuses it to anyone who is not an admin.
 export const pct = (a, b) => b ? Math.round(100 * a / b) : 0, times = n => `${num(n)} ${n > 2 && n < 11 ? 'مرات' : 'مرة'}`;
@@ -29,12 +39,12 @@ export function useAsk(f, args) {
 }
 
 export function Stats({ app }) {
-  const [tab, setTab] = useKept('stats.tab', 'sums'), [admins, setAdmins] = useKept('stats.admins', false);
+  const [tab, setTab] = useKept('stats.tab', 'now'), [admins, setAdmins] = useKept('stats.admins', false);
   return <><div className="row sp wrap"><h1>تحليل الموقع</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
     <Find app={app} where="stats" />
-    <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg v={tab} set={setTab} items={[['sums', 'الإجماليات'], ['confused', 'مش فاهم'], ['opinions', 'رأي الطلاب'], ['people', 'كل طالب'], ['days', 'كل يوم'], ['study', 'أيام المذاكرة'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه']]} /></div>
-      <label className="row" style={{ gap: 8, minHeight: 44, cursor: 'var(--cur-on, pointer)' }}><input type="checkbox" checked={admins} onChange={e => setAdmins(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--pri)' }} />احسب الأدمن معاهم</label></div>
-    {tab === 'confused' ? <Confused admins={admins} /> : tab === 'opinions' ? <Opinions admins={admins} /> : tab === 'sums' ? <Totals admins={admins} /> : tab === 'people' ? <Everyone admins={admins} /> : tab === 'days' ? <Days admins={admins} /> : tab === 'study' ? <StudyDays admins={admins} /> : tab === 'times' ? <Times admins={admins} /> : <Wrong admins={admins} />}</>;
+    <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg wrap v={tab} set={setTab} items={[['now', 'الملخص'], ['site', 'اللي الطلاب شايفينه'], ['sums', 'الإجماليات'], ['confused', 'مش فاهم'], ['opinions', 'رأي الطلاب'], ['people', 'كل طالب'], ['days', 'كل يوم'], ['study', 'أيام المذاكرة'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه'], ['grades', 'الدرجات'], ['invite', 'الدعوات']]} /></div>
+      {!['now', 'site', 'grades', 'invite'].includes(tab) && <label className="row" style={{ gap: 8, minHeight: 44, cursor: 'var(--cur-on, pointer)' }}><input type="checkbox" checked={admins} onChange={e => setAdmins(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--pri)' }} />احسب الأدمن معاهم</label>}</div>
+    {tab === 'now' ? <Overview app={app} /> : tab === 'site' ? <Suspense fallback={<Wait />}><Numbers inside /></Suspense> : tab === 'grades' ? <ResultsAdmin numbers /> : tab === 'invite' ? <Invites /> : tab === 'confused' ? <Confused admins={admins} /> : tab === 'opinions' ? <><Opinions admins={admins} /><Ratings /><AfterAnswers /><HourAnswers numbers /></> : tab === 'sums' ? <Totals admins={admins} /> : tab === 'people' ? <Everyone admins={admins} /> : tab === 'days' ? <Days admins={admins} /> : tab === 'study' ? <StudyDays admins={admins} /> : tab === 'times' ? <Times admins={admins} /> : <Wrong admins={admins} />}</>;
 }
 
 const KIND = [['users', 'اللي دخلوا'], ['peak', 'أونلاين مع بعض'], ['secs', 'الوقت على الموقع'], ['study', 'وقت المذاكرة'], ['answers', 'أسئلة اتحلت'], ['wrong', 'إجابات غلط'], ['new', 'حسابات جديدة']];

@@ -34,20 +34,21 @@ export function HoursAsk({ mark, close }) {
   </div></div>;
 }
 
-export function HourAnswers() {
+// numbers: what the students answered, for the analysis page. Without it, the switch of the notice, for the admin page
+export function HourAnswers({ numbers }) {
   const [v, setV] = useState(null), [bad, setBad] = useState(''), [busy, setBusy] = useState(false), [sure, setSure] = useState(false), [went, setWent] = useState(null);
   const load = () => rpc('admin_hour_marks').then(x => { setV(x); setBad(''); }).catch(e => setBad(failText(e)));
   useEffect(() => { load(); const i = setInterval(() => !document.hidden && load(), 60000); return () => clearInterval(i); }, []);
   if (!v) return <Wait bad={bad} again={load} n={1} />;
   const flip = async on => { if (on && !sure) return setSure(true); setBusy(true); setSure(false); try { setWent(await rpc('admin_hour_notice', { p_on: on })); await load(); } catch (e) { setBad(failText(e)); } setBusy(false); };
   const count = HELPS.map(([k, t]) => [k, t, v.who.filter(w => w.helps.includes(k)).length]).filter(x => x[2]).sort((a, b) => b[2] - a[2]);
-  return <section className="card col"><div><h2>إيه اللي بيساعدهم يذاكروا</h2><p className="mut">البوب أب اللي بيظهر عند 10 و50 و100 ساعة مذاكرة. ظهر {num(v.shown)} مرة. وافقوا على الإعلان ولسه ما اتبعتش: {num(v.waiting)}.</p></div>
-    <div className="row sp wrap line"><span style={{ flex: '1 1 260px' }}><strong>إشعار للكل لما الطالب يوافق: {v.live ? 'شغال' : 'مقفول'}</strong><span className="mut" style={{ display: 'block' }}>{v.live ? 'أي طالب يوافق بيتبعت إشعار باسمه للكل.' : 'مفيش حاجة بتتبعت. لما تشغّله بيتبعت كمان للي وافقوا قبل كده.'}</span></span>
-      <button className={v.live ? 'btn gh' : 'btn'} disabled={busy} onClick={() => flip(!v.live)}>{v.live ? 'اقفله' : sure ? 'متأكد؟ شغّله' : 'شغّله'}</button></div>
+  return <section className="card col"><div><h2>{numbers ? 'إيه اللي بيساعدهم يذاكروا' : 'إشعار ساعات المذاكرة'}</h2><p className="mut">{numbers ? <>البوب أب اللي بيظهر عند 10 و50 و100 ساعة مذاكرة. ظهر {num(v.shown)} مرة.</> : <>وافقوا على الإعلان ولسه ما اتبعتش: {num(v.waiting)}.</>}</p></div>
+    {!numbers && <div className="row sp wrap line"><span style={{ flex: '1 1 260px' }}><strong>إشعار للكل لما الطالب يوافق: {v.live ? 'شغال' : 'مقفول'}</strong><span className="mut" style={{ display: 'block' }}>{v.live ? 'أي طالب يوافق بيتبعت إشعار باسمه للكل.' : 'مفيش حاجة بتتبعت. لما تشغّله بيتبعت كمان للي وافقوا قبل كده.'}</span></span>
+      <button className={v.live ? 'btn gh' : 'btn'} disabled={busy} onClick={() => flip(!v.live)}>{v.live ? 'اقفله' : sure ? 'متأكد؟ شغّله' : 'شغّله'}</button></div>}
     {went > 0 && <p role="status">اتبعت {num(went)} إشعار.</p>}
     {bad && <p role="alert" style={{ color: 'var(--red)' }}>{bad}</p>}
-    {count.map(([k, t, n]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{t}</span><strong className="en">{num(n)}</strong></div>)}
-    {v.who.length > 0 && <details><summary>كل رد لوحده <span className="mut" style={{ marginInlineStart: 8 }}>({num(v.who.length)})</span></summary>{v.who.map(w => <div key={`${w.u}${w.mark}`} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><span className="mut">{hours(w.mark)}</span></div>
+    {numbers && count.map(([k, t, n]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{t}</span><strong className="en">{num(n)}</strong></div>)}
+    {numbers && v.who.length > 0 && <details><summary>كل رد لوحده <span className="mut" style={{ marginInlineStart: 8 }}>({num(v.who.length)})</span></summary>{v.who.map(w => <div key={`${w.u}${w.mark}`} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><span className="mut">{hours(w.mark)}</span></div>
       {w.helps.length > 0 && <p>{HELPS.filter(([k]) => w.helps.includes(k)).map(([k, t]) => <span key={k} className="chip" style={{ marginInlineEnd: 6 }}>{t}</span>)}</p>}
       {w.note && <p dir="auto" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{w.note}</p>}
       {w.mark > 10 && <p className="mut">{w.sent ? 'وافق، واتبعت للكل' : w.share ? w.review ? 'وافق، واسمه مستني مراجعتك' : 'وافق، ولسه ماتبعتش' : w.share === false ? 'مارضيش يتقال للكل' : 'ماردش على سؤال الإعلان'}</p>}</div>)}</details>}</section>;
