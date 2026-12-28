@@ -1,4 +1,4 @@
-// The study analysis on a profile (0089): counted time, points and streak for everyone; the owner can hide it; the last hour is off until turned on.
+// The study analysis on a profile (0089): counted time, points and streak for everyone; the owner can hide it all, or the last hour alone (0090: both open at the start).
 // Local Postgres only, with the migrations. Usage: PGHOST=.. PGPORT=.. node test_profile_stats.cjs
 const { Client } = require('pg'), assert = require('assert');
 (async () => {
@@ -13,10 +13,11 @@ const { Client } = require('pg'), assert = require('assert');
   await a.query("insert into app.pulse(user_id,at,subject,secs,answers,wrong,cards) values($1,date_trunc('minute',now()),'db1',60,9,7,0),($1,now()-interval '3 hours','db1',60,0,0,0),($1,date_trunc('minute',now()),'',60,0,0,0)", [nour]);
   await a.query("select app.pay($1,'time',app.today()::text,9)", [nour]); await a.query("select app.pay($1,'rank','2026-12-24:1',50)", [nour]);
   const see = async (who, name = 'nour') => (await as(who, 'profile', [name])).stats;
-  let me = await see(nour, null); assert.deepStrictEqual(me.show, { all: true, hour: false }); assert.deepStrictEqual([me.today, me.yesterday, me.all, me.n], [900, 700, 1700, 3]); assert.deepStrictEqual(me.hour, { secs: 60, pts: 9 }); assert.deepStrictEqual(me.pts, { today: 9, week: 9 }); assert.deepStrictEqual(me.subs, { db1: 1000, isa: 700 }); assert.strictEqual(me.days.length, 7); assert.strictEqual(me.days[6][1], 900); assert.strictEqual(me.streak, 2); console.log('the owner sees all of it: counted time, points without the rank bonus');
-  let other = await see(sara); assert(!other.hour && !other.show && !other.private && other.today === 900); assert(!/wrong|answers/.test(JSON.stringify(me) + JSON.stringify(other))); console.log('others see it without the last hour, and nothing about answers');
+  let me = await see(nour, null); assert.deepStrictEqual(me.show, { all: true, hour: true }); assert.deepStrictEqual([me.today, me.yesterday, me.all, me.n], [900, 700, 1700, 3]); assert.deepStrictEqual(me.hour, { secs: 60, pts: 9 }); assert.deepStrictEqual(me.pts, { today: 9, week: 9 }); assert.deepStrictEqual(me.subs, { db1: 1000, isa: 700 }); assert.strictEqual(me.days.length, 7); assert.strictEqual(me.days[6][1], 900); assert.strictEqual(me.streak, 2); console.log('the owner sees all of it: counted time, points without the rank bonus');
+  let other = await see(sara); assert(other.hour && !other.show && !other.private && other.today === 900); assert(!/wrong|answers/.test(JSON.stringify(me) + JSON.stringify(other))); console.log('others see it with the last hour, and nothing about answers');
+  await as(nour, 'set_stats_show', [true, false]); assert(!(await see(sara)).hour); console.log('the owner can hide the last hour alone');
   assert.deepStrictEqual((await see(adm)).hour, { secs: 60, pts: 9 }); console.log('the admin sees the last hour');
-  await as(nour, 'set_stats_show', [true, true]); assert.deepStrictEqual((await see(sara)).hour, { secs: 60, pts: 9 }); console.log('the last hour shows once the owner turns it on');
+  await as(nour, 'set_stats_show', [true, true]); assert.deepStrictEqual((await see(sara)).hour, { secs: 60, pts: 9 }); console.log('and show it again');
   await as(nour, 'set_stats_show', [false, true]); assert.deepStrictEqual(await see(sara), { hidden: true }); const by = await see(adm); assert(by.private && by.today === 900 && by.hour); assert((await see(nour)).show.all === false); console.log('hidden: the owner and the admin only');
   assert((await see(nour, 'sara')).show === undefined); await as(sara, 'set_stats_show', [true, false]); assert.strictEqual((await see(sara)).hidden, true); console.log('each student changes their own only');
   await assert.rejects(as(null, 'set_stats_show', [true, true], 'anon'), /permission denied/); await assert.rejects(as(nour, 'set_stats_show', [null, true]), /bad_item/);
