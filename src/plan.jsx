@@ -4,6 +4,7 @@ import { unread } from './read.js';
 import { ExamNote, isOut } from './scope.jsx';
 import { carried } from './carry.js';
 import { ROUNDS, SHORT, cost, round } from './timer.jsx';
+import PlanSurvey from './survey.jsx';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
 export const STEP = {
@@ -45,9 +46,10 @@ export function Plan({ app, days }) {
   const used = kinds.reduce((a, k) => a + (n[k] || 0) * cost(k, app.sub), 0), fits = (k, x) => !len || used - (n[k] || 0) * cost(k, app.sub) + x * cost(k, app.sub) <= len + 1e-6;
   const pickLen = m => { setLen(m); setN(usual(m)); try { localStorage.setItem('pomo-mode', m); } catch { /* private window */ } };
   const left = count('cards', app), qs = count('mcq', app) + count('tf', app), day = x => Math.ceil(x / days);
-  if (plan) { const now = plan.end ? -1 : plan.i; return <section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>{plan.end ? 'خلصت خطتك. عاش!' : 'خطتك شغالة'}</h2></div>
+  if (plan) { const now = plan.end ? -1 : plan.i; return <><section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>{plan.end ? 'خلصت خطتك. عاش!' : 'خطتك شغالة'}</h2></div>
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{plan.steps.map((s, i) => <li key={s.k} className="row line"><Num on={i === now || full(s)}>{full(s) ? '✓' : i + 1}</Num><strong style={{ flex: 1, fontWeight: 600 }}>{STEP[s.k].name}</strong><span className="mut">{full(s) ? `${num(s.n)} ${STEP[s.k].unit}` : `${num(s.done)} من ${num(s.n)}`}</span></li>)}</ol>
-    <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}<button className={`btn ${plan.end ? '' : 'gh'}`} onClick={() => setPlan(null)}>خطة جديدة</button></div></section>; }
+    <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}<button className={`btn ${plan.end ? '' : 'gh'}`} onClick={() => setPlan(null)}>خطة جديدة</button></div></section>
+    {plan.end && plan.steps.some(s => s.done > 0) && <PlanSurvey key={app.sub} app={app} />}</>; }
   return <section className="card col" style={{ borderColor: 'var(--pri)' }}>
     <ExamNote sub={app.sub}>الخطة بتختار من الشباتر دي بس.</ExamNote>
     <div><h2>تبدأ منين؟</h2><p>اختار العدد ودوس ابدأ، وهتدخل خطوة ورا خطوة بالترتيب ده. الأهم والمتوقع بييجي الأول.</p>{days > 0 && left + qs > 0 && <p className="mut">{days > 1 ? `فاضل ${days} ${days > 10 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'} على الامتحان. `.replace('2 يومين', 'يومين') : 'الامتحان قرب جدًا. '}عشان تلحق المادة كلها محتاج {num(day(left))} كارت و{num(day(qs))} سؤال في اليوم.</p>}</div>

@@ -3,6 +3,7 @@ import { rpc } from './api.js';
 import { Icon, Avatar, Drain, Wait, pts, num, dur, failText } from './ui.jsx';
 import { at, SUBJECTS, Dot } from './pages.jsx';
 import { Question, tick } from './study.jsx';
+import { Mood } from './mood.jsx';
 
 const name = k => SUBJECTS.find(s => s[4] === k)?.[0] || k, wide = { maxWidth: 760, width: '100%', margin: '0 auto' }, link = { minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 };
 const RES = { win: ['كسبت', 'var(--ok)'], loss: ['خسرت', 'var(--red)'], draw: ['تعادل', 'var(--pri)'] }, right = n => `${n} صح`, secs = n => `${n} ث`;
@@ -75,6 +76,6 @@ function Round({ app, id }) {
           {v.me.hits === v.them.hits && v.res !== 'draw' && <p>نفس عدد الإجابات الصح، والأسرع كسب.</p>}<p>{v.me.paid ? <strong>اتضافلك {pts(v.me.paid)}.</strong> : WHY[v.me.why]?.({ min: 6, day: 3 })}</p>{again}</section>
         : <section className="card col" style={mid}><h1>{v.state === 'expired' ? 'وقت التحدي خلص' : v.state === 'declined' ? 'التحدي اترفض' : 'التحدي اتلغى'}</h1>{v.state === 'expired' && <p>{v.me ? 'التاني مالعبش، فمفيش كسبان ولا نقط.' : 'التحدي ده ماتلعبش في وقته.'}</p>}{v.state === 'expired' && again}</section>}
     {v.code && !over && <section className="card col"><h2>كود التحدي</h2><Code code={v.code} /></section>}
-    {v.items?.length > 0 && <section className="card"><div className="row sp wrap"><h2>أسئلتك</h2><span className="chip"><Icon n="lock" s={15} />ليك انت بس</span></div>{v.items.map((x, i) => { const q = qs.get(x.q); return q && <details key={i} className="line"><summary style={{ color: 'inherit', gap: 10 }}><span style={{ color: x.ok ? 'var(--ok)' : 'var(--red)', flex: 'none', width: 90 }}>{x.ok ? `صح، ${secs(x.secs)}` : x.choice === null || x.choice < 0 ? 'من غير إجابة' : 'غلط'}</span><span className="en" style={{ flex: 1, textAlign: 'left', fontWeight: 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.q.replace(/[\^`]/g, '')}</span></summary><div className="col" style={{ padding: '8px 0 12px' }}><Question q={mix(q, x.mix)} data={data} still res={x} choice={x.choice ?? -1} pick={() => {}} on={x.ok ? 'صح' : 'الإجابة الصح باللون الأخضر'} /></div></details>; })}</section>}
+    {v.items?.length > 0 && <section className="card"><div className="row sp wrap"><h2>أسئلتك</h2><span className="chip"><Icon n="lock" s={15} />ليك انت بس</span></div>{v.items.map((x, i) => { const q = qs.get(x.q); return q && <details key={i} className="line"><summary style={{ color: 'inherit', gap: 10 }}><span style={{ color: x.ok ? 'var(--ok)' : 'var(--red)', flex: 'none', width: 90 }}>{x.ok ? `صح، ${secs(x.secs)}` : x.choice === null || x.choice < 0 ? 'من غير إجابة' : 'غلط'}</span><span className="en" style={{ flex: 1, textAlign: 'left', fontWeight: 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.q.replace(/[\^`]/g, '')}</span></summary><div className="col" style={{ padding: '8px 0 12px' }}><Question q={mix(q, x.mix)} data={data} still res={x} choice={x.choice ?? -1} pick={() => {}} on={x.ok ? 'صح' : 'الإجابة الصح باللون الأخضر'} /><Mood id={q.id} /></div></details>; })}</section>}
   </div>;
 }
