@@ -6,6 +6,7 @@ import { SUBJECTS } from './pages.jsx';
 import { OnProfile } from './challenges.jsx';
 import { Badges } from './badges.jsx';
 import { FriendButton } from './friends.jsx';
+import { StudyStats } from './study-stats.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
 const Boxes = ({ list }) => <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(140px,45%),1fr))', gap: 20 }}>{list.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 'clamp(21px,5.6vw,28px)', lineHeight: 1.35, display: 'block' }}>{b}</strong>{c && <div className="mut">{c}</div>}</div>)}</div>;
@@ -27,5 +28,7 @@ export function Profile({ app }) {
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
       {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>
+    {v.stats && <section className="card col" style={{ gap: 16 }}><div className="row sp wrap"><h2>تحليل المذاكرة</h2>{v.stats.private && <span className="chip"><Icon n="lock" s={15} />مخبّي عن الطلاب، وانت شايفه كأدمن</span>}</div>
+      {v.stats.hidden ? <p className="mut">التحليل ده مخبّي.</p> : <StudyStats s={v.stats} />}</section>}
     <OnProfile list={v.chals} go={go} /></>;
 }
