@@ -12,8 +12,8 @@ end $$;
 
 -- the two are on the profile for everyone, and are left out when there is no answer
 do $$ declare a text := pg_get_functiondef('public.profile(text)'::regprocedure); b text; begin
-  b := replace(a, 'if f.id <> p.id then return o; end if;', 'o := o || jsonb_strip_nulls(jsonb_build_object(''nat'', f.nationality, ''year'', f.study_year));
-  if f.id <> p.id then return o; end if;'); if a = b then raise exception 'profile'; end if; execute b;
+  b := replace(a, 'if f.id <> p.id then return o', 'o := o || jsonb_strip_nulls(jsonb_build_object(''nat'', f.nationality, ''year'', f.study_year));
+  if f.id <> p.id then return o'); if a = b then raise exception 'profile'; end if; execute b;
 end $$;
 
 revoke all on function public.set_about(text, int) from public, anon, authenticated;
