@@ -6,8 +6,8 @@ import instapay from './pics/instapay.webp';
 const NUMBER = '01098539085';
 // The payment link Raouf makes inside InstaPay (QR Code, then Share link), https://ipn.eg/S/... Empty: no button that opens the app.
 const INSTAPAY_LINK = 'https://ipn.eg/S/raouf.85/instapay/2QITC6';
-// The code with the number and amount in it is off until it has been tried on a real phone. Until then: the number and Vodafone's own menu
-const CODE_TRIED = false;
+// The code with the number and amount in it. Raouf tried it on a phone on 2026-12-28; false goes back to Vodafone's own menu
+const CODE_TRIED = true;
 const AMOUNTS = [5, 10, 20, 50];   // Vodafone Cash does not send less than 5 pounds
 // iPhone does not dial a code that has * or # in it (Apple's rule), so there the code is copied instead
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
