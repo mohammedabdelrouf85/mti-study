@@ -12,6 +12,7 @@ import { Send } from './notify.jsx';
 import { Topics, slides } from './topic.jsx';
 import { Art, Looks } from './looks.jsx';
 import { Intro } from './intro.jsx';
+import { Donate } from './donate.jsx';
 import { AfterExam, AfterAnswers } from './after.jsx';
 import { HoursAsk, HourAnswers } from './hours.jsx';
 import { ResultAsk, ResultsAdmin } from './goal.jsx';
@@ -195,10 +196,11 @@ export function Admin({ app }) {
 
 export function Modal({ app, kind }) {
   const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), close = () => { if (!held.current) setModal(''); };
-  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && kind !== 'source' && kind !== 'closing' && !/^(after|result|hours):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && kind !== 'source' && kind !== 'closing' && kind !== 'donate' && !/^(after|result|hours):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   if (kind === 'intro') return <Intro app={app} close={close} />;
   if (kind === 'closing') return <ClosingPopup app={app} close={close} />;
   if (kind === 'source') return <SourceAsk close={close} />;
+  if (kind === 'donate') return <Donate close={close} />;
   if (kind === 'tip') return <Tip close={close} />;
   if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
   if (kind.startsWith('hours:')) return <HoursAsk mark={+kind.slice(6)} close={close} />;

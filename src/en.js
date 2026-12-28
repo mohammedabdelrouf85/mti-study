@@ -1,6 +1,32 @@
 // The English of every text in src/, by its Arabic. {0} is the part that changes; a function gets those parts. "file.jsx|text" is for one file only.
 // New Arabic text in a page needs a line here. "npm run english" lists the ones that are missing; until then the page shows them in Arabic.
 export default {
+  // donate.jsx: the support popup
+  "اطلب": "Dial",
+  "على موبايلك، اختار تحويل الأموال، والزق الرقم.": "on your phone, choose money transfer, and paste the number.",
+  "donate.jsx|ج": "EGP",
+  "الموقع مجاني وهيفضل مجاني لكل الناس 💙": "The site is free and will stay free for everyone 💙",
+  "لو فادك وحابب تساعد في مصاريف تشغيله وتطويره، تقدر تدعمه بأي مبلغ،": "If it helped you and you'd like to help with the cost of running and improving it, you can support it with any amount,",
+  "حتى لو جنيه واحد": "even one pound",
+  "🪙 مفيش مبلغ قليل، وكل جنيه بيفرق.": "🪙 No amount is too small, and every pound counts.",
+  "ده اختياري تمامًا، ومش هيفرق في نقطك ولا في أي حاجة على الموقع.": "It is completely optional, and changes nothing about your points or anything on the site.",
+  "تنفع بأي مبلغ.": "Works with any amount.",
+  "افتح انستاباي وحوّل": "Open InstaPay and send",
+  "افتح انستاباي، اختار التحويل لرقم موبايل، والزق الرقم.": "Open InstaPay, choose to send to a mobile number, and paste the number.",
+  "انسخ الرقم": "Copy the number",
+  "الرقم اتنسخ": "Number copied",
+  "النسخ ماشتغلش. دوس على الرقم مطوّل وانسخه.": "Copying didn't work. Press and hold the number to copy it.",
+  "أقل تحويل 5 جنيه، ومن خط فودافون عليه محفظة.": "The smallest transfer is 5 pounds, from a Vodafone line with a wallet.",
+  "المبلغ بالجنيه": "Amount in pounds",
+  "افتح الكود في التليفون": "Open the code in your phone",
+  "هيفتح الاتصال والكود مكتوب. دوس اتصال، وأكد بالرقم السري بتاعك.": "Your dialer opens with the code typed. Press call, then confirm with your PIN.",
+  "انسخ كود التحويل": "Copy the transfer code",
+  "الكود اتنسخ": "Code copied",
+  "الآيفون مابيسمحش للمواقع تفتح الكود. انسخه، والزقه في الاتصال، ودوس اتصال.": "iPhone doesn't let websites open the code. Copy it, paste it in the Phone keypad and press call.",
+  "اكتب الكود ده في الاتصال على موبايلك.": "Dial this code on your phone.",
+  "ودعوة حلوة أو إنك تبعته لصاحبك دعم كبير برضه 🙏": "A kind prayer, or sending the site to a friend, is big support too 🙏",
+  "مش دلوقتي": "Not now",
+  "اقفل": "Close",
   // scope.jsx: what the exam covers
   "أسئلة الاختيار والصح والغلط في الامتحانات الشاملة كلها من الشباتر دي. أي سؤال برّاها عليه علامة «مش في الامتحان».": "The multiple choice and true/false questions of the full exams all come from these chapters. Any question outside them is marked “Not on the exam”.",
   "Use Case Diagram (شابتر 3)": "Use Case Diagram (chapter 3)",
