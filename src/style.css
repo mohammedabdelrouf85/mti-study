@@ -190,3 +190,6 @@ body{margin:0;background:#17382f}html.light body{background:#fffef8}
 .app .signs{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:4px}.app .sign{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:52px;min-height:44px;padding:4px 12px;border-radius:99px;border:1.5px solid var(--line);font-size:18px}.app .sign b{font-size:14px}.app .sign:hover{border-color:var(--pri)}.app .sign[aria-pressed=true]{border-color:var(--pri);background:var(--soft)}
 .app .says2{border-top:1px solid var(--line);margin-top:8px;padding-top:4px;display:flex;flex-direction:column;gap:10px}.app .says2 .postb{font-size:16px;margin:6px 0}
 .app .saybox{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--soft)}.app .saybox.no{border-color:var(--red)}.app .saybox.kind{border-color:var(--ok)}
+
+/* what the exam does not cover */
+.app .chip.out{background:transparent;border:1.5px solid var(--red);color:var(--red)}.app .paper .chip.out{--red:#b9271b}.app .examnote{border-color:var(--red);padding:14px 18px}

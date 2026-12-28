@@ -3,7 +3,7 @@ import fs from 'fs'; import assert from 'assert'; import { HOURS, NIGHT, map, sl
 const [, , L, S] = process.argv, json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 for (const [k, N] of Object.entries(NIGHT)) {
   const les = L && json(`${L}/${k}.lessons.json`), D = S && json(`${S}/${k}.json`), T = S && json(`${S}/${k}.tf.json`), pages = les && Object.fromEntries((les.lessons || les).map(x => [x.id, x.data.pages.length]));
-  if (D) assert.deepEqual(Object.keys(D.extra.topics).filter(t => !N.stops.some(s => s[1].split(' ').includes(t))), k === 'db1' ? ['ix', 'qp', 'st', 'ds', 'ts'] : [], `${k}: a topic is in no stop`);
+  if (D) assert.deepEqual(Object.keys(D.extra.topics).filter(t => !N.stops.some(s => s[1].split(' ').includes(t))), k === 'db1' ? ['ix', 'qp', 'st', 'ds', 'ts'] : k === 'isa' ? Object.keys(D.extra.topics).filter(t => !['uc', 'act', 'seq'].includes(t)) : [], `${k}: a topic is in no stop`);
   N.stops.forEach(s => { const l = slides(k, s); assert(new Set(l.map(String)).size === l.length, `${k} ${s[0]}: a slide comes twice`); if (pages) l.forEach(([id, p]) => assert(p >= 0 && p < pages[id], `${id} ${p + 1}`)); });
   for (const h of HOURS) {
     const m = map(k, h); assert.equal(m.reduce((a, b) => a + b.mins, 0), h * 60, `${k} ${h}`);

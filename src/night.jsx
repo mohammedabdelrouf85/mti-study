@@ -7,6 +7,7 @@ import { fmt, body } from './format.js';
 import { Back, Flash, Bank } from './study.jsx';
 import { Slide } from './lessons.jsx';
 import { Essay } from './essay.jsx';
+import { ExamNote, essayOut } from './scope.jsx';
 import { HOURS, NIGHT, map, slides } from './night-maps.js';
 
 // The exam night: a timed road through the most important parts of a subject, topic by topic. It opens 24 hours before the exam.
@@ -29,7 +30,7 @@ function build(app, h) {
   });
   // the trial mixes the topics: every third one is true/false
   steps.filter(s => s.k === 'mini').forEach(s => { const per = Array.from({ length: s.n }, (_, i) => { const t = N.stops[i % N.stops.length][1].split(' '); return take((i % 3 === 2 ? data.tf : data.qs).filter(x => t.includes(x.t)), me.qs, 1); }); s.ids = per.flat(); });
-  return { h, born: Date.now(), v: data.version, t0: Date.now(), seen: Date.now(), i: 0, at: 0, in: Date.now(), blocks, steps, bad: {} };
+  return { h, rev: N.rev, born: Date.now(), v: data.version, t0: Date.now(), seen: Date.now(), i: 0, at: 0, in: Date.now(), blocks, steps, bad: {} };
 }
 const planned = r => r.steps.slice(0, r.i).reduce((a, s) => a + s.mins, 0) + (r.steps[r.i]?.ids?.length ? r.steps[r.i].mins * Math.min(1, r.at / r.steps[r.i].ids.length) : 0);
 const late = (r, now) => { const s = r.steps[r.i], open = s.ids?.length ? 0 : Math.min(s.mins, (now - r.in) / MIN); return (now - r.t0) / MIN - planned(r) - open; };
@@ -66,6 +67,7 @@ export function Night({ app }) {
   if (sheet && r) return <div className="col"><button onClick={() => setSheet(false)} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />ارجع للمراجعة</button><Sheet app={app} /></div>;
   if (!r || pick) return <Pick app={app} close={r && (() => setPick(false))} done={() => setPick(false)} />;
   if (r.v !== app.data.version && r.steps.some(s => ['cards', 'mcq', 'tf', 'mini'].includes(s.k) && s.ids?.some(id => !(s.k === 'cards' ? app.data.cards : app.data.all).some(x => x.id === id)))) return <Pick app={app} done={() => {}} note="نزل محتوى جديد في المادة. اعمل خريطة جديدة، واللي حليته محفوظ." />;
+  if (!r.end && r.rev !== NIGHT[app.sub].rev || r.end && r.blocks.some(b => b.k === 'stop' && !NIGHT[app.sub].stops[b.i])) return <Pick app={app} done={() => {}} note="الخريطة اتحدثت على أجزاء الامتحان. اعمل خريطة جديدة، واللي حليته محفوظ." />;
   if (r.end) return <><Back go={go}><span className="en">{name}</span></Back><section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '32px 20px' }}><h1>خلصت مراجعتك. عاش!</h1><p>نام كويس، والصبح افتح ورقة آخر لحظة وراجعها قبل ما تدخل.</p><div className="row wrap" style={{ justifyContent: 'center' }}><button className="btn" onClick={() => { setSheet(true); scrollTo(0, 0); }}>ورقة آخر لحظة</button><button className="btn gh" onClick={() => setPick(true)}>خريطة جديدة</button></div></section></>;
   return <Run app={app} sheet={() => { setSheet(true); scrollTo(0, 0); }} again={() => setPick(true)} />;
 }
@@ -74,6 +76,7 @@ function Pick({ app, close, done, note }) {
   const { sub, exam, name, go, setNight } = app, now = Date.now(), fits = h => now + h * 60 * MIN <= exam, near = nightOpen(exam), bed = h => (exam - 2 * 60 * MIN - now - h * 60 * MIN) / (60 * MIN), left = HOURS.filter(h => !near || fits(h)), [h, setH] = useState(left.includes(3) ? 3 : left.at(-1) || 2);
   const m = map(sub, h), sleepy = near && bed(h) < 6, better = [...left].reverse().find(x => x < h && bed(x) >= 6); let t = now;
   return <div className="col" style={{ gap: 24, maxWidth: 820, width: '100%', margin: '0 auto' }}><Back go={close ? close : go}><span className="en">{name}</span></Back>
+    <ExamNote sub={sub}>الخريطة كلها من الشباتر دي بس.</ExamNote>
     <section className="board col" style={{ padding: '22px 22px', gap: 16 }}><h1 className="ruq" style={{ fontSize: 42, color: 'var(--hi)' }}>مراجعة ليلة الامتحان</h1>{note && <p>{note}</p>}<p>معاك كام ساعة مذاكرة؟</p>
       <div role="group" aria-label="معاك كام ساعة" style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: 8 }}>{HOURS.map(x => <button key={x} aria-pressed={h === x} disabled={!left.includes(x)} onClick={() => setH(x)} style={{ minHeight: 60, textAlign: 'center', fontSize: 24, fontWeight: 700, lineHeight: 1.1, borderRadius: 10, border: '1.5px solid var(--hline)', ...(h === x && { background: 'var(--hb)', borderColor: 'var(--hb)', color: 'var(--onhb)' }) }}>{x}<span style={{ display: 'block', fontSize: 13, fontWeight: 400 }}>{x === 2 ? 'ساعة' : 'ساعات'}</span></button>)}</div>
       {!left.length ? <p><strong>الامتحان قرب.</strong> فاضل أقل من ساعتين، فابدأ بأول محطة ووقف وقت ما تحب.</p> : <p>لو بدأت دلوقتي هتخلص الساعة <strong>{clock(now + h * 60 * MIN)}</strong>.</p>}
@@ -124,7 +127,7 @@ function Fix({ app, s, r, at, next }) {
 function Write({ app, s, r, at, next }) {
   const { sub } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null), load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(setL).catch(x => setBad(failText(x))); };
   useEffect(() => { if (!e) load(); }, [e]);
-  useEffect(() => { if (!l || s.ids.length) return; const first = NIGHT[sub].essays || [], ids = [...first.filter(id => l.list.some(x => x.id === id)), ...l.list.filter(x => !first.includes(x.id)).sort((a, b) => (a.tries > 0) - (b.tries > 0)).map(x => x.id)].slice(0, s.n); app.setNight(x => ({ ...x, steps: x.steps.map((y, i) => i === x.i ? { ...y, ids } : y) })); }, [l]);
+  useEffect(() => { if (!l || s.ids.length) return; const list = l.list.filter(x => !essayOut(sub, x)), first = NIGHT[sub].essays || [], ids = [...first.filter(id => list.some(x => x.id === id)), ...list.filter(x => !first.includes(x.id)).sort((a, b) => (a.tries > 0) - (b.tries > 0)).map(x => x.id)].slice(0, s.n); app.setNight(x => ({ ...x, steps: x.steps.map((y, i) => i === x.i ? { ...y, ids } : y) })); }, [l]);
   const q = l?.list.find(x => x.id === s.ids[r.at]);
   if (e) return <Essay app={app} e={e} close={() => { setE(null); scrollTo(0, 0); }} back="ارجع للمراجعة" />;
   if (!q) return l && s.ids.length ? <Center><h2>خلصت المقالي</h2><button className="btn" onClick={next}>كمّل</button></Center> : <div className="col"><Wait bad={bad} again={load} /></div>;

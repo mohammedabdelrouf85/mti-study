@@ -24,6 +24,7 @@ import { Night, NightBar, useNight, running, sendNight } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
 import { spot, place, leave, forget, keepScroll } from './spot.js';
 import { popup, stillHere } from './popups.js';
+import { aim, isOut } from './scope.jsx';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Admin, Modal } from './pages.jsx';
 
 // pages that are not needed to start: each one is its own small file, brought when the site is calm or when it is opened
@@ -75,7 +76,7 @@ function App() {
     // the subject that is already here opens at once, and what changed on another device comes after it
     if (k === subRef.current && data?.version === v && me.cards) { setPage(to); subjectState(k).then(s => asked.current === mine && writes.n === n && setMe(m => ({ ...m, ...s }))).catch(() => {}); return; }
     setSub(k); setData(null); setPage(to);
-    try { const [d, s, lessons, parts] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null), rpc('parts', { p_subject: k }).catch(() => [])]);   /* no lessons: they are closed to this student */ if (asked.current !== mine) return; const at = {}; d.cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, lessons, parts, all: d.qs, qs: d.qs.filter(q => !q.tf), tf: d.qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { if (asked.current !== mine) return; leave(); setSub(''); setPage('home'); setToast(failText(e)); }
+    try { const [d, s, lessons, parts] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null), rpc('parts', { p_subject: k }).catch(() => [])]);   /* no lessons: they are closed to this student */ if (asked.current !== mine) return; const cards = aim(k, d.cards), qs = aim(k, d.qs), at = {}; cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, sub: k, cards, lessons: lessons && { ...lessons, list: aim(k, lessons.list, l => isOut(k, l.topic)) }, parts, all: qs, qs: qs.filter(q => !q.tf), tf: qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { if (asked.current !== mine) return; leave(); setSub(''); setPage('home'); setToast(failText(e)); }
   };
   useEffect(() => { if (user) load(); else { if (user === null) { keepHome(null); forget(); } asked.current++; setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
 

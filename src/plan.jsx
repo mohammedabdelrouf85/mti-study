@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Icon, num } from './ui.jsx';
 import { unread } from './read.js';
+import { ExamNote, isOut } from './scope.jsx';
 import { carried } from './carry.js';
 import { ROUNDS, SHORT, cost, round } from './timer.jsx';
 
@@ -20,7 +21,8 @@ const mins = x => Math.ceil(x - 1e-6), minutes = x => x === 1 ? 'دقيقة' : x
 const mode = () => { try { const v = +localStorage.getItem('pomo-mode'); return ROUNDS[v] ? v : 0; } catch { return 0; } };
 const START = { lesson: 10, due: 10, learn: 10, cards: 10, mcq: 10, tf: 10, wrong: 10, essay: 1, exam: 0 };
 // slides count only where the explanation is open to this student
-export const count = (k, { me, data }) => k === 'lesson' ? (data.lessons?.list || []).reduce((a, l) => a + unread(me, l), 0) : k === 'due' ? Object.keys(me.due).length : k === 'learn' ? data.cards.filter(c => me.cards[c.id] === 0).length : k === 'cards' ? data.cards.filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? data.qs.filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? data.tf.filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? data.all.filter(q => me.qs[q.id] === 0).length : 99;
+// new things, and the ones still being learned or got wrong, are counted only from what the exam covers
+export const count = (k, { me, data }) => { const inside = l => l.filter(x => !isOut(data.sub, x.t)); return k === 'lesson' ? (data.lessons?.list || []).filter(l => !isOut(data.sub, l.topic)).reduce((a, l) => a + unread(me, l), 0) : k === 'due' ? Object.keys(me.due).length : k === 'learn' ? inside(data.cards).filter(c => me.cards[c.id] === 0).length : k === 'cards' ? inside(data.cards).filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? inside(data.qs).filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? inside(data.tf).filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? inside(data.all).filter(q => me.qs[q.id] === 0).length : 99; };
 export const full = s => s.done >= s.n;
 // the running plan of a subject, kept on the device and on the account. A closed one is kept as {gone}, so it closes everywhere
 const plans = carried({
@@ -47,6 +49,7 @@ export function Plan({ app, days }) {
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{plan.steps.map((s, i) => <li key={s.k} className="row line"><Num on={i === now || full(s)}>{full(s) ? '✓' : i + 1}</Num><strong style={{ flex: 1, fontWeight: 600 }}>{STEP[s.k].name}</strong><span className="mut">{full(s) ? `${num(s.n)} ${STEP[s.k].unit}` : `${num(s.done)} من ${num(s.n)}`}</span></li>)}</ol>
     <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}<button className={`btn ${plan.end ? '' : 'gh'}`} onClick={() => setPlan(null)}>خطة جديدة</button></div></section>; }
   return <section className="card col" style={{ borderColor: 'var(--pri)' }}>
+    <ExamNote sub={app.sub}>الخطة بتختار من الشباتر دي بس.</ExamNote>
     <div><h2>تبدأ منين؟</h2><p>اختار العدد ودوس ابدأ، وهتدخل خطوة ورا خطوة بالترتيب ده. الأهم والمتوقع بييجي الأول.</p>{days > 0 && left + qs > 0 && <p className="mut">{days > 1 ? `فاضل ${days} ${days > 10 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'} على الامتحان. `.replace('2 يومين', 'يومين') : 'الامتحان قرب جدًا. '}عشان تلحق المادة كلها محتاج {num(day(left))} كارت و{num(day(qs))} سؤال في اليوم.</p>}</div>
     <div className="col" style={{ gap: 8 }}><strong style={{ fontWeight: 600 }}>تايمر المذاكرة (بومودورو)</strong>
       <div className="seg" role="group" aria-label="تايمر المذاكرة" style={{ flexWrap: 'wrap' }}>{[[0, 'من غير تايمر'], [25, '25 دقيقة + 5 راحة'], [45, '45 دقيقة + 15 راحة']].map(([m, name]) => <button key={m} aria-pressed={len === m} onClick={() => pickLen(m)}>{name}</button>)}</div>
