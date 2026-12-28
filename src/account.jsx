@@ -9,6 +9,7 @@ import { SignIn } from './reset.jsx';
 import { MyNotes } from './mynotes.jsx';
 import { StreakCard } from './streak.jsx';
 import { InviteCard } from './invite.jsx';
+import { OnProfile } from './challenges.jsx';
 import { Badges } from './badges.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
@@ -42,6 +43,7 @@ function Study({ app, v, wait }) {
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], top)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, top)} /></div>}
       {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>}
+    {v && <OnProfile list={v.chals} own go={go} />}
     <section className="card col" style={{ gap: 10 }}><div className="row sp wrap"><h2>نقطك جت منين</h2><Private /></div>
       {v?.mine && <Seg v={by} set={setBy} items={[['kind', 'حسب النوع'], ['subject', 'حسب المادة']]} />}
       {by === 'subject' && v?.mine ? <BySubject from={v.mine.from} /> : <div>{Object.entries(FROM).filter(([k]) => me.from[k]).sort((x, y) => me.from[y[0]] - me.from[x[0]]).map(([k, n]) => <div key={k} className="row line sp"><span style={{ fontWeight: 600 }}>{n}</span><strong className="en">{num(me.from[k])}</strong></div>)}</div>}
