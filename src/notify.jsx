@@ -12,6 +12,7 @@ const say = x => {
   if (x.kind === 'day') return { t: `قفلت اليوم وانت ${PLACE[x.n - 1]}`, d: `كسبت ${pts(x.pts)} زيادة.`, m: ['🥇', '🥈', '🥉'][x.n - 1], i: 'cup', to: 'board' };
   if (x.kind === 'score') return { t: `وصلت ${num(x.n)} نقطة`, d: 'مجهود يستاهل. كمّل على الرقم الجاي.', i: 'chart', to: 'account' };
   if (x.kind === 'duel') { const u = `\u2068${x.title}\u2069`, s = `\u2068${SUBJECTS.find(y => y[4] === x.body)?.[0] || x.body}\u2069`, p = x.pts ? ` كسبت ${pts(x.pts)}.` : ''; return { i: 'duo', to: 'duels', ...[{ t: `${u} بيتحداك`, d: `10 أسئلة في ${s}. عندك يوم تلعب فيه.` }, { t: `كسبت ${u}`, d: `في تحدي ${s}.${p}` }, { t: `${u} كسبك المرة دي`, d: `في تحدي ${s}.${p}` }, { t: `تعادلت مع ${u}`, d: `في تحدي ${s}.${p}` }, { t: `${u} مالعبش`, d: `وقت تحدي ${s} خلص من غير كسبان.` }, { t: `${u} رفض التحدي`, d: `كان في ${s}. اتحدى حد تاني.` }, { t: `${u} دخل تحديك`, d: `بالكود، في ${s}.` }][x.n] }; }
+  if (x.kind === 'friend') { const u = `\u2068${x.title}\u2069`; return { to: 'friends', ...[{ i: 'user', t: `طلب صداقة من ${u}`, d: 'وافق أو ارفض من صفحة أصحابي.' }, { i: 'user', t: `بقيت انت و${u} أصحاب`, d: 'شوف ترتيبك بين أصحابك.' }, { i: 'pen', t: `${u} شارك معاك نوتة`, d: `في \u2068${SUBJECTS.find(y => y[4] === x.body)?.[0] || x.body}\u2069. هتلاقيها في صفحة أصحابي.` }][x.n] }; }
   if (x.kind === 'msg') return { t: x.title || 'رسالة من الأدمن', d: x.body, i: 'mail', from: x.title ? 'رسالة من الأدمن' : '' };
   if (x.kind === 'ask') return { t: 'طلب تغيير اسم', d: `\u2068${x.title}\u2069 عايز يبقى \u2068${x.body}\u2069. وافق أو ارفض من صفحة الأدمن.`, i: 'shield', to: 'admin' };
   if (x.kind === 'reset') return { t: x.n ? 'الباسورد بتاعك اتغير' : 'اتعمل كود رجوع جديد لحسابك', d: x.n ? 'اتغير بكود الرجوع، والأجهزة التانية خرجت من حسابك.' : 'الكود القديم وقف. لو مش انت اللي عملته، اعمل واحد جديد من صفحة حسابي.', i: 'lock', to: 'mydata' };
@@ -46,7 +47,7 @@ export function Bell({ me, setMe, go, load: again, quiet }) {
   const first = useRef(me.total);
   useEffect(() => { if (me.total === first.current) return; const t = setTimeout(() => { asked.current = Date.now(); first.current = me.total; rpc('bell').then(b => setMe(m => m && { ...m, bell: b })).catch(() => {}); }, Math.max(2000, asked.current + 15000 - Date.now())); return () => clearTimeout(t); }, [me.total, setMe]);
   useEffect(() => { if (!last || last.id <= told.current) return; told.current = last.id; if (on) load(); else setPop(last); }, [last?.id]);
-  useEffect(() => { if (last && ['name', 'ask', 'ticket', 'reply'].includes(last.kind)) again(); }, [last?.id]);   // the name, or the count of waiting names, is not the one on the page any more
+  useEffect(() => { if (last && ['name', 'ask', 'ticket', 'reply', 'friend'].includes(last.kind)) again(); }, [last?.id]);   // the name, or the count of waiting names or friend requests, is not the one on the page any more
   useEffect(() => { if (pop && !quiet) { const t = setTimeout(() => setPop(null), 7000); return () => clearTimeout(t); } }, [pop, quiet]);
   useEffect(() => { if (quiet) setOn(false); }, [quiet]);
   useEffect(() => {
