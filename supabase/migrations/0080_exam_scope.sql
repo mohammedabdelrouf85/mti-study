@@ -21,6 +21,3 @@ do $$ declare f text; a text; b text; old text; new text; begin
     a := pg_get_functiondef(f::regprocedure); b := replace(a, old, new); if a = b then raise exception 'exam scope: %', f; end if; execute b;
   end loop;
 end $$;
-
--- the list of the day was counted from the whole course
-delete from app.hardest where subject in (select subject from app.exam_scope);
