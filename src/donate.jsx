@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { sb } from './api.js';
+import { rpc, sb } from './api.js';
 import instapay from './pics/instapay.webp';
 
 // The support popup and card (asked by Raouf). Paying is optional and gives nothing on the site, so nothing about it is stored or sent.
+// Only that the popup appeared by itself and was closed is kept, for the admin (donated.jsx).
 const NUMBER = '01098539085';
 // The payment link Raouf makes inside InstaPay (QR Code, then Share link), https://ipn.eg/S/... Empty: no button that opens the app.
 const INSTAPAY_LINK = 'https://ipn.eg/S/raouf.85/instapay/2QITC6';
@@ -22,8 +23,10 @@ const seenHere = id => `donate:${id}`;
 export async function donateDue(me) {
   try { if (localStorage.getItem(seenHere(me.id))) return ''; } catch { return ''; }
   const { data } = await sb.auth.getUser();
-  return data?.user && !data.user.user_metadata?.donate_seen && 'donate';
+  return data?.user && !data.user.user_metadata?.donate_seen && 'donate:auto';
 }
+// a lost note must never get in the student's way
+const note = closed => rpc('support_seen', { p_closed: closed }).catch(() => {});
 const seen = id => { try { localStorage.setItem(seenHere(id), '1'); } catch { /* private window */ } sb.auth.updateUser({ data: { donate_seen: true } }).catch(() => { /* this device still remembers */ }); };
 
 // The words and the two ways of paying, shown by the popup and by the card on the support page
@@ -58,8 +61,9 @@ function Pay() {
 }
 const TITLE = 'الموقع مجاني وهيفضل مجاني لكل الناس 💙';
 export const DonateCard = () => <section className="card col" style={{ gap: 14 }} aria-labelledby="donate-card"><h2 id="donate-card">ادعم الموقع 🤍</h2><p style={{ textAlign: 'center', fontWeight: 600 }}>{TITLE}</p><Pay /></section>;
-export function Donate({ me, close }) {
-  useEffect(() => { seen(me); const k = e => e.key === 'Escape' && close(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+export function Donate({ me, close: shut, auto }) {
+  const close = () => { if (auto) note(true); shut(); };
+  useEffect(() => { seen(me); if (auto) note(false); const k = e => e.key === 'Escape' && close(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return <div className="veil pop" onClick={e => e.target === e.currentTarget && close()}><div role="dialog" aria-modal="true" aria-labelledby="donate-title" className="card col" style={{ margin: 'auto', maxWidth: 460, width: '100%', padding: '22px 18px', gap: 14, position: 'relative' }}>
     <button onClick={close} aria-label="اقفل" style={{ position: 'absolute', top: 8, insetInlineEnd: 8, width: 44, height: 44, fontSize: 26, color: 'var(--mut)' }}>×</button>
     <h2 id="donate-title" className="ruq" style={{ fontSize: 25, textAlign: 'center', paddingInline: 34 }}>{TITLE}</h2>

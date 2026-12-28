@@ -3,6 +3,11 @@
 export default {
   // badges.jsx: what is left
   'فاضلك {0} مذاكرة الأسبوع ده عشان تدخل المنافسة.': 'Study {0} more this week to enter the competition.', 'الأسبوع ده ذاكرت {0}، وانت داخل المنافسة.': 'You studied {0} this week, so you are in the competition.', 'فاضلك {0} نقطة وتعدّي الأول.': '{0} points to pass first place.', 'وقت مذاكرتك {0}، وفاضلك {1}.': 'Your study time is {0}, with {1} to go.', 'فاضلك {0} سؤال عشان تدخل المنافسة.': '{0} more questions to enter the competition.', 'فاضلك {0} عشان تدخل المنافسة.': '{0} more to enter the competition.', 'أطول ستريك ليك: {0}. عايز {1} عشان تدخل المنافسة.': 'Your longest streak: {0}. You need {1} to enter the competition.', 'أقرب مادة ليك {0}: فاضلك {1} بين كروت وأسئلة.': 'Your closest subject is {0}: {1} cards and questions left.',
+  // donated.jsx: who the support popup appeared to
+  'بوب أب الدعم': 'Support popup', 'ظهر لمين، ومين قفله. اللي ظهر من نفسه بس، مش اللي الطالب فتحه من زرار ادعم الموقع.': 'Who it appeared to and who closed it. Only when it opened by itself, not from the support button.',
+  'ظهر لكام طالب': 'Students it appeared to', 'قفلوه': 'Closed it', 'ماقفلوهوش': 'Did not close it', 'قبل ما التسجيل يبدأ': 'Before recording started', 'قبل التسجيل': 'Before recording',
+  '«ماقفلوهوش» يعني ظهرله وخرج من الموقع أو من الصفحة من غير ما يقفله، أو لسه مفتوح قدامه. و«قبل ما التسجيل يبدأ» ظهرلهم أو فتحوه بنفسهم قبل ما نسجّل، ومش معروف قفلوه ولا لأ.': '"Did not close it" means they left the site or the page without closing it, or it is still open. "Before recording started" means it appeared, or they opened it, before we recorded this, so whether they closed it is not known.',
+  'مش معروف امتى': 'Time not known', 'مش معروف': 'Not known', 'ظهر:': 'Shown:', '✓ قفله:': '✓ Closed:', 'ماقفلوش': 'Not closed', 'لسه مفيش حد هنا.': 'Nobody here yet.',
   // donate.jsx: the support popup
   "شكوى أو اقتراح": "Complaint or idea",
   "ادعم الموقع 🤍": "Support the site 🤍",

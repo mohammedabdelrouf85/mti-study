@@ -199,11 +199,11 @@ export function Modal({ app, kind }) {
   const { setModal, me, act } = app, [busy, setBusy] = useState(false), held = useRef(false), next = useRef(''), close = () => { if (!held.current) setModal(next.current); };
   // the one pair in one visit: the support popup comes as the update is closed. Asked for beforehand, so there is no wait
   useEffect(() => { if (kind === 'news') donateDue(me).then(k => { next.current = k || ''; }).catch(() => { /* it comes on a later visit */ }); }, []);
-  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && kind !== 'source' && kind !== 'closing' && kind !== 'donate' && !/^(after|result|hours):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  useEffect(() => { const k = e => e.key === 'Escape' && kind !== 'intro' && kind !== 'source' && kind !== 'closing' && !kind.startsWith('donate') && !/^(after|result|hours):/.test(kind) && close();   /* the tour and the exam questions have their own keys */ addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   if (kind === 'intro') return <Intro app={app} close={close} />;
   if (kind === 'closing') return <ClosingPopup app={app} close={close} />;
   if (kind === 'source') return <SourceAsk close={close} />;
-  if (kind === 'donate') return <Donate me={me.id} close={close} />;
+  if (kind === 'donate' || kind === 'donate:auto') return <Donate key={kind} me={me.id} close={close} auto={kind === 'donate:auto'} />;
   if (kind === 'tip') return <Tip close={close} />;
   if (kind === 'news') return <WhatsNew app={app} close={close} />;
   if (kind.startsWith('after:')) return <AfterExam subject={kind.slice(6)} close={close} />;
