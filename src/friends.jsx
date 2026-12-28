@@ -31,6 +31,19 @@ function Up({ app, v, span }) {
     <p className="mut">الأرقام دي دلوقتي، وأصحابك كمان بيذاكروا.</p></>;
 }
 
+// what the search found: my friends at once from the list that is here already, with their place, then other students from the server.
+// By the name on the site only. The server keeps phones and emails out of it
+function Found({ app, v, word, busy, ask, yes }) {
+  const [r, setR] = useState(null), [bad, setBad] = useState(''), [again, setAgain] = useState(0), low = word.toLowerCase(), pals = v.rows.filter(x => !x.me && x.u.toLowerCase().includes(low));
+  useEffect(() => { let on = true; setBad(''); const t = setTimeout(() => rpc('friend_search', { p_q: server(word) }).then(x => on && setR(x)).catch(e => on && setBad(failText(e))), 300); return () => { on = false; clearTimeout(t); }; }, [low, v, again]);
+  const more = (r || []).filter(x => x.s !== 'yes' && x.u.toLowerCase().includes(low));
+  const row = (x, side) => <li key={x.u} className="row line sp wrap" style={{ gap: 10 }}><button className="row" onClick={() => app.see(x.u)} style={{ minHeight: 44, minWidth: 0, flex: '1 1 150px', textAlign: 'start' }}><Avatar u={x.u} /><Name u={x.u} /></button>{side}</li>;
+  return <div aria-live="polite"><ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+    {pals.map(x => row(x, <span className="chip"><Icon n="user" s={15} />{`صاحبك، رقم ${x.r} بينكم`}</span>))}
+    {more.map(x => row(x, x.s === 'got' && !app.focus ? <button className="btn" disabled={busy} onClick={() => yes(x.u)}>وافق على طلبه</button> : x.s === 'sent' ? <span className="chip"><Icon n="clock" s={15} />الطلب اتبعت</span> : x.s === 'no' ? <span className="mut">طلبك اللي فات ماتقبلش</span> : <button className="btn gh" disabled={busy} onClick={() => ask(x.u)}><Icon n="user" />ضيفه</button>))}</ul>
+    {bad ? <div className="row wrap"><p className="err" role="alert">{bad}</p><button style={link} onClick={() => setAgain(again + 1)}>جرّب تاني</button></div> : !r ? <p className="mut">بندوّر...</p> : !pals.length && !more.length ? <p>مفيش طالب بالاسم ده. اتأكد من اسمه على الموقع.</p> : null}</div>;
+}
+
 export function Friends({ app }) {
   const { me, act, people, focus } = app, [v, setV] = useState(null), [bad, setBad] = useState(''), [span, setSpan] = useState('week'), [who, setWho] = useState(''), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), [edit, setEdit] = useState(false), [sure, setSure] = useState('');
   const subs = SUBJECTS.filter(s => me.subs[s[4]]), subject = (subs.find(s => at(s[1]) > Date.now()) || subs.at(-1))?.[4] || null;
@@ -40,13 +53,20 @@ export function Friends({ app }) {
   const ask = u => run(async () => { const s = await send('friend_ask', u); setWho(''); setSaid(s === 'yes' ? `بقيت انت و\u2068${u}\u2069 أصحاب.` : `الطلب اتبعت لـ \u2068${u}\u2069. أول ما يوافق هتبقوا أصحاب.`); });
   const drop = u => sure !== u ? setSure(u) : run(() => send('friend_drop', u));
   if (!v) return <Wait bad={bad} again={load} />;
-  const taken = new Set([...v.rows, ...v.got, ...v.sent].map(x => x.u)), near = focus ? [] : people.list.filter(p => !taken.has(p.u) && p.u !== me.username).slice(0, 10), alone = v.rows.length === 1, mine = v.rows.find(r => r.me);
+  const taken = new Set([...v.rows, ...v.got, ...v.sent].map(x => x.u)), near = focus ? [] : people.list.filter(p => !taken.has(p.u) && p.u !== me.username).slice(0, 10), alone = v.rows.length === 1, mine = v.rows.find(r => r.me), word = who.trim();
   return <>
     <div className="kinds">{[['bolt', 'تحدي اتنين', me.duels > 0 && !focus ? `${some(me.duels, 'تحدي واحد مستنيك', 'تحديين مستنيينك', 'تحديات مستنياك', 'تحدي مستنيك')}` : 'نفس الأسئلة، والأسرع يكسب.', () => app.dare()], ['cup', 'تحديات المذاكرة', 'ساعات مذاكرة كل يوم، ونقط زيادة.', () => app.go('challenges')]].map(([ic, t, d, f]) => <button key={ic} className="card row cover" onClick={f} style={{ gap: 14, textAlign: 'start' }}><span style={{ color: 'var(--pri)', display: 'flex' }}><Icon n={ic} s={30} /></span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{t}</strong><span className="mut">{d}</span></span></button>)}</div>
     {!focus && v.got.length > 0 && <section className="card"><h2>طلبات مستنية ردك</h2><p className="mut">لو رفضت، اللي بعت مش هيوصله إشعار ومش هيقدر يبعتلك تاني.</p>{v.got.map(x => <div key={x.u} className="row line sp wrap"><button className="row" onClick={() => app.see(x.u)} style={{ minHeight: 44, minWidth: 0, flex: '1 1 160px' }}><Avatar u={x.u} /><Name u={x.u} /></button><div className="row"><button className="btn" disabled={busy} onClick={() => run(() => send('friend_answer', x.u, { p_ok: true }))}>وافق</button><button className="btn gh" disabled={busy} onClick={() => run(() => send('friend_answer', x.u, { p_ok: false }))}>ارفض</button></div></div>)}</section>}
 
+    <section className="card col" style={{ gap: 12 }}><div><h2>دوّر على صاحبك</h2><p className="mut">اكتب اسمه على الموقع. لو لسه مش صاحبك ابعتله طلب، ومش هتبقوا أصحاب غير لما يوافق.</p></div>
+      <div className="row" style={{ position: 'relative' }}><span aria-hidden="true" style={{ position: 'absolute', insetInlineStart: 14, display: 'flex', color: 'var(--mut)' }}><Icon n="search" s={20} /></span><input type="text" enterKeyHint="search" aria-label="دوّر على صاحبك بالاسم" placeholder="nour" value={who} onChange={e => { setWho(e.target.value); setSaid(''); }} autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={30} style={{ width: '100%', paddingInlineStart: 44 }} /></div>
+      {word.length > 1 ? <Found app={app} v={v} word={word} busy={busy} ask={ask} yes={u => run(async () => { await send('friend_answer', u, { p_ok: true }); setWho(''); setSaid(`بقيت انت و\u2068${u}\u2069 أصحاب.`); })} />
+        : near.length > 0 && <div className="row wrap" style={{ gap: 8 }} role="group" aria-label="آخر ناس كانوا هنا">{near.map(p => <button type="button" key={p.u} className="tag row" onClick={() => { setWho(p.u); setSaid(''); }} style={{ gap: 8 }}><Avatar u={p.u} s={26} /><bdi>{p.u}</bdi></button>)}</div>}
+      {said && <p role="status">{said}</p>}
+      {v.sent.length > 0 && <div><h3>طلبات مستني ردها</h3>{v.sent.map(x => <div key={x.u} className="row line sp"><span className="row" style={{ minWidth: 0 }}><Avatar u={x.u} s={32} /><Name u={x.u} /></span><button disabled={busy} onClick={() => drop(x.u)} style={{ ...red, flex: 'none' }}>{sure === x.u ? 'متأكد؟' : 'الغي الطلب'}</button></div>)}</div>}</section>
+
     <section className="card col" style={{ gap: 14 }}><div className="row sp wrap"><div><h2>ترتيبك بين أصحابك</h2>{!alone && <p className="mut">{`انت رقم ${mine.r} من ${v.rows.length}. محدش غيرك بيشوف القايمة دي.`}</p>}</div>{!alone && <button style={link} aria-pressed={edit} onClick={() => { setEdit(!edit); setSure(''); }}>{edit ? 'خلصت' : 'عدّل القايمة'}</button>}</div>
-      {alone ? <p>لسه ماضفتش حد. ضيف أصحابك من تحت، وأول ما يوافقوا هتشوف ترتيبكم كله هنا.</p> : <>
+      {alone ? <p>لسه ماضفتش حد. دوّر عليهم من فوق، وأول ما يوافقوا هتشوف ترتيبكم كله هنا.</p> : <>
         <Seg v={span} set={setSpan} items={[['day', 'النهارده'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['all', 'لحد الامتحانات']]} />
         <ol style={{ listStyle: 'none', margin: 0, padding: 0, opacity: v.span === span ? 1 : .5 }}>{v.rows.map(p => <li key={p.u} className="line" style={p.me ? { background: 'var(--soft)', borderRadius: 10, paddingInline: 10, marginInline: -10 } : undefined}><div className="row" style={{ gap: 12 }}>
           <button className="row" onClick={() => app.see(p.me ? '' : p.u)} style={{ flex: 1, minWidth: 0, gap: 12, textAlign: 'start' }}><span style={{ width: 30, flex: 'none', textAlign: 'center', fontWeight: 700, fontSize: p.r < 4 ? 24 : 17 }}>{p.r < 4 ? <span role="img" aria-label={`رقم ${p.r}`}>{MEDAL[p.r - 1]}</span> : p.r}</span><Avatar u={p.u} />
@@ -57,12 +77,6 @@ export function Friends({ app }) {
       {bad && <p className="err" role="alert">{bad}</p>}</section>
 
     {!alone && v.span === span && <section className="card col" style={{ gap: 12 }}><h2>إزاي تبقى الأول</h2><Up app={app} v={v} span={span} /></section>}
-
-    <section className="card col" style={{ gap: 12 }}><div><h2>ضيف صاحبك</h2><p className="mut">بيوصله إشعار، ومش هتبقوا أصحاب غير لما يوافق.</p></div>
-      <form className="row wrap" onSubmit={e => { e.preventDefault(); if (who.trim() && !busy) ask(who.trim()); }}><input type="text" className="en" aria-label="اسمه على الموقع" placeholder="nour" value={who} onChange={e => { setWho(e.target.value); setSaid(''); }} autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={30} style={{ flex: '1 1 200px', width: 'auto' }} /><button className="btn" disabled={busy || !who.trim()}>ابعت الطلب</button></form>
-      {near.length > 0 && <div className="row wrap" style={{ gap: 8 }} role="group" aria-label="آخر ناس كانوا هنا">{near.map(p => <button type="button" key={p.u} className="tag row" aria-pressed={who === p.u} onClick={() => { setWho(p.u); setSaid(''); }} style={{ gap: 8 }}><Avatar u={p.u} s={26} /><bdi>{p.u}</bdi></button>)}</div>}
-      {said && <p role="status">{said}</p>}
-      {v.sent.length > 0 && <div><h3>طلبات مستني ردها</h3>{v.sent.map(x => <div key={x.u} className="row line sp"><span className="row" style={{ minWidth: 0 }}><Avatar u={x.u} s={32} /><Name u={x.u} /></span><button disabled={busy} onClick={() => drop(x.u)} style={{ ...red, flex: 'none' }}>{sure === x.u ? 'متأكد؟' : 'الغي الطلب'}</button></div>)}</div>}</section>
 
     <FriendNotes app={app} all /></>;
 }
