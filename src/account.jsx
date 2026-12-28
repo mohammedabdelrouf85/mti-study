@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { rpc, rename, setGender, setPicture } from './api.js';
 import { PICS, picFile, usePic, setPic, askPic } from './pics.js';
-import { up, Wait, Icon, Avatar, Meter, Seg, num, dur, FAIL, Gender, failText } from './ui.jsx';
+import { up, Wait, Icon, Avatar, Meter, Seg, num, dur, FAIL, Gender, failText, Owner } from './ui.jsx';
 import { SUBJECTS, FROM } from './pages.jsx';
 import { EN, setLang } from './lang.js';
 import { useKept } from './spot.js';
@@ -27,7 +27,7 @@ export function Account({ app }) {
   useEffect(() => { let on = true; setBad(''); rpc('profile', { p_name: null }).then(x => on && setV(x)).catch(e => on && setBad(failText(e))); return () => { on = false; }; }, [again]);
   useEffect(() => { if (want === 'data') setTab('data'); }, [want]);
   return <>
-    <div className="row" style={{ gap: 16 }}><Avatar u={me.username} s={72} /><div style={{ minWidth: 0 }}><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{me.username}</h1><p className="mut">{`${num(me.total)} نقطة، المركز ${me.rank} من ${me.people}`}</p><AboutChips v={v} /></div></div>
+    <div className="row" style={{ gap: 16 }}><Avatar u={me.username} s={72} /><div style={{ minWidth: 0 }}><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{me.username}<Owner u={me.username} /></h1><p className="mut">{`${num(me.total)} نقطة، المركز ${me.rank} من ${me.people}`}</p><AboutChips v={v} /></div></div>
     <StreakCard s={me.streak} />
     <Badges who="" />
     <Seg wrap v={tab} set={setTab} items={[['me', 'مذاكرتي'], ['data', 'بياناتي'], ['set', 'الإعدادات']]} />
@@ -108,7 +108,7 @@ function EditName({ app }) {
   const run = async f => { if (busy) return; setBusy(true); setErr(''); setDone(''); try { await f(); await refresh(); } catch (x) { setErr(failText(x)); } setBusy(false); };
   const save = e => { e.preventDefault(); const n = u.trim().toLowerCase(); if (!/^[a-z0-9_.]{3,20}$/.test(n)) return setErr(FAIL.username);
     run(async () => { const r = await rename(n); setOn(false); setU(''); if (!r.wait) setDone(me.google ? 'اسمك اتغير.' : 'اسمك اتغير. ادخل الموقع بعد كده بالاسم الجديد وبنفس الباسورد.'); }); };
-  return <section className="card col"><div className="row sp wrap"><div><h2>اسمك على الموقع</h2><strong className="en">{me.username}</strong></div>{!on && <button className="btn gh" onClick={() => { setOn(true); setDone(''); setErr(''); }}>{me.ask ? 'غيّر الطلب' : 'عدّل الاسم'}</button>}</div>
+  return <section className="card col"><div className="row sp wrap"><div><h2>اسمك على الموقع</h2><strong className="en">{me.username}</strong><Owner u={me.username} /></div>{!on && <button className="btn gh" onClick={() => { setOn(true); setDone(''); setErr(''); }}>{me.ask ? 'غيّر الطلب' : 'عدّل الاسم'}</button>}</div>
     {me.ask && <div className="row sp wrap" role="status"><p style={{ flex: '1 1 260px' }}>الاسم <span className="en">{me.ask}</span> مستني موافقة الأدمن، وهيوصلك إشعار بالرد. لحد وقتها اسمك زي ما هو{!me.google && '، وادخل بيه عادي'}.</p><button disabled={busy} onClick={() => run(() => rpc('name_cancel'))} style={{ minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 }}>الغي الطلب</button></div>}
     {on && <form className="col" onSubmit={save} noValidate><label className="col" style={{ gap: 6 }}><span>الاسم الجديد</span><input type="text" className="en" name="newname" autoComplete="off" autoCapitalize="none" spellCheck="false" maxLength={20} placeholder="menna_ali" value={u} onChange={e => { setU(e.target.value); setErr(''); }} /><span className="mut">اسمك الحقيقي بالإنجليزي. لو مناسب هيتغير على طول، ولو لأ الأدمن هيراجعه الأول.{!me.google && ' وأول ما يتغير هتدخل الموقع بيه، وبنفس الباسورد.'}</span></label>
       <div className="row wrap"><button className="btn" disabled={busy || !u.trim()}>{busy ? 'ثواني...' : 'احفظ الاسم'}</button><button type="button" className="btn gh" disabled={busy} onClick={() => { setOn(false); setErr(''); }}>إلغاء</button></div></form>}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Html, num } from './ui.jsx';
+import { Html, num, Owner } from './ui.jsx';
 import { fmt } from './format.js';
 import { SUBJECTS } from './pages.jsx';
 import { useAsk, people, Boxes } from './stats.jsx';
@@ -17,7 +17,7 @@ export function Opinions({ admins }) {
     {!v ? wait : <>
       <section className="card col"><div><h2>استبيان آخر خطة المذاكرة</h2><p className="mut">بيظهر للطالب لما يخلّص خطة المادة. اختياري.</p></div>
         {!v.survey.n ? <p>لسه محدش رد.</p> : <>{ASK.map(([k, n]) => <div key={k} className="line row sp wrap" style={{ gap: 8 }}><strong style={{ fontWeight: 600 }}>{n}</strong><Counts set={RATES} n={v.survey[k]} /></div>)}
-          {v.survey.list.slice(0, said).map(x => <div key={x.u + x.s} className="line col" style={{ gap: 4 }}><div className="row sp wrap"><strong className="en" style={{ overflowWrap: 'anywhere' }}>{x.u}</strong><span className="chip en">{name(x.s)}</span></div>
+          {v.survey.list.slice(0, said).map(x => <div key={x.u + x.s} className="line col" style={{ gap: 4 }}><div className="row sp wrap"><strong className="en" style={{ overflowWrap: 'anywhere' }}>{x.u}</strong><Owner u={x.u} /><span className="chip en">{name(x.s)}</span></div>
             <div className="row wrap mut" style={{ gap: '2px 14px' }}>{ASK.filter(([k]) => x[k]).map(([k, n]) => <span key={k}>{n}: {face(x[k])}</span>)}</div>{x.note && <p dir="auto" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{x.note}</p>}</div>)}
           {v.survey.list.length > said && <button className="btn gh" onClick={() => setSaid(said + 20)}>اعرض كمان</button>}</>}</section>
       <Boxes list={[['طلاب قيّموا أسئلة', num(v.moods.users)], ['تقييمات الأسئلة', num(v.moods.n)]]} />

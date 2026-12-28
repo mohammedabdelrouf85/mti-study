@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rpc } from './api.js';
-import { Icon, Avatar, Drain, Wait, pts, num, dur, failText } from './ui.jsx';
+import { Icon, Avatar, Drain, Wait, pts, num, dur, failText, Owner } from './ui.jsx';
 import { at, SUBJECTS, Dot } from './pages.jsx';
 import { Question, tick } from './study.jsx';
 import { Mood } from './mood.jsx';
 
 const name = k => SUBJECTS.find(s => s[4] === k)?.[0] || k, wide = { maxWidth: 760, width: '100%', margin: '0 auto' }, link = { minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 };
 const RES = { win: ['كسبت', 'var(--ok)'], loss: ['خسرت', 'var(--red)'], draw: ['تعادل', 'var(--pri)'] }, right = n => `${n} صح`, secs = n => `${n} ث`;
-const Name = ({ u }) => <bdi style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u}</bdi>;
+const Name = ({ u }) => <><bdi style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{u}</bdi><Owner u={u} /></>;
 const url = code => /^https?:$/.test(location.protocol) ? `${location.origin}${location.pathname}?join=${code}` : '';
 
 // a challenge without a name on it: whoever opens the link or writes the code plays it
@@ -69,7 +69,7 @@ function Round({ app, id }) {
   const mid = { alignItems: 'center', textAlign: 'center', padding: '32px 20px' }, over = v.state !== 'open';
   const again = v.u && <button className="btn" disabled={busy} onClick={() => act(async () => fight(await rpc('duel_new', { p_subject: v.s, p_to: v.u })), setBusy)}>اتحداه تاني</button>;
   return <div style={wide} className="col">{back}
-    {!over && !v.me?.done ? <section className="board col" style={{ padding: '28px 26px', gap: 12 }}><h1 className="ruq" style={{ fontSize: 38 }}>{v.u ? <>انت و<bdi>{v.u}</bdi></> : 'تحدي بالكود'}</h1><p className="en" style={{ textAlign: 'right', fontWeight: 600 }}>{name(v.s)}</p><p>10 أسئلة، والوقت بيبدأ أول ما تدوس. {v.them?.done ? 'التاني خلص، والنتيجة هتظهر أول ما تخلص.' : 'خلّصهم مرة واحدة، ولو النت فصل هتكمّل من السؤال اللي وقفت عنده.'}</p><button className="btn" disabled={busy} onClick={next} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start' }}>{v.me ? 'كمّل' : 'ابدأ'}</button></section>
+    {!over && !v.me?.done ? <section className="board col" style={{ padding: '28px 26px', gap: 12 }}><h1 className="ruq" style={{ fontSize: 38 }}>{v.u ? <>انت و<bdi>{v.u}</bdi><Owner u={v.u} /></> : 'تحدي بالكود'}</h1><p className="en" style={{ textAlign: 'right', fontWeight: 600 }}>{name(v.s)}</p><p>10 أسئلة، والوقت بيبدأ أول ما تدوس. {v.them?.done ? 'التاني خلص، والنتيجة هتظهر أول ما تخلص.' : 'خلّصهم مرة واحدة، ولو النت فصل هتكمّل من السؤال اللي وقفت عنده.'}</p><button className="btn" disabled={busy} onClick={next} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start' }}>{v.me ? 'كمّل' : 'ابدأ'}</button></section>
       : !over ? <section className="card col" style={mid}><div className="ruq en" style={{ fontSize: 64, fontWeight: 700, color: 'var(--pri)', lineHeight: 1.2 }}>{v.me.hits}/10</div><h1>خلصت دورك</h1><p>{v.u ? <>{v.them ? <><Name u={v.u} /> بيلعب دلوقتي.</> : <>مستنيين <Name u={v.u} /> يلعب.</>} النتيجة هتظهر هنا، وهتوصلك في الجرس.</> : 'ابعت الكود لصاحبك عشان يلعب نفس الأسئلة.'}</p><p className="mut">فاضل {dur(Math.max(60, v.left))}</p></section>
       : v.res ? <section className="card col pop" style={mid}><h1 style={{ fontSize: 40, color: RES[v.res][1] }}>{RES[v.res][0]}</h1>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr)', gap: 16, alignItems: 'center', width: '100%', maxWidth: 440 }}>{[[app.me.username, v.me], null, [v.u, v.them]].map((x, i) => x ? <div key={i} className="col" style={{ alignItems: 'center', gap: 4 }}><Avatar u={x[0]} s={56} /><Name u={i ? x[0] : 'انت'} /><strong style={{ fontSize: 32, lineHeight: 1.2 }}>{x[1].hits}</strong><span className="mut">في {secs(x[1].secs)}</span></div> : <span key={i} className="mut">ضد</span>)}</div>

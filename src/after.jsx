@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { SUBJECTS, at } from './pages.jsx';
-import { num, Wait, failText } from './ui.jsx';
+import { num, Wait, failText, Owner } from './ui.jsx';
 
 // "How did it go?" after a final, and what the students answered, for the admin.
 const name = k => SUBJECTS.find(s => s[4] === k)?.[0] || k;
@@ -43,5 +43,5 @@ export function AfterAnswers() {
     {v.map((x, i) => <details key={x.s} open={!i}><summary><strong className="en">{name(x.s)}</strong> <span className="mut">({num(x.who.length)})</span></summary>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, textAlign: 'center', padding: '10px 0' }}>{FEEL.map(([r, t, m]) => <div key={r}><strong style={{ fontSize: 28 }}>{num(x.n[r - 1])}</strong><div className="mut"><span aria-hidden="true">{m} </span>{t}</div></div>)}</div>
       <p className="mut">قفلوه من غير رد: {num(x.closed)}</p>
-      {x.who.map(w => <div key={w.u} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><span>{FEEL[w.rate - 1][1]}</span></div>{w.note && <p dir="auto" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{w.note}</p>}</div>)}</details>)}</section>;
+      {x.who.map(w => <div key={w.u} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ overflowWrap: 'anywhere' }}>{w.u}</strong><Owner u={w.u} /><span>{FEEL[w.rate - 1][1]}</span></div>{w.note && <p dir="auto" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{w.note}</p>}</div>)}</details>)}</section>;
 }
