@@ -486,4 +486,6 @@ export default {
   "find.jsx|اكتب رقم الموبايل أو الاسم": "Type a phone number or a name",
   "find.jsx|اكتب رقمين أو حرفين على الأقل.": "Type at least two digits or letters.",
   "find.jsx|مالقيناش حد بالرقم أو الاسم ده.": "No one with this number or name.",
+  // the calendar of the honour board
+  'باليوم': 'By day', 'بالشهر': 'By month', 'بالسنة': 'By year', 'اللي قبله': 'Previous', 'اللي بعده': 'Next', 'النقطة معناها إن فيه مذاكرة اتسجلت. الأرقام من أول ما الموقع اشتغل.': 'A dot means study was recorded. The numbers start when the site started.', 'اقفل التقويم': 'Close the calendar', 'أوائل يوم أو شهر أو سنة من التقويم': 'Top students of any day, month or year', 'أوائل {0}': 'Top students, {0}', 'في القائمة': 'on the list', 'محدش ذاكر في الفترة دي.': 'Nobody studied in this period.', 'محدش جمع نقط في الفترة دي.': 'Nobody earned points in this period.', 'ماكانش ليك وقت مذاكرة في الفترة دي.': 'You had no study time in this period.', 'ماكانش ليك نقط في الفترة دي.': 'You had no points in this period.',
 };
