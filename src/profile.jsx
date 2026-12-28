@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Wait, Icon, Avatar, Meter, num, failText } from './ui.jsx';
 import { SUBJECTS } from './pages.jsx';
+import { Badges } from './badges.jsx';
 import { FriendButton } from './friends.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
@@ -18,6 +19,7 @@ export function Profile({ app }) {
   return <>{back}
     <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1></div></div>
     <div className="row wrap" style={{ gap: 14 }}><button className="btn" onClick={() => app.dare(v.u)}><Icon n="duo" />اتحداه</button><FriendButton key={v.u} app={app} u={v.u} s={v.friend} />{!app.focus && <button className="btn gh" onClick={() => app.askTo({ u: v.u })}><Icon n="help" />اسأله في مادة</button>}</div>
+    <Badges who={v.u} />
     <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${Object.keys(app.me.subs).length} مواد`]]} />
     <section className="card"><h2>النقط في كل مادة</h2>
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
