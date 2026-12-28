@@ -6,6 +6,7 @@ import { fmt, body } from './format.js';
 import { Pic } from './lessons.jsx';
 import { Tables } from './study.jsx';
 import { SUBJECTS } from './pages.jsx';
+import { DonateCard } from './donate.jsx';
 
 const WHY = { answer: 'الإجابة غلط', text: 'غلطة في الكتابة', unclear: 'مش مفهوم', pic: 'الصورة أو الشكل فيه مشكلة', other: 'حاجة تانية', site: 'مشكلة في الموقع', account: 'مشكلة في حسابي', idea: 'اقتراح' };
 const KIND = { q: 'سؤال', card: 'كارت', slide: 'سلايد', essay: 'سؤال مقالي', support: 'رسالة' };
@@ -53,7 +54,7 @@ function Mine({ t, app, load, start }) {
 }
 
 export function Support({ app }) {
-  const { me, act } = app, [v, setV] = useState(null), [bad, setBad] = useState(false), [why, setWhy] = useState('site'), [text, setText] = useState(''), [busy, setBusy] = useState(false), [ok, setOk] = useState(false), list = useRef(null), jump = useRef(app.want === 'mine');
+  const { me, act } = app, [v, setV] = useState(null), [bad, setBad] = useState(false), [why, setWhy] = useState('site'), [text, setText] = useState(''), [busy, setBusy] = useState(false), [ok, setOk] = useState(false), list = useRef(null), jump = useRef(app.want === 'mine'), [liked, setLiked] = useState(false);   // just rated very good or excellent
   const load = () => rpc('my_support').then(x => { setV(x); setBad(false); }).catch(() => setBad(true));
   useEffect(() => { load(); const i = setInterval(() => !document.hidden && load(), 60000); return () => clearInterval(i); }, [me.bell?.last?.id]);
   useEffect(() => { if (v && jump.current) { jump.current = false; list.current?.scrollIntoView({ block: 'start' }); } }, [v]);
@@ -65,7 +66,9 @@ export function Support({ app }) {
         <textarea value={text} onChange={e => { setText(e.target.value); setOk(false); }} maxLength={1000} rows={4} placeholder={why === 'idea' ? 'إيه اللي نفسك يبقى موجود؟' : 'اكتب رسالتك'} aria-label="الرسالة" />
         <div className="row wrap"><button className="btn" disabled={busy || !text.trim()}>ابعت</button><span role="status">{ok && 'وصلت للأدمن.'}</span></div></form>
       <section className="card" ref={list} style={{ scrollMarginTop: 12 }}><h2>رسايلك وبلاغاتك</h2>{!v ? <p className="mut" style={{ padding: '12px 0' }}>{bad ? 'النت فصل. هنجرّب تاني كمان دقيقة.' : 'ثواني...'}</p> : v.list.length ? v.list.map((t, i) => <Mine key={t.id} t={t} app={app} load={load} start={i === 0 && app.want === 'mine'} />) : <p className="mut" style={{ padding: '12px 0' }}>لسه مابعتش حاجة.</p>}</section></div>
-      {v && <Rate key={v.feedback ? 'old' : 'new'} app={app} f={v.feedback} load={load} />}</div></>;
+      <div className="col" style={{ gap: 24 }}>{v && <Rate key={v.feedback ? 'old' : 'new'} app={app} f={v.feedback} load={load} sent={n => setLiked(n >= 4)} />}
+        {liked && <section className="card col" role="status"><h2>مبسوطين إن الموقع عاجبك 💙</h2><p>لو حابب تساعده يكمّل، تقدر تدعمه بأي مبلغ. ده اختياري تمامًا.</p><button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => app.setModal('donate')}>ادعم الموقع</button></section>}
+        <DonateCard /></div></div></>;
 }
 
 // ---------- the rating ----------
@@ -74,12 +77,12 @@ const LEAD = ['', 'الموقع وحش عشان ', 'الموقع مش قوي ع�
 const TAG = { slow: 'بطيء', few: 'الأسئلة قليلة', many: 'الأسئلة كتير', hard: 'الأسئلة صعبة', wrong: 'فيه إجابات غلط', lesson: 'الشرح مش واضح', lost: 'بتوه فيه', phone: 'شكله مش مظبوط على الموبايل', points: 'النقط مش عادلة', bug: 'بيعلّق', l_lesson: 'الشرح', l_qs: 'الأسئلة', l_exams: 'الامتحانات', l_points: 'النقط والترتيب', l_look: 'شكله', l_all: 'إن كل حاجة في مكان واحد' };
 const tags = n => Object.keys(TAG).filter(k => k.startsWith('l_') === (n === 5)), line = (n, l) => l.length ? `${LEAD[n]}${l.map(k => TAG[k]).join('، و')}.` : '';
 const Star = ({ on, s = 34 }) => <svg viewBox="0 0 24 24" width={s} height={s} aria-hidden="true" style={{ flex: 'none' }} fill={on ? 'var(--pri)' : 'none'} stroke={on ? 'var(--pri)' : 'var(--mut)'} strokeWidth="1.6" strokeLinejoin="round"><path d="M12 3l2.7 5.7 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z" /></svg>;
-function Rate({ app, f, load }) {
+function Rate({ app, f, load, sent }) {
   const [n, setN] = useState(f?.stars || 0), [l, setL] = useState(f?.tags || []), [text, setText] = useState(f?.body || ''), [edit, setEdit] = useState(!f), [busy, setBusy] = useState(false);
   // the chosen reasons are written into the comment as one sentence, and what the student wrote around it stays
   const write = (n2, l2) => { const a = line(n, l), b = line(n2, l2); setText(t => (a && t.includes(a) ? t.replace(a, () => b) : b ? (t.trim() ? `${b}\n${t}` : b) : t).replace(/^\n+/, '').slice(0, 1000)); setN(n2); setL(l2); };
   const star = i => i !== n && write(i, l.filter(k => tags(i).includes(k))), tap = k => write(n, l.includes(k) ? l.filter(x => x !== k) : [...l, k]);
-  const send = e => { e.preventDefault(); if (n && !busy) app.act(async () => { await rpc('feedback_send', { p_stars: n, p_tags: l, p_body: text }); await load(); setEdit(false); }, setBusy); };
+  const send = e => { e.preventDefault(); if (n && !busy) app.act(async () => { await rpc('feedback_send', { p_stars: n, p_tags: l, p_body: text }); await load(); setEdit(false); sent(n); }, setBusy); };
   if (!edit) return <section className="card col"><h2>تقييمك للموقع</h2><div className="row" style={{ gap: 2 }} role="img" aria-label={`${n} من 5`}>{[1, 2, 3, 4, 5].map(i => <Star key={i} on={i <= n} s={28} />)}</div>{text && <span className="say">{text}</span>}<p className="mut" role="status">وصل للأدمن، شكرًا ليك.</p><button onClick={() => setEdit(true)} style={{ ...link, alignSelf: 'flex-start' }}>غيّر تقييمك</button></section>;
   return <form className="card col" onSubmit={send}><div><h2>إيه رأيك في الموقع؟</h2><p className="mut">بصراحة، عشان نعرف نصلّح إيه.</p></div>
     <div><div className="row" style={{ gap: 0, marginInlineStart: -7 }} role="group" aria-label="التقييم من 5">{[1, 2, 3, 4, 5].map(i => <button type="button" key={i} aria-label={`${i} من 5، ${STARS[i]}`} aria-pressed={n === i} onClick={() => star(i)} style={{ width: 48, height: 48, display: 'grid', placeItems: 'center' }}><Star on={i <= n} /></button>)}</div><strong style={{ fontWeight: 600, minHeight: 26, display: 'block' }}>{STARS[n]}</strong></div>

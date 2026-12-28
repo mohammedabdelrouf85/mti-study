@@ -4,6 +4,7 @@
 import { rpc } from './api.js';
 import { toured } from './intro.jsx';
 import { allOver } from './closing.jsx';
+import { donateDue } from './donate.jsx';
 import { newsDue } from './whatsnew.jsx';
 
 const once = (key, value) => { try { if (localStorage.getItem(key) === value) return false; localStorage.setItem(key, value); return true; } catch { return false; } };
@@ -18,6 +19,7 @@ const POPUPS = [
   async () => { const h = await rpc('hour_ask'); return h && `hours:${h}`; },                 // 10, 50 or 100 study hours: what helps you study
   async () => await rpc('source_ask') && 'source',                                           // where they heard about the site, once
   async me => !await rpc('my_code') && once(`code:${me.id}`, new Date().toDateString()) && 'code',   // a password account without a recovery code: once a day
+  me => donateDue(me),                                                                         // support the site: once for each account
   me => once(`tip:${me.id}`, new Date().toDateString()) && 'tip',                                 // the tip of the day, the least important
 ];
 
