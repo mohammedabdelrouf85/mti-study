@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { Seg, Meter, num, dur } from './ui.jsx';
 import { Boxes, useAsk, people, date } from './stats.jsx';
+import { PeakHours } from './peak.jsx';
 
 // The study days, a tab of the analysis page: which day had the most study, at what hour, and who studied most in it.
 // A day and an hour are Cairo's.
 const WEEK = [6, 0, 1, 2, 3, 4, 5], weekday = d => new Date(d + 'T00:00:00Z').getUTCDay(), sum = a => a.reduce((x, y) => x + y, 0);
-const hour = h => `\u2067${new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', timeZone: 'UTC' }).format(Date.UTC(2000, 0, 1, h % 24))}\u2069`;
-const span = h => `من ${hour(h)} لـ ${hour(h + 1)}`, long = d => date(d, { weekday: 'long', day: 'numeric', month: 'long' }), name = w => date(`2000-01-0${2 + w}`, { weekday: 'long' });
-const allHours = o => Array.from({ length: 24 }, (_, h) => o[h] || 0), top = list => list.indexOf(Math.max(...list));
+const hour = h => `\u2068${new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', timeZone: 'UTC' }).format(Date.UTC(2000, 0, 1, h % 24))}\u2069`;
+export const span = h => `من ${hour(h)} لـ ${hour(h + 1)}`;
+export const long = d => date(d, { weekday: 'long', day: 'numeric', month: 'long' });
+const name = w => date(`2000-01-0${2 + w}`, { weekday: 'long' });
+export const allHours = o => Array.from({ length: 24 }, (_, h) => o[h] || 0), top = list => list.indexOf(Math.max(...list));
 const Name = ({ x }) => <><strong className="en" style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.u}</strong>{x.admin && <span className="chip">أدمن</span>}{x.gone && <span className="chip">اتمسح</span>}</>;
 
 // the 24 hours of a day, as bars. The exact minutes are under the finger
-function Clock({ list, h = 100 }) {
+export function Clock({ list, h = 100 }) {
   const most = Math.max(1, ...list), best = top(list);
   return <div style={{ direction: 'ltr' }}><div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: h }}>{list.map((x, i) => <div key={i} title={`${span(i)}: ${dur(x)}`} style={{ flex: 1, height: Math.max(x > 0 ? 4 : 1, h * x / most), background: x > 0 ? 'var(--pri)' : 'var(--line)', opacity: i === best ? 1 : .65, borderRadius: x > 0 ? '4px 4px 0 0' : 0 }} />)}</div>
     <div style={{ display: 'flex', borderTop: '1px solid var(--line)', paddingTop: 6 }} aria-hidden="true">{[0, 6, 12, 18].map(x => <span key={x} className="mut" style={{ flex: 1, direction: 'rtl', textAlign: 'left', fontSize: 12 }}>{hour(x)}</span>)}</div></div>;
@@ -30,6 +33,7 @@ export function StudyDays({ admins }) {
     return { w, secs: sum(l.map(d => d.secs)), n: count[w], who: Object.values(who).sort((a, b) => b.secs - a.secs)[0] }; });
   const most = Math.max(1, ...week.map(x => x.secs / x.n)), list = by === 'new' ? D : [...D].sort((a, b) => b.secs - a.secs);
   return <>
+    <PeakHours v={v} />
     <Boxes list={[['أكتر يوم مذاكرة', dur(best.secs), `${long(best.day)}، ${people(best.users)}`], ['المذاكرة بتبقى أكتر', known ? span(peak) : '-', known ? `${dur(hours[peak])} في الساعة دي في كل الأيام` : ''],
       ['أكتر واحد ذاكر في يوم', dur(one.secs), <><span className="en">{one.u}</span>، {long(one.day)}</>], ['متوسط اليوم', dur(sum(D.map(d => d.secs)) / sum(count)), `في ${num(sum(count))} ${sum(count) > 2 && sum(count) < 11 ? 'أيام' : 'يوم'}`]]} />
     <section className="card col"><h2>الساعة كام بيذاكروا</h2><p className="mut">مجموع وقت المذاكرة في كل ساعة، في كل الأيام.</p><Clock list={hours} h={120} />
