@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Wait, Icon, Avatar, Meter, num, failText } from './ui.jsx';
+import { AboutChips } from './about.jsx';
 import { SUBJECTS } from './pages.jsx';
+import { OnProfile } from './challenges.jsx';
 import { Badges } from './badges.jsx';
 import { FriendButton } from './friends.jsx';
 
@@ -17,12 +19,13 @@ export function Profile({ app }) {
   if (!v || own) return <>{back}<Wait bad={bad} again={() => setAgain(again + 1)} /></>;
   const list = SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]), rest = v.total - sum(Object.values(v.subs)), u = v.u, most = Math.max(rest, ...list.map(s => v.subs[s[4]]));
   return <>{back}
-    <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1></div></div>
+    <div className="row" style={{ gap: 16 }}><Avatar u={u} s={72} /><div><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{u}</h1><AboutChips v={v} /></div></div>
     <div className="row wrap" style={{ gap: 14 }}><button className="btn" onClick={() => app.dare(v.u)}><Icon n="duo" />اتحداه</button><FriendButton key={v.u} app={app} u={v.u} s={v.friend} />{!app.focus && <button className="btn gh" onClick={() => app.askTo({ u: v.u })}><Icon n="help" />اسأله في مادة</button>}</div>
     <Badges who={v.u} />
     <Boxes list={[['كل النقط', num(v.total)], ['الترتيب الكلي', v.rank, `من ${num(v.people)}`], ['جمع نقط في', list.length ? subjects(list.length) : 'لسه مفيش', `من ${Object.keys(app.me.subs).length} مواد`]]} />
     <section className="card"><h2>النقط في كل مادة</h2>
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], most)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, most)} /></div>}
-      {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section></>;
+      {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>
+    <OnProfile list={v.chals} go={go} /></>;
 }

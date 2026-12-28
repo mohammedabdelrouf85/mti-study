@@ -5,6 +5,7 @@ import { rpc, removeAccount } from './api.js';
 import { Plan } from './plan.jsx';
 import { Countdown } from './countdown.jsx';
 import { StreakCard } from './streak.jsx';
+import { WheelCard } from './wheel.jsx';
 import { Ready } from './ready.jsx';
 import { Send } from './notify.jsx';
 import { Topics, slides } from './topic.jsx';
@@ -68,9 +69,11 @@ export function Home({ app }) {
     <ClosingCard app={app} />
     <StreakCard s={me.streak} />
     <GoalCard app={app} />
+    <WheelCard app={app} />
     <section className="col"><h2>التخصص</h2><div className="picks">{MAJORS.map(([k, n]) => <button key={k} className="pic" aria-pressed={major === k} onClick={() => setMajor(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{n}</strong><span className="mut">{k === 'mis' ? 'نظم المعلومات الإدارية' : 'المحاسبة'}</span></span></button>)}</div></section>
     <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s)}%</span></span><Meter p={progress(s)} /></> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
     {!(app.focus && me.duels > 0) && <button className="card row cover" onClick={() => app.dare()} style={{ gap: 16, width: '100%', ...(me.duels > 0 && { borderColor: 'var(--pri)' }) }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{!me.duels ? 'اتحدى صاحبك' : me.duels === 1 ? 'عندك تحدي مستنيك' : me.duels === 2 ? 'عندك تحديين مستنيينك' : `عندك ${me.duels} تحديات مستنياك`}</strong><span className="mut">نفس الأسئلة، والأسرع يكسب.</span></span></button>}
+    <button className="card row cover" onClick={() => go('challenges')} style={{ gap: 16, width: '100%' }}><I3 n="cup" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>تحديات المذاكرة</strong><span className="mut">{me.chals?.on > 0 ? `تحدياتك الشغالة: ${num(me.chals.on)}. شوف وصلت لفين.` : me.chals?.new > 0 ? `تحديات عامة مفتوحة: ${num(me.chals.new)}. ادخل مع زمايلك.` : 'ذاكر عدد ساعات معين كل يوم وخد نقط زيادة.'}</span></span></button>
     <FriendsCard app={app} />
     {!app.focus && <AskCard app={app} />}
     {!app.focus && <button className="card row cover" onClick={() => go('posts')} style={{ gap: 16, width: '100%' }}><I3 n="people" /><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>بوستات الدفعة</strong><span className="mut">اقرا كلمة تشجعك، واكتب واحدة لزمايلك.</span></span></button>}
@@ -87,6 +90,7 @@ export const Rules = () => <ul style={{ margin: 0, paddingInlineStart: 20, displ
   <li><strong>كل يوم:</strong> لو ذاكرت 10 دقايق كل يوم بتاخد 5 نقط تاني يوم، وبتزيد 5 كل يوم لحد 30.</li>
   <li><strong>أسئلة بترجعلك:</strong> بعد يوم، وبعدها 3 أيام، وبعدها أسبوع. الصح بـ 4 وبعدها 8 وبعدها 15، وفي صح وغلط بـ 2 وبعدها 4 وبعدها 7.</li>
   <li><strong>غلطاتك:</strong> لو رجعت حليتها صح بعد 10 دقايق أو أكتر بتاخد نص نقط السؤال، مرة واحدة.</li>
+  <li><strong>عجلة الحظ:</strong> كل ساعة مذاكرة في اليوم بلفة، وكل لفة تحدي صغير بـ 5 أو 8 نقط.</li>
   <li><strong>أول 10 كل يوم:</strong> من 50 نقطة للأول لحد 3 للعاشر.</li>
   <li><strong>هدف النهارده:</strong> لو خلصت الهدف اللي حددته كله بتاخد نقط زيادة، لحد 150 في اليوم.</li>
   <li><strong>الكروت:</strong> نقطها بتتثبت بعد الكويز.</li></ul>;
@@ -101,6 +105,7 @@ export function Subject({ app }) {
   return <><div className="col" style={{ gap: 8 }}><button onClick={() => go('home')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل المواد</button><div className="row sp wrap"><h1 className="en">{app.name}</h1></div>{exam && <Countdown start={at(exam)} date={when(exam)} />}<p>وقت مذاكرتك هنا: <strong>{dur(s.secs)}</strong>، منهم النهارده <strong>{dur(s.secs_today)}</strong>. <span className="mut">بيتحسب وانت بتستخدم المادة بس، ويقف لو سبتها دقيقة.</span></p>{s.due > 0 && <p>رجعلك <strong>{num(s.due)}</strong> سؤال النهارده. <button onClick={() => { go('again', 'due'); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>حلهم</button></p>}</div>
     {exam && <NightCard app={app} exam={app.exam} />}
     <RedoCard app={app} />
+    <WheelCard app={app} compact />
     <Ready key={app.sub} app={app} />
     <Plan key={app.plan ? 'on' : 'off'} app={app} days={exam ? Math.max(1, Math.floor((at(exam) - Date.now()) / 864e5)) : 0} />
     <SearchBar app={app} />
@@ -145,10 +150,10 @@ function Here({ people, see }) {
 export const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الكويز', mcq: 'بيحل أسئلة', game: 'بيلعب الأسرع', duel: 'في تحدي', exam: 'في امتحان', essay: 'بيحل مقالي', board: 'بيبص على الترتيب', home: 'على الموقع' };
 export const Dot = ({ on }) => <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: on ? 'var(--ok)' : '#8b8f9c' }} />;
 
-export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحديات', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي', goal: 'هدف النهارده' };
+export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحدي اتنين', chal: 'تحديات المذاكرة', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي', goal: 'هدف النهارده', wheel: 'عجلة الحظ' };
 const OPENS = { 0: ['users', 'all'], 1: ['online'], 3: ['users', 'today'], 7: ['users', 'gone'] };
-// in its own file: only the admin ever needs it
-const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminPosts = later(() => import('./posts.jsx'), 'AdminPosts', 1), AdminAsks = later(() => import('./asks.jsx'), 'AdminAsks', 1);
+// in their own files: only the admin ever needs them
+const UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminPosts = later(() => import('./posts.jsx'), 'AdminPosts', 1), AdminAsks = later(() => import('./asks.jsx'), 'AdminAsks', 1), AdminChallenges = later(() => import('./challenges.jsx'), 'AdminChallenges', 1);
 export function Admin({ app }) {
   const [v, setV] = useState(null), [busy, setBusy] = useState(false), again = useRef(() => {}), [to, setTo] = useState(''), area = useRef(null), [tab, setTab] = useKept('admin.tab', 'home'), [view, setView] = useKept('admin.view', 'recent'), write = useRef(false);
   useEffect(() => { if (app.want === 'inbox') setTab('home'); if (app.want === 'posts') setTab('posts'); if (app.want === 'asks') setTab('asks'); }, [app.want]);
@@ -163,9 +168,13 @@ export function Admin({ app }) {
   const message = u => { setTo(u); write.current = true; setTab('home'); };
   const save = () => app.act(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await rpc('admin_backup'))], { type: 'application/json' })); a.download = `backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, setBusy);
   return <><div className="row sp wrap"><h1>داشبورد الأدمن</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
-    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['posts', 'البوستات'], ['asks', 'أسئلة الزمايل'], ['invite', 'الدعوات'], ['log', 'التحديثات']]} />
+    {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
+    {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
+    {tab === 'home' && !wait.length && !asks.length && <p className="card mut" role="status">مفيش أسامي مستنية موافقتك دلوقتي.</p>}
+    <Seg wrap v={tab} set={setTab} items={[['home', 'الملخص'], ['users', 'اليوزرز'], ['online', `أونلاين (${num(v.online)})`], ['chal', 'التحديات'], ['posts', 'البوستات'], ['asks', 'أسئلة الزمايل'], ['invite', 'الدعوات'], ['log', 'التحديثات']]} />
     {tab === 'log' && <Suspense fallback={<Wait />}><UpdatesLog /></Suspense>}
     {tab === 'posts' && <Suspense fallback={<Wait />}><AdminPosts app={app} /></Suspense>}
+    {tab === 'chal' && <Suspense fallback={<Wait />}><AdminChallenges app={app} /></Suspense>}
     {tab === 'asks' && <Suspense fallback={<Wait />}><AdminAsks app={app} /></Suspense>}
     {tab === 'invite' && <Invites />}
     {tab === 'users' && <People v={v} view={view} setView={setView} message={message} judge={judge} busy={busy} />}
@@ -176,8 +185,6 @@ export function Admin({ app }) {
     <HourAnswers />
     <ResultsAdmin />
     <Inbox app={app} />
-    {wait.length > 0 && <section className="card"><h2>أسماء مستنية مراجعتك</h2><p className="mut">المراجعة الأوتوماتيك ماقدرتش تحكم عليها، ومحدش من الطلاب شايفها.</p>{wait.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> <span className="mut">سجّل {stamp(u.created_at)}</span></span><div className="row"><button className="btn" disabled={busy} onClick={() => judge(u.u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => judge(u.u, false)}>ارفض</button></div></div>)}</section>}
-    {asks.length > 0 && <section className="card"><h2>طلبات تغيير الاسم</h2><p className="mut">المراجعة الأوتوماتيك ماقبلتش الأسماء دي. الاسم القديم شغال لحد ما ترد، والطالب بيوصله إشعار بردك.</p>{asks.map(u => <div key={u.u} className="row line sp wrap"><span><strong className="en">{u.u}</strong> عايز يبقى <strong className="en">{u.ask}</strong></span><div className="row"><button className="btn" disabled={busy} onClick={() => answer(u, true)}>وافق</button><button className="btn gh" disabled={busy} onClick={() => answer(u, false)}>ارفض</button></div></div>)}</section>}
     <ClosingPreview app={app} />
     <Ratings />
     <Send app={app} users={v.list} to={to} setTo={setTo} area={area} />
