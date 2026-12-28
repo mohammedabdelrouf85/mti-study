@@ -1,4 +1,5 @@
-// One popup per visit, the most important first. A new popup is one more line in POPUPS, at the place its importance gives it,
+// One popup per visit, the most important first. One exception (Raouf): support follows the update as soon as it is closed.
+// A new popup is one more line in POPUPS, at the place its importance gives it,
 // and one more kind in the Modal of pages.jsx. It must never open by itself from anywhere else.
 // due: gets the student, answers with the kind of the modal to open, or nothing.
 import { rpc } from './api.js';
@@ -13,13 +14,13 @@ const later = (id, s) => { try { return localStorage.getItem(`result-later:${id}
 const POPUPS = [
   me => !toured(me.id) && 'intro',                                                             // the tour of the site
   async me => await newsDue(me) && 'news',                                                     // the big update, once per student
+  me => donateDue(me),                                                                         // support the site: once for each account, straight after the update (pages.jsx)
   async () => allOver() && await rpc('closing_ask') === 'new' && 'closing',                    // all finals are over: the closing page
   async () => { const s = await rpc('exam_ask'); return s && `after:${s}`; },                  // how did the exam go
   async me => { const s = await rpc('result_ask'); return s && !later(me.id, s) && `result:${s}`; },   // the result is out: what did you get
   async () => { const h = await rpc('hour_ask'); return h && `hours:${h}`; },                 // 10, 50 or 100 study hours: what helps you study
   async () => await rpc('source_ask') && 'source',                                           // where they heard about the site, once
   async me => !await rpc('my_code') && once(`code:${me.id}`, new Date().toDateString()) && 'code',   // a password account without a recovery code: once a day
-  me => donateDue(me),                                                                         // support the site: once for each account
   me => once(`tip:${me.id}`, new Date().toDateString()) && 'tip',                                 // the tip of the day, the least important
 ];
 
