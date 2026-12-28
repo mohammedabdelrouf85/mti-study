@@ -7,16 +7,17 @@ import { rpc } from './api.js';
 // kind: fn (the database call), valid, moves (the parts that are a move of the student), legacy (u of a copy from before
 // it was saved on the account), show (what the page gets from a kept copy), leave (mark it to be sent when the page is hidden)
 const stable = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x);
-let line = Promise.resolve();   // one call at a time
 
 export function carried(kind) {
+  let line = Promise.resolve(); const next = {};   // one call at a time. next: a copy that still waits for its turn is not asked for twice
   const sig = x => x ? stable(kind.moves(x)) : '';
   const kept = (read, key) => {
     let x = null; try { x = JSON.parse(read(key, 'null')); } catch { /* start again */ }
     if (!x || !kind.valid(x)) return null;
     return x.u === undefined ? { ...x, u: kind.legacy(x), rev: 0, dirty: 1 } : x;
   };
-  const sync = (key, read, write) => line = line.then(async () => {
+  const sync = (key, read, write) => next[key] ||= line = line.then(async () => {
+    delete next[key];
     const sent = kept(read, key), got = await rpc(kind.fn, { p_subject: key.split(':')[2], p_state: sent?.dirty ? { ...sent, dirty: undefined } : null }), now = kept(read, key);
     if (!got || !kind.valid(got)) return;
     if (sent?.dirty && got.u === sent.u && sig(got) === sig(sent)) write(key, JSON.stringify({ ...now, rev: got.rev, dirty: sig(now) === sig(sent) ? 0 : 1 }));
