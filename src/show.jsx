@@ -8,7 +8,7 @@ const RATES = [1, 1.25, 1.5], clock = s => `${Math.floor(s / 60)}:${String(Math.
 const HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 
 // the animated explanation of a slide, when it has one. Nothing is downloaded before the student asks for it
-export function Show({ id }) {
+export function Show({ id, label = 'اسمع الشرح بالصوت والحركة' }) {
   const [info, setInfo] = useState(null), [st, setSt] = useState('off'), [bad, setBad] = useState(''), [full, setFull] = useState(false), [small, setSmall] = useState(false), [rate, setRate] = useState(1);
   const root = useRef(null), box = useRef(null), stage = useRef(null), say = useRef(null), bar = useRef(null), au = useRef(null), sc = useRef(null), alive = useRef(true);
   useEffect(() => { let on = true; shows(id.split('_')[0]).then(s => on && setInfo(s[id] || null)); return () => { on = false; }; }, [id]);
@@ -35,7 +35,7 @@ export function Show({ id }) {
   const toggle = () => st === 'on' ? au.current.pause() : au.current.play().catch(() => {}), speed = () => { const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(r); au.current.playbackRate = r; };
   if (!info) return null;
   return <section ref={root} className={`show ${full ? 'full' : ''} ${small ? 'small' : ''}`} aria-label="شرح بالصوت والحركة">
-    {!open && <button className="btn" disabled={st === 'load'} onClick={start} style={{ width: '100%' }}><Icon n="play" />{st === 'load' ? 'الشرح بينزل...' : <>اسمع الشرح بالصوت والحركة <bdi>{clock(info[1])}</bdi></>}</button>}
+    {!open && <button className="btn" disabled={st === 'load'} onClick={start} style={{ width: '100%' }}><Icon n="play" />{st === 'load' ? 'الشرح بينزل...' : <>{label} <bdi>{clock(info[1])}</bdi></>}</button>}
     {bad && <p role="alert">{bad}</p>}
     <div hidden={!open} style={open ? { display: 'contents' } : undefined}>
       <div ref={box} className="box" onClick={toggle}><div ref={stage} className="vs" /></div>
