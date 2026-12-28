@@ -48,6 +48,12 @@ const { Client } = require('pg'), assert = require('assert'), { randomUUID: id }
   for (let i = 1; i <= 20; i++) await as(ziad, 'friend_ask', ['many' + i]); await no('21 open', as(ziad, 'friend_ask', ['many21']), /friend_open/); await as(ziad, 'friend_drop', ['many1']); await no('21 in a day', as(ziad, 'friend_ask', ['many21']), /friend_day/);
   await a.query('delete from app.friends where a=$1 and b in (select id from app.profiles where username like $2)', [nour, 'many%']);
 
+  // the search: by the shown name only
+  const find = async (u, w) => (await as(u, 'friend_search', [w])).map(x => [x.u, x.s]);
+  assert.deepEqual(await find(nour, 'OMA'), [['omar', 'yes']]); assert.deepEqual(await find(nour, 'ia'), [['ziad', await rel(nour, 'ziad')]]); assert.deepEqual(await find(nour, 'nour'), []); for (const w of ['', 'o', null, '%%', '__', '010', '01012345678', '@users', 'users.invalid', 'odd1', 'x'.repeat(31)]) assert.deepEqual(await find(nour, w), [], String(w));
+  assert.deepEqual((await find(nour, alias)).map(x => x[0]), [alias]); assert.equal((await find(odd1, 'ar'))[0][0], 'omar'); assert.deepEqual(Object.keys((await as(nour, 'friend_search', ['oma']))[0]).sort(), ['s', 'u']);
+  for (let i = 0; i < 12; i++) await a.query("update app.profiles set name_state='ok' where id=$1", [await mk('quick' + i)]); assert.equal((await find(nour, 'quick')).length, 8); assert.equal((await find(nour, 'uick'))[0][0], 'quick0'); await a.query("delete from auth.users where email like 'quick%'"); console.log('the search finds shown names, and never phones, emails or hidden names');
+
   // notes
   const k = id(), k2 = id(); await as(nour, 'note_save', [k, 'db1', 'Joins', 'inner join']); await as(nour, 'note_save', [k2, 'isa', '', 'رقمي ٠١٠-١٢٣٤ ٥٦٧٨'.replace('-', ' ')]);
   assert.deepEqual(await as(omar, 'friend_notes'), []); let r = await as(nour, 'note_share', [k, ['omar']]); assert.deepEqual(r.w, ['omar']); assert.deepEqual((await as(nour, 'my_notes', ['db1']))[0].w, ['omar']);
@@ -71,7 +77,7 @@ const { Client } = require('pg'), assert = require('assert'), { randomUUID: id }
   await as(omar, 'friend_drop', ['nour']); assert.deepEqual(await as(nour, 'friend_notes'), []); assert.deepEqual(await as(omar, 'friend_notes'), []); assert(!(await bell(nour)).some(x => x[1] === 'omar')); assert.equal(await rel(nour, 'omar'), null); assert.deepEqual((await as(nour, 'my_notes', ['db1'])).find(x => x.id === k).w, ['sara']); assert.equal((await as(omar, 'my_notes')).length, 1); await no('removing twice', as(omar, 'friend_drop', ['nour']), /friend_gone/);
   await as(omar, 'friend_ask', ['nour']); await as(nour, 'friend_answer', ['omar', true]); assert.deepEqual(await as(omar, 'friend_notes'), []); console.log('remove is silent, and coming back does not bring the notes back');
 
-  await no('anon', as(null, 'friends', [], 'anon'), /permission denied/); await no('no profile', as(null, 'friends'), /no_profile/); for (const f of [['friend_ask', ['x']], ['friend_answer', ['x', true]], ['friend_drop', ['x']], ['friend_notes', []], ['note_share', [k, []]], ['note_report', [k]]]) await no('anon ' + f[0], as(null, ...f, 'anon'), /permission denied/);
+  await no('anon', as(null, 'friends', [], 'anon'), /permission denied/); await no('no profile', as(null, 'friends'), /no_profile/); for (const f of [['friend_ask', ['x']], ['friend_answer', ['x', true]], ['friend_drop', ['x']], ['friend_notes', []], ['friend_search', ['ab']], ['note_share', [k, []]], ['note_report', [k]]]) await no('anon ' + f[0], as(null, ...f, 'anon'), /permission denied/);
   const c = await open(); await c.query('set role authenticated'); for (const t of ['friends', 'note_shares']) await no(t, c.query('select * from app.' + t), /permission denied/); await c.end();
   // an account that goes
   await a.query('delete from auth.users where id=$1', [sara]); assert(!(await ranks(nour)).some(x => x[1] === 'sara')); assert.equal((await a.query('select count(*)::int n from app.friends where $1 in (a,b)', [sara])).rows[0].n, 0);
