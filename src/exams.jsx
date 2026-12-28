@@ -4,6 +4,7 @@ import { Icon, Drain, Wait, Html, pts, num, dur, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Question, Tables, tick } from './study.jsx';
 import { Flag } from './support.jsx';
+import { EXAM, Out, ExamNote, essayOut } from './scope.jsx';
 import { Asked } from './why.jsx';
 import { Mood } from './mood.jsx';
 import { recall, keep } from './spot.js';
@@ -33,9 +34,10 @@ export function Exams({ app }) {
     <div className="row wrap" style={{ gap: 8 }}><button className={`btn ${e.tries && !on ? 'gh' : ''}`} disabled={lock || busy || (l.open && !on)} onClick={() => on ? start(e) : setAsk(e)}>{on ? 'كمّل الامتحان' : e.tries ? 'امتحن تاني' : 'ابدأ'}</button>{e.last && <button disabled={busy} onClick={() => review(e.last)} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>راجع آخر ورقة</button>}</div></div>; };
   const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(230px,100%),1fr))', gap: 14 };
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>الامتحانات</h1></div>
+    <ExamNote sub={sub}>أسئلة الاختيار والصح والغلط في الامتحانات الشاملة كلها من الشباتر دي. أي سؤال برّاها عليه علامة «مش في الامتحان».</ExamNote>
     {!l ? <Wait bad={bad} again={load} /> : <>
       {l.open && <div className="card row sp wrap" style={{ borderColor: 'var(--pri)' }}><div style={{ flex: '1 1 260px' }}><h2>عندك امتحان مفتوح والوقت شغال</h2><p className="mut">{NAME[l.open.kind]} {l.open.n}{here ? '' : ' في مادة تانية'}. كمّله أو سلّمه قبل ما تبدأ غيره.</p></div><button className="btn" disabled={busy} onClick={() => act(async () => { const r = await rpc('exam_state', { p_try: l.open.id }); if (here || r.done) setX(r); else app.open(l.open.subject, 'exams'); }, setBusy)}>كمّل</button></div>}
-      <section className="col"><div><h2>10 امتحانات شاملة</h2><p className="mut">من الأكتر توقعًا للأقل، وكل امتحان بيغطي المادة كلها. أول مرة تجيب 50% أو أكتر بتاخد نقطة عن كل درجة.</p></div><div style={grid}>{full.map(e => <Tile key={e.id} e={e} />)}</div></section>
+      <section className="col"><div><h2>10 امتحانات شاملة</h2><p className="mut">{EXAM[sub] ? 'من الأكتر توقعًا للأقل، من أجزاء الامتحان. أول مرة تجيب 50% أو أكتر بتاخد نقطة عن كل درجة.' : 'من الأكتر توقعًا للأقل، وكل امتحان بيغطي المادة كلها. أول مرة تجيب 50% أو أكتر بتاخد نقطة عن كل درجة.'}</p></div><div style={grid}>{full.map(e => <Tile key={e.id} e={e} />)}</div></section>
       <section className="col"><div><h2>5 امتحانات للأوائل</h2><p className="mut">{l.avg >= l.need ? 'مفتوحة ليك. أسئلة صعبة، وكل ما تجاوب أسرع نقطك تزيد.' : `بتفتح لما متوسطك في العشرة يوصل ${l.need}%. متوسطك دلوقتي ${l.avg}%، والامتحان اللي ماحلتوش بصفر.`}</p></div>{top.length ? <div style={grid}>{top.map(e => <Tile key={e.id} e={e} lock={l.avg < l.need} />)}</div> : <p className="card mut">بنجهز أسئلة الأوائل للمادة دي.</p>}</section></>}
     {ask && <div className="modal" role="dialog" aria-modal="true" aria-labelledby="exam-ask" style={{ position: 'fixed', inset: 0, zIndex: 50, background: '#000a', display: 'grid', placeItems: 'center', padding: 16, overflowY: 'auto' }}><div className="card col" style={{ maxWidth: 480, width: '100%' }}>
       <h2 id="exam-ask">{NAME[ask.kind]} {ask.n}</h2>{ask.kind === 'full' ? <ul style={{ paddingInlineStart: 22, display: 'grid', gap: 8 }}><li>معاك {mins(ask.secs)}، محسوبة على قد طول كل سؤال وصعوبته ومعاها 10 ثواني زيادة للسؤال.</li><li>الوقت بيكمل حتى لو قفلت الصفحة.</li><li>إجاباتك بتتحفظ لوحدها، وتقدر تغيرها لحد ما تسلّم.</li><li>جهّز ورقة وقلم للجزء المقالي.</li><li>طول ما الامتحان مفتوح، باقي الأسئلة على الموقع مقفولة.</li></ul> : <ul style={{ paddingInlineStart: 22, display: 'grid', gap: 8 }}><li>{ask.qs} أسئلة، وكل سؤال ليه وقت على قد طوله وصعوبته، ومعاه 10 ثواني زيادة.</li><li>الإجابة الصح من 20 نقطة، وتنزل مع الوقت لحد 5.</li><li>النقط بتتحسب في أول مرة بس، ولازم نص الأسئلة صح.</li></ul>}
@@ -44,7 +46,7 @@ export function Exams({ app }) {
   </>;
 }
 
-const Written = ({ w, i, data, exam }) => <div className="card col" style={{ gap: 12 }}><div className="row sp"><strong>مقالي {i + 1}</strong>{w.secs && <span className="chip"><Icon n="clock" s={15} />وقته {long(w.secs)}</span>}<Flag k="written" id={`${exam}:${i}`} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(w.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(w.q[1])} />{w.db && <Tables t={data.extra.tables?.[w.db]} />}
+const Written = ({ w, i, data, exam }) => <div className="card col" style={{ gap: 12 }}><div className="row sp"><span className="row" style={{ gap: 8 }}><strong>مقالي {i + 1}</strong><Out on={essayOut(data.sub, w)} /></span>{w.secs && <span className="chip"><Icon n="clock" s={15} />وقته {long(w.secs)}</span>}<Flag k="written" id={`${exam}:${i}`} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(w.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(w.q[1])} />{w.db && <Tables t={data.extra.tables?.[w.db]} />}
   {(w.s || w.a) && <details><summary>الإجابة النموذجية</summary>{w.s ? <pre className="code" style={{ marginTop: 10 }}>{w.s}</pre> : <div className="col" style={{ paddingTop: 10 }}><Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(w.a[0], 1)} /><Html lang="ar" h={body(w.a[1])} /></div>}</details>}</div>;
 
 const useClock = until => { const [now, setNow] = useState(Date.now()); useEffect(() => { const i = setInterval(() => setNow(v => tick(until, v)), 250); return () => clearInterval(i); }, []); return Math.max(0, (until - now) / 1000); };
