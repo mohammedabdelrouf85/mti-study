@@ -33,7 +33,7 @@ import { Mine } from './mine.jsx';
 import { Friends } from './friends.jsx';
 import { HarvestCard } from './harvestcard.jsx';
 const device = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900) ? 'phone' : 'laptop';
-const PIC3 = { home: 'home', board: 'cup', progress: 'chart', stats: 'list', admin: 'shield' };
+const PIC3 = { home: 'home', friends: 'people', board: 'cup', progress: 'chart', stats: 'list', admin: 'shield' };
 const STUDY = ['subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duel', 'easy', 'mine', 'hard'], DOES = { night: 'cards', flash: 'cards', quiz: 'quiz', mcq: 'mcq', tf: 'mcq', again: 'mcq', weak: 'mcq', hard: 'mcq', game: 'game', duel: 'duel', exams: 'exam', essay: 'essay', tables: 'essay', board: 'board' }, PAGES = { home: Home, subject: Subject, part: Part, flash: Flash, quiz: Quiz, mcq: Mcq, tf: TrueFalse, again: Again, weak: Weak, hard: Hard, game: Game, exams: Exams, essay: Essays, tables: TableEssays, lessons: Lessons, night: Night, duels: Duels, duel: Duel, challenges: Challenges, board: Board, account: Account, admin: Admin, stats: Stats, profile: Profile, support: Support, progress: Progress, story: Story, closing: Closing, easy: Easy, mine: Mine, friends: Friends, posts: Posts, streak: StreakPage, harvest: Harvest };
 const BY = ['part', 'lessons', 'flash', 'mcq', 'tf'];   // pages that can be opened again on something else
 const read = (k, v) => { try { return localStorage.getItem(k) ?? v; } catch { return v; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
@@ -154,11 +154,12 @@ function App() {
   if (me.name === 'no') return <div className={skin}><Rename old={me.username} google={me.google} out={out} done={load} /></div>;
 
   const app = { me, setMe, data, sub, want: want.current, topic: topic.current, first: first.current, search: () => setFind(true), hot, name: SUBJECTS.find(s => s[4] === sub)?.[0], people, who, see, duel, foe, dare, fight, join, go, open, refresh, flush, act, out, setModal, look, setLook: l => reveal(() => flushSync(() => setLook(l))), theme, setTheme: t => reveal(() => flushSync(() => setTheme(t))), noCode, setNoCode, plan, setPlan, runPlan, advance, timer, setTimer, focus, did, night, setNight, nightReady, missed, exam: +examAt(SUBJECTS.find(s => s[4] === sub)?.[1]), step: plan && !plan.end ? plan.steps[plan.i] : null, addPts: n => setMe(m => ({ ...m, today: m.today + n })) }, Page = PAGES[page] || Home, calm = !['exams', 'game', 'quiz', 'duel'].includes(page);   // no search and no online button while answers are being tested
-  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'duels', 'duel', 'challenges', 'easy', 'mine', 'hard', 'posts', 'streak']], ['board', 'الترتيب', 'cup', ['board', 'profile', 'friends']], ['progress', 'تقدمي', 'chart', ['progress', 'story', 'closing', 'harvest']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const tabs = [['home', 'الرئيسية', 'home', ['home', 'subject', 'part', 'flash', 'quiz', 'mcq', 'tf', 'again', 'weak', 'game', 'exams', 'essay', 'tables', 'lessons', 'night', 'challenges', 'easy', 'mine', 'hard', 'posts', 'streak']], ['friends', 'أصحابي', 'people', ['friends', 'duels', 'duel']], ['board', 'الترتيب', 'cup', ['board', 'profile']], ['progress', 'تقدمي', 'chart', ['progress', 'story', 'closing', 'harvest']], ...(me.admin ? [['stats', 'التحليل', 'list', ['stats']], ['admin', 'الأدمن', 'shield', ['admin']]] : [])];
+  const waiting = focus ? 0 : (me.friend_asks || 0) + (me.duels || 0);   // friend requests and challenges that wait
   return <Reports.Provider value={reports}><Look.Provider value={look}><div className={skin}><div className="cq">
     <header className="top"><div className="barin">
       <button onClick={() => go('home')} className="en logo" aria-label="MTI-Study"><span>MTI-Study</span><img src="icon.svg" alt="" width="32" height="32" /></button>
-      <nav aria-label="الصفحات">{tabs.map(([k, n, , on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><I3 n={PIC3[k]} />{n}</button>)}</nav>
+      <nav aria-label="الصفحات">{tabs.map(([k, n, , on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><I3 n={PIC3[k]} />{n}{k === 'friends' && waiting > 0 && <b className="tabn en" aria-label={`${waiting} مستنيين`}>{waiting}</b>}</button>)}</nav>
       {calm && <TopSearch app={app} />}
       <div className="tools"><span className="chip"><Count n={me.total} /><span className="unit"> نقطة</span></span><StreakPill s={me.streak} on={page === 'streak'} go={() => go('streak')} />{!focus && <button className="postbtn" onClick={() => go('posts')} aria-current={page === 'posts' ? 'page' : undefined} aria-label="البوستات" title="البوستات"><I3 n="posts" /></button>}{me.bell && <Bell key={me.id} quiet={focus} me={me} setMe={setMe} load={refresh} go={p => p === 'profile' || p === 'mydata' ? go('account', 'data') : p === 'duels' ? dare() : p === 'inbox' ? go('admin', 'inbox') : p === 'mod' ? go('admin', 'posts') : p === 'support' ? go('support', 'mine') : go(p)} />}<Me app={app} /></div>
     </div></header>
@@ -166,7 +167,7 @@ function App() {
     {calm && !focus && <Online app={app} />}
     <Clock app={app} />
     {import.meta.env.MODE !== 'one' && <Music />}
-    <div className="tabs" role="navigation" aria-label="الصفحات">{tabs.map(([k, n, i, on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><I3 n={PIC3[k]} />{n}</button>)}</div>
+    <div className="tabs" role="navigation" aria-label="الصفحات">{tabs.map(([k, n, i, on]) => <button key={k} onClick={() => go(k)} aria-current={on.includes(page) ? 'page' : undefined}><I3 n={PIC3[k]} />{n}{k === 'friends' && waiting > 0 && <b className="tabn en" aria-label={`${waiting} مستنيين`}>{waiting}</b>}</button>)}</div>
   </div>{find && <Search app={app} close={() => setFind(false)} />}{modal && <Modal key={modal} app={app} kind={modal} />}{rep && <ReportBox app={app} item={rep} close={() => setRep(null)} />}{toast && <div className="toast" role="alert">{toast}</div>}</div></Look.Provider></Reports.Provider>;
 }
 // another site must not show this one inside a frame
