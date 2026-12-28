@@ -12,6 +12,7 @@ import { InviteCard } from './invite.jsx';
 import { OnProfile } from './challenges.jsx';
 import { Badges } from './badges.jsx';
 import { About, AboutChips } from './about.jsx';
+import { MyStudyStats } from './study-stats.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
 const date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
@@ -30,10 +31,10 @@ export function Account({ app }) {
     <StreakCard s={me.streak} />
     <Badges who="" />
     <Seg wrap v={tab} set={setTab} items={[['me', 'مذاكرتي'], ['data', 'بياناتي'], ['set', 'الإعدادات']]} />
-    {tab === 'data' ? <Data app={app} v={v} save={x => setV(o => ({ ...o, ...x }))} wait={!v && <Wait bad={bad} again={() => setAgain(again + 1)} />} /> : tab === 'set' ? <Settings app={app} /> : <Study app={app} v={v} wait={!v && <Wait bad={bad} again={() => setAgain(again + 1)} n={2} />} />}</>;
+    {tab === 'data' ? <Data app={app} v={v} save={x => setV(o => ({ ...o, ...x }))} wait={!v && <Wait bad={bad} again={() => setAgain(again + 1)} />} /> : tab === 'set' ? <Settings app={app} /> : <Study app={app} v={v} save={x => setV(o => ({ ...o, ...x }))} wait={!v && <Wait bad={bad} again={() => setAgain(again + 1)} n={2} />} />}</>;
 }
 
-function Study({ app, v, wait }) {
+function Study({ app, v, save, wait }) {
   const { me, go } = app, [by, setBy] = useKept('account.by', 'kind');
   const d = me.today - me.yesterday, S = Object.values(me.subs), all = k => S.reduce((a, s) => a + s[k], 0), right = all('ok'), n = all('done'), studied = SUBJECTS.filter(s => me.subs[s[4]]), most = Math.max(1, ...studied.map(s => me.subs[s[4]].secs));
   const list = v ? SUBJECTS.filter(s => v.subs[s[4]]).sort((a, b) => v.subs[b[4]] - v.subs[a[4]]) : [], rest = v ? v.total - sum(Object.values(v.subs)) : 0, top = v ? Math.max(rest, ...list.map(s => v.subs[s[4]])) : 0;
@@ -44,6 +45,7 @@ function Study({ app, v, wait }) {
       {list.map(([en, , , , k]) => <div key={k} className="line"><div className="row sp" style={{ paddingBottom: 6 }}><strong className="en" style={{ fontWeight: 600 }}>{en}</strong><strong className="en">{num(v.subs[k])}</strong></div><Meter p={pct(v.subs[k], top)} /></div>)}
       {rest > 0 && <div className="line"><div className="row sp" style={{ paddingBottom: 6 }}><span><strong style={{ fontWeight: 600 }}>نقط عامة</strong> <span className="mut">مش تابعة لمادة</span></span><strong className="en">{num(rest)}</strong></div><Meter p={pct(rest, top)} /></div>}
       {!v.total && <p className="mut" style={{ paddingTop: 10 }}>لسه مفيش نقط.</p>}</section>}
+    {v?.stats?.show && <MyStudyStats s={v.stats} saved={stats => save({ stats })} />}
     {v && <OnProfile list={v.chals} own go={go} />}
     <section className="card col" style={{ gap: 10 }}><div className="row sp wrap"><h2>نقطك جت منين</h2><Private /></div>
       {v?.mine && <Seg v={by} set={setBy} items={[['kind', 'حسب النوع'], ['subject', 'حسب المادة']]} />}
