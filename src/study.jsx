@@ -9,6 +9,7 @@ import { STEP, full } from './plan.jsx';
 import { scope, isPart, back as goBack } from './topic.jsx';
 import { Flag } from './support.jsx';
 import { Asked } from './why.jsx';
+import { RateList } from './mood.jsx';
 import { inTurn } from './ready.jsx';
 import { useKept, recall, keep } from './spot.js';
 
@@ -101,6 +102,7 @@ export function Quiz({ app }) {
     <div className="row sp wrap"><Back go={goBack(app)}>كويز الكروت</Back><span className="mut">{over ? '' : `سؤال ${at + 1} من ${z.items.length}`}</span></div>
     {over ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><div className="ruq en" style={{ fontSize: 72, fontWeight: 700, color: 'var(--red)', lineHeight: 1.2 }}>{right}/{z.items.length}</div><h1>{got ? `اتثبتلك ${pts(got)}` : 'المرة الجاية أحسن'}</h1><p>{right === z.items.length ? 'كله صح. كمّل كده.' : !slip ? 'راجع تصحيح الجمل اللي غلطت فيها.' : 'الكروت اللي غلطت فيها رجعت لخانة "لسه بتعلمها" عشان تراجعها.'}</p><div className="row wrap" style={{ justifyContent: 'center' }}>{night ? <button className="btn" onClick={() => go('night')}>كمّل المراجعة</button> : app.step && full(app.step) ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : <button className="btn" onClick={() => go('flash', '', app.topic)}>{app.step || app.topic ? 'كمّل الكروت' : '10 كروت كمان'}</button>}<button className="btn gh" onClick={() => goBack(app)()}>{isPart(app.topic) ? 'ارجع للموضوع' : 'ارجع للمادة'}</button></div></div>
       : <Asked key={it.pos} app={app} q={q} wrong={it.choice !== null && !it.ok} next={next} cta={at + 1 < z.items.length ? 'السؤال اللي بعده' : 'شوف النتيجة'}><Question q={q} data={data} busy={busy} choice={it.choice ?? choice} res={it.choice !== null ? it : null} pick={pick} next={next} on={it.ok ? `صح، +${it.pts}` : q.tf ? 'غلط' : 'غلط، والكارت رجعلك تراجعه'} cta={at + 1 < z.items.length ? 'السؤال اللي بعده' : 'شوف النتيجة'} /></Asked>}
+    {over && <RateList list={z.items.map(i => qs.get(i.q))} />}
   </div>;
 }
 
@@ -150,14 +152,14 @@ export function Bank({ app, kind, list0, title, ids, from = 0, onAt, onEnd }) {
 export const tick = (until, was) => { const now = Date.now(); return Math.ceil((until - was) / 1000) === Math.ceil((until - now) / 1000) ? was : now; };
 // the server keeps the clock; the bar here only shows it
 export function Game({ app }) {
-  const { data, go, act, sub, setMe, addPts } = app, [span, setSpan] = useState('day'), [b, setB] = useState(null), [g, setG] = useState(null), [it, setIt] = useState(null), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [end, setEnd] = useState(null), [sum, setSum] = useState({ pts: 0, hits: 0 }), [busy, setBusy] = useState(false), [now, setNow] = useState(0);
+  const { data, go, act, sub, setMe, addPts } = app, [span, setSpan] = useState('day'), [b, setB] = useState(null), [g, setG] = useState(null), [it, setIt] = useState(null), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [end, setEnd] = useState(null), [sum, setSum] = useState({ pts: 0, hits: 0 }), [busy, setBusy] = useState(false), [now, setNow] = useState(0), played = useRef([]);
   const qs = useMemo(() => new Map(data.all.map(q => [q.id, q])), [data]), sent = useRef(false), playing = it && !end;
   useEffect(() => { let on = true; if (!playing) rpc('game_board', { p_subject: sub, p_span: span }).then(x => on && setB(x)).catch(() => on && setB({ rows: [], bad: 1 })); return () => { on = false; }; }, [span, end, !playing]);
   const next = id => act(async () => {
     const r = await rpc('next_game', { p_game: id }); setRes(null); setChoice(-1); sent.current = false; scrollTo(0, 0);
-    if (r.end) { setEnd(r.end); if (r.end.paid) { addPts(r.end.paid); setMe(m => ({ ...m, total: m.total + r.end.paid })); } } else { setNow(Date.now()); setIt({ ...r, until: Date.now() + r.left * 1000 }); }
+    if (r.end) { setEnd(r.end); if (r.end.paid) { addPts(r.end.paid); setMe(m => ({ ...m, total: m.total + r.end.paid })); } } else { played.current.push(r.q); setNow(Date.now()); setIt({ ...r, until: Date.now() + r.left * 1000 }); }
   }, setBusy);
-  const start = () => act(async () => { const x = await rpc('start_game', { p_subject: sub }); setG(x.id); setEnd(null); setSum({ pts: 0, hits: 0 }); await next(x.id); }, setBusy);
+  const start = () => act(async () => { const x = await rpc('start_game', { p_subject: sub }); setG(x.id); setEnd(null); setSum({ pts: 0, hits: 0 }); played.current = []; await next(x.id); }, setBusy);
   const pick = i => { if (sent.current) return; sent.current = true; setChoice(i); act(async () => { const r = await rpc('answer_game', { p_game: g, p_pos: it.pos, p_choice: i }); setRes(r); if (!r.ok) setMe(m => ({ ...m, qs: { [it.q]: 0, ...m.qs } })); setSum(s => ({ pts: s.pts + r.pts, hits: s.hits + (r.ok ? 1 : 0) })); }, setBusy).then(ok => { if (!ok) sent.current = false; }); };
   const left = it ? Math.max(0, (it.until - now) / 1000) : 0;
   useEffect(() => { if (!playing || res) return; const i = setInterval(() => { setNow(v => tick(it.until, v)); if (Date.now() >= it.until) pick(-1); }, 100); return () => clearInterval(i); }, [playing, res, it]);
@@ -170,6 +172,7 @@ export function Game({ app }) {
     <Back go={go}><span className="en">{app.name}</span></Back>
     {end ? <section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '32px 20px' }}><div className="ruq en" style={{ fontSize: 72, fontWeight: 700, color: 'var(--pri)', lineHeight: 1.2 }}>{end.score}</div><h1>{end.hits} صح من 10</h1><p>{end.paid ? `اتضافلك ${pts(end.paid)}.` : end.hits >= 6 ? 'الأسئلة دي أخدت نقطها قبل كده.' : 'النقط بتتثبت من 6 إجابات صح. جرّب تاني.'}</p><button className="btn" disabled={busy} onClick={start}>العب تاني</button></section>
       : <section className="board col" style={{ padding: '28px 26px', gap: 12 }}><h1 className="ruq" style={{ fontSize: 44 }}>الأسرع</h1><p style={{ fontSize: 17 }}>10 أسئلة، وكل سؤال 20 ثانية. الإجابة الصح بتبدأ من 15 نقطة وتنزل مع الوقت لحد 3.</p><p>لازم 6 صح على الأقل عشان النقط تتثبت، وكل سؤال نقطه بتتحسب مرة واحدة. لو خرجت في النص الجولة بتخلص.</p><button className="btn" disabled={busy} onClick={start} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start' }}>ابدأ الجولة</button></section>}
+    {end && <RateList list={played.current.map(id => qs.get(id)).filter(Boolean)} />}
     <section className="card row" style={{ gap: 16 }}><span aria-hidden="true" style={{ fontSize: 34, lineHeight: 1 }}>🎁</span><div><h2>الجوائز قريبًا</h2><p className="mut">هنعلن عنها هنا.</p></div></section>
     <section className="card col"><div className="row sp wrap"><h2>أسرع الجولات</h2><div className="seg">{[['day', 'النهارده'], ['week', 'الأسبوع'], ['all', 'الكل']].map(([k, n]) => <button key={k} aria-pressed={span === k} onClick={() => setSpan(k)}>{n}</button>)}</div></div>
       {!b ? <Wait /> : b.bad ? <p className="mut">{failText()}</p> : b.rows.length ? <div>{b.rows.map(p => <Row key={p.r} p={p} see={app.see} />)}{b.me?.r > 10 && <p className="mut" style={{ paddingTop: 12 }}>ترتيبك {b.me.r} بـ {pts(b.me.pts)}.</p>}</div> : <p className="mut">لسه محدش كمّل جولة بـ 6 صح. ابدأ انت.</p>}</section>
