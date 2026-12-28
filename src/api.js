@@ -9,7 +9,7 @@ export const savedUser = () => { try { return JSON.parse(localStorage.getItem('d
 const email = u => `${u.trim().toLowerCase()}@users.invalid`;
 
 // calls that only read: a lost answer is asked for again. All others change something, so they are sent once
-const READS = new Set('many admin_opinions my_moods survey_due admin_confused asks badges bell board challenges closing_ask content duel_view duels easy_list english essay_list essay_state exam_ask exam_list exam_state explain explain_why friend_notes friends game_board goals hardest home_state hot lesson lesson_list lesson_pic my_closing my_code my_harvest my_misses my_notes my_progress my_support notices parts pictures post_says posts profile readiness result_ask search show show_list site_stats source_ask study_board subject_state wheel_state why_wrong'.split(' '));
+const READS = new Set('many admin_find admin_user admin_opinions my_moods survey_due admin_confused asks badges bell board challenges closing_ask content duel_view duels easy_list english essay_list essay_state exam_ask exam_list exam_state explain explain_why friend_notes friends game_board goals hardest home_state hot lesson lesson_list lesson_pic my_closing my_code my_harvest my_misses my_notes my_progress my_support notices parts pictures post_says posts profile readiness result_ask search show show_list site_stats source_ask study_board subject_state wheel_state why_wrong'.split(' '));
 // calls that can travel together. A page asks for up to ten things as it opens: what is asked for at the same moment goes in one trip (public.many in 0083_speed.sql has the same names).
 // What is slow, big or changes something goes alone
 const PACK = new Set('asks badges board challenges closing_ask duels easy_list exam_ask goals hardest home_state hot hour_ask lesson_list my_code my_major my_misses my_moods night_sync parts pictures plan_sync profile readiness result_ask show_list source_ask study_board subject_state survey_due'.split(' '));
@@ -49,7 +49,7 @@ async function english(x) {
   const swap = v => { if (typeof v === 'string') return AR.test(v) ? v.split('\n').map(l => (known.get(l) ?? l).replace(/^\u0637\u0627\u0644\u0628 (\d+)$/, 'Student $1')).join('\n') : v; if (v && typeof v === 'object') for (const i in v) v[i] = swap(v[i]); return v; };
   const out = swap(x); if (!full && out && typeof out === 'object') partly.add(out); return out;
 }
-export const rpc = async (name, args) => { const x = await call(name, args); return EN && !['lesson_pic', 'admin_backup', 'my_notes', 'note_save', 'note_share', 'friend_notes', 'post_send', 'post_says', 'posts', 'admin_posts', 'asks', 'admin_asks', 'night_sync', 'plan_sync'].includes(name) ?   /* a student's own words are never touched */ english(x) : x; };
+export const rpc = async (name, args) => { const x = await call(name, args); return EN && !['lesson_pic', 'admin_backup', 'my_notes', 'note_save', 'note_share', 'friend_notes', 'post_send', 'post_says', 'posts', 'admin_posts', 'admin_user', 'admin_find', 'asks', 'admin_asks', 'night_sync', 'plan_sync'].includes(name) ?   /* a student's own words are never touched */ english(x) : x; };
 // what the student did in a subject. "fix" comes as seconds until the points of a mistake can be taken, and is kept as a time
 export async function subjectState(k) { const s = await rpc('subject_state', { p_subject: k }), now = Date.now(); return { ...s, fix: Object.fromEntries(Object.entries(s.fix || {}).map(([q, n]) => [q, now + n * 1000])) }; }
 export async function login(username, password) {
