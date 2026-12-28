@@ -3,6 +3,7 @@ import { useKept } from './spot.js';
 import { rpc } from './api.js';
 import { Wait, Icon, Seg, num, dur, failText } from './ui.jsx';
 import { Line } from './chart.jsx';
+import { DayList } from './daylist.jsx';
 
 // "تحليل": the numbers of the whole site, for every student. The server sends totals only, never a name.
 const cairo = (t, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'Africa/Cairo' }).format(new Date(t));
@@ -10,7 +11,7 @@ const day = (d, o) => cairo(d + 'T12:00:00Z', o);
 const hour = t => cairo(t, { hour: 'numeric', minute: '2-digit' });
 const students = n => n === 1 ? 'طالب واحد' : n === 2 ? 'طالبين' : `${num(n)} ${n > 2 && n < 11 ? 'طلاب' : 'طالب'}`;
 const hours = s => s < 3600 ? dur(s) : `${num(Math.round(s / 360) / 10)} ساعة`;
-const SPANS = [['today', 'النهارده'], ['h24', 'آخر 24 ساعة'], ['d7', 'آخر 7 أيام'], ['d30', 'آخر 30 يوم'], ['m3', 'آخر 3 شهور'], ['all', 'من الأول']];
+const SPANS = [['today', 'النهارده'], ['h24', 'آخر 24 ساعة'], ['d3', 'آخر 3 أيام'], ['d7', 'آخر 7 أيام'], ['d30', 'آخر 30 يوم'], ['m3', 'آخر 3 شهور'], ['all', 'من الأول']];
 const WHAT = [['study', 'المذاكرة'], ['site', 'على الموقع'], ['came', 'دخلوا']];
 const cell = { padding: '10px 3px', textAlign: 'start' };
 
@@ -32,8 +33,9 @@ export function Numbers() {
     <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(150px,45%),1fr))', gap: 20 }}>{boxes.map(([a, b, c]) => <div key={a}><div className="mut">{a}</div><strong style={{ fontSize: 'clamp(22px,6vw,32px)', lineHeight: 1.35, display: 'block' }}>{b}</strong><div className="mut">{c}</div></div>)}</div>
     <section className="card col"><h2>على حسب المدة</h2>
       <table style={{ width: '100%', fontSize: 'clamp(12px,3.3vw,16px)' }}><thead><tr>{['المدة', 'دخلوا', 'مذاكرة', 'على الموقع'].map(h => <th key={h} scope="col" style={cell}>{h}</th>)}</tr></thead>
-        <tbody>{SPANS.map(([id, name]) => <tr key={id}><th scope="row" style={cell}>{name}</th><td style={cell}>{num(v.spans[id].came)}</td><td style={cell}><strong>{dur(v.spans[id].study)}</strong></td><td style={cell}>{dur(v.spans[id].site)}</td></tr>)}</tbody></table>
+        <tbody>{SPANS.filter(([id]) => v.spans[id]).map(([id, name]) => <tr key={id}><th scope="row" style={cell}>{name}</th><td style={cell}>{num(v.spans[id].came)}</td><td style={cell}><strong>{dur(v.spans[id].study)}</strong></td><td style={cell}>{dur(v.spans[id].site)}</td></tr>)}</tbody></table>
       {age < 90 && <p className="mut">الموقع اتفتح يوم {day(v.born, { day: 'numeric', month: 'long' })}، فأي مدة أطول من عمره هي نفسها "من الأول".</p>}</section>
+    <DayList id="numbers.days" days={[...v.days].reverse()} cols={[{ k: 'study', name: 'المذاكرة', say: dur }, { k: 'site', name: 'على الموقع', say: dur }, { k: 'came', name: 'دخلوا', say: students, avg: true }]} />
     <section className="card col"><h2>الرسم البياني</h2>
       <Seg v={k} set={setK} items={WHAT} />
       <Seg v={by} set={setBy} items={[['days', 'يوم بيوم'], ['hours', 'آخر 24 ساعة']]} />

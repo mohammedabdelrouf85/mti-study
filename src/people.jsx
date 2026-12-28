@@ -5,6 +5,7 @@ import { Icon, Avatar, Seg, Meter, num, pts, ago, dur, failText, Wait } from './
 import { SUBJECTS, Dot, DOING } from './pages.jsx';
 import { stamp } from './stamp.js';
 import { One } from './totals.jsx';
+import { Periods, isDay } from './daylist.jsx';
 
 // The students of the admin page: who is online now, and every account filtered and sorted. Nothing new is asked of
 // the server: the list is the one of the admin page, the time on the site is admin_times, the deleted accounts are admin_notes.
@@ -55,7 +56,7 @@ export function People({ v, view, setView, ...x }) {
   const [f, setF] = useKept('admin.f', ''), [dev, setDev] = useKept('admin.dev', ''), [g, setG] = useKept('admin.g', ''), [sub, setSub] = useKept('admin.sub', ''), [seen, setSeen] = useKept('admin.seen', 'seen'), [span, setSpan] = useKept('admin.span', 'all'), [kind, setKind] = useKept('admin.kind', 'site'), [pt, setPt] = useKept('admin.pt', 'total');
   const [times, setTimes] = useState(null), [gone, setGone] = useState(null), [bad, setBad] = useState('');
   const load = () => {
-    if (view === 'time') rpc('admin_times', { p_days: span === 'all' ? null : +span, p_admins: true }).then(l => { setTimes({ span, by: Object.fromEntries(l.filter(t => !t.gone).map(t => [t.u, t])) }); setBad(''); }).catch(e => setBad(failText(e)));
+    if (view === 'time') rpc('admin_times', isDay(span) ? { p_day: span, p_admins: true } : { p_days: span === 'all' ? null : +span, p_admins: true }).then(l => { setTimes({ span, by: Object.fromEntries(l.filter(t => !t.gone).map(t => [t.u, t])) }); setBad(''); }).catch(e => setBad(failText(e)));
     if (view === 'gone') Promise.all([rpc('admin_notes'), rpc('admin_people', { p_span: 'all', p_admins: true })]).then(([n, l]) => { setGone(n.gone.map(g => ({ ...g, more: g.kept && l.find(p => p.gone && p.u === g.u && p.created_at === g.from) }))); setBad(''); }).catch(e => setBad(failText(e)));
   };
   useEffect(() => { setBad(''); load(); const i = setInterval(() => !document.hidden && load(), 30000); return () => clearInterval(i); }, [view, span]);
@@ -85,7 +86,7 @@ export function People({ v, view, setView, ...x }) {
     {view !== 'gone' && <div className="row wrap"><select value={dev} onChange={e => setDev(e.target.value)} aria-label="الجهاز" style={{ flex: '1 1 150px' }}><option value="">كل الأجهزة</option><option value="phone">موبايل</option><option value="laptop">لابتوب</option></select><select value={g} onChange={e => setG(e.target.value)} aria-label="النوع" style={{ flex: '1 1 150px' }}><option value="">ولاد وبنات</option><option value="m">ولاد</option><option value="f">بنات</option><option value="none">ماختاروش</option></select><select value={sub} onChange={e => setSub(e.target.value)} aria-label="المادة" style={{ flex: '2 1 200px' }}><option value="">كل المواد</option>{SUBJECTS.map(s => <option key={s[4]} value={s[4]}>{s[0]}</option>)}</select></div>}
     {view === 'recent' && <Seg v={seen} set={setSeen} items={[['seen', 'آخر ظهور'], ['in', 'آخر تسجيل دخول']]} />}
     {view === 'points' && <Seg v={pt} set={setPt} items={[['total', 'كل النقط'], ['today', 'نقط النهارده']]} />}
-    {view === 'time' && !sub && <div className="row wrap"><div style={{ flex: '1 1 260px' }}><Seg v={span} set={setSpan} items={[['1', 'النهارده'], ['7', '7 أيام'], ['all', 'من الأول']]} /></div><div style={{ flex: '1 1 220px' }}><Seg v={kind} set={setKind} items={[['site', 'على الموقع'], ['study', 'مذاكرة']]} /></div></div>}
+    {view === 'time' && !sub && <div className="row wrap"><div style={{ flex: '1 1 260px' }}><Periods items={[['1', 'النهارده'], ['3', '3 أيام'], ['7', '7 أيام'], ['all', 'من الأول']]} v={span} set={setSpan} /></div><div style={{ flex: '1 1 220px' }}><Seg v={kind} set={setKind} items={[['site', 'على الموقع'], ['study', 'مذاكرة']]} /></div></div>}
     <p className="mut">{view === 'time' && sub ? 'وقت المذاكرة في المادة من أول يوم، من الأكتر للأقل.' : NOTE[view]} {view !== 'gone' && <strong>{count(rows.length)}</strong>}</p>
     {view === 'gone' ? (!gone ? <Wait bad={bad} again={load} n={2} /> : goneRows.length ? <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{goneRows.map((g, i) => g.more ? <One key={g.u + g.at} x={g.more} i={i} k="all" by="study" /> : <li key={g.u + g.at} className="line"><div className="row sp wrap" style={{ gap: '2px 14px' }}><strong className="en" style={{ fontWeight: 600 }}>{g.u}</strong><span className="mut">اتمسح {stamp(g.at)}</span></div><p className="mut">{g.u === 'loader_tmp' ? 'حساب مؤقت اتعمل عشان تحميل محتوى مادة Audit واتمسح بعدها، مش طالب.' : g.total === null ? 'اتمسح قبل ما نبدأ نسجل تفاصيل الحسابات، فمعروف اسمه وميعاده بس.' : <>سجّل {stamp(g.from)}. كان معاه {pts(g.total)}، وذاكر {dur(g.study)}، وقعد على الموقع {dur(g.site)}.</>}</p></li>)}</ul> : <p className="mut">محدش مسح حسابه.</p>)
       : view === 'time' && !sub && !t ? <Wait bad={bad} again={load} n={3} />
