@@ -24,3 +24,29 @@
 @media (prefers-reduced-motion:no-preference){.app .streak.lit .sk-ring svg{animation:sk-flame 1.8s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes sk-flame{to{transform:scale(1.08,1.12)}}}
 .app .sk-say h2::first-letter{text-transform:uppercase}
 @media (max-width:360px){.app .sk-top{flex-direction:column;text-align:center}.app .sk-say{justify-items:center}}
+/* the streak button of the top bar: the same fire colours as the card, grey until today counts */
+.app .tools .sk-pill{display:flex;align-items:center;justify-content:center;gap:3px;min-height:44px;min-width:44px;padding:0 10px 0 8px;border-radius:99px;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(160deg,#3a2a22,#5a3b28);border:1px solid #ffb3574d;box-shadow:inset 0 1px 0 #ffffff33,0 4px 0 #1d0f08}
+.app .tools .sk-pill svg{width:20px;height:20px;fill:#ffffff66;flex:none}
+.app .tools .sk-pill.lit{background:linear-gradient(160deg,#8a3305,#d25c08);box-shadow:inset 0 1px 0 #ffffff55,0 4px 0 #5a2309,0 0 16px #ffb24380}
+.app .tools .sk-pill.lit svg{fill:#ffd27a}
+.app .tools .sk-pill[aria-current=page],.app .tools .postbtn[aria-current=page]{outline:2px solid var(--pri);outline-offset:2px}
+.app .tools .postbtn{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;flex:none}
+/* on a narrower screen the name in the bar becomes the site's mark, so the new buttons fit */
+.app .logo img{display:none;width:32px;height:32px;border-radius:8px}
+@media (max-width:600px){.app .logo span{display:none}.app .logo img{display:block}.app .tools .sk-pill{padding:0 7px 0 5px;font-size:14px;min-height:40px}}
+@media (max-width:440px){.app .tools .postbtn{width:38px}.app .tools .sk-pill{min-width:40px}}
+@media (max-width:359px){.app .tools>.chip{display:none}}
+/* the streak page */
+.app .streakpage{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.app .sp-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.app .sp-fact{display:grid;gap:2px;align-content:start;justify-items:center;text-align:center;padding:12px 6px;border-radius:14px;background:var(--soft)}.app .sp-fact strong{font-size:28px;line-height:1.2}.app .sp-fact span{font-size:13px;color:var(--mut)}
+.app .sp-map{display:grid;grid-template-columns:auto repeat(12,minmax(0,1fr));gap:4px;max-width:520px;width:100%;margin:0 auto}
+.app .sp-map small{grid-column:1;align-self:center;font-size:11px;color:var(--mut);padding-inline-end:4px;line-height:1}
+.app .sp-map i,.app .sp-key i{display:block;aspect-ratio:1;border-radius:5px;background:var(--soft)}
+.app .sp-map i.k1,.app .sp-key i.k1{background:color-mix(in srgb,#ff8a1f 35%,var(--soft))}
+.app .sp-map i.k2,.app .sp-key i.k2{background:#ee7a14}
+.app .sp-map i.k3,.app .sp-key i.k3{background:#ffc24c}
+.app .sp-map i.now{outline:2px solid var(--ink);outline-offset:1px}
+.app .sp-key{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:12px;color:var(--mut)}.app .sp-key span{display:flex;align-items:center;gap:6px}.app .sp-key i{width:12px}
+.app .sp-bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 5.5em;align-items:center;gap:10px;font-size:14px}.app .sp-bar b{height:12px;border-radius:99px;background:var(--soft);overflow:hidden}.app .sp-bar i{display:block;height:100%;border-radius:99px;background:#ee7a14}.app .sp-bar small{color:var(--mut);text-align:end}
+@media (max-width:600px){.app .sp-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}

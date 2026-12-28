@@ -5,6 +5,7 @@ import { fmt, body } from './format.js';
 import { Back, Question, Tables, tick } from './study.jsx';
 import { Flag } from './support.jsx';
 import { Asked } from './why.jsx';
+import { Mood } from './mood.jsx';
 import { recall, keep } from './spot.js';
 
 const NAME = { full: 'امتحان شامل', top: 'امتحان الأوائل' };
@@ -103,7 +104,7 @@ function Paper({ app, x, close }) {
     <Center><span className="mut">{NAME[x.kind]} {x.n}</span><div className="ruq en" style={{ fontSize: 72, fontWeight: 700, color: x.pct >= 50 ? 'var(--ok)' : 'var(--red)', lineHeight: 1.2 }}>{x.pct}%</div><h1>{x.hits} صح من {x.count}</h1><p>خلصت في {dur(x.took)}. {x.paid ? `كسبت ${pts(x.paid)}.` : x.first ? 'النقط بتيجي من 50%.' : 'الإعادة من غير نقط.'}</p>{!x.first && !x.counts && <p className="mut">النسبة دي مش محسوبة، لأنك شفت الإجابات من أقل من 12 ساعة.</p>}</Center>
     {x.written.length > 0 && <section className="col"><h2>الجزء المقالي</h2><p className="mut">افتح الإجابة النموذجية وقارنها بورقتك.</p>{x.written.map((w, i) => <Written key={i} w={w} i={i} data={data} exam={x.exam} />)}</section>}
     <div className="row sp wrap"><h2>{only ? `راجع اللي غلطت فيه (${num(x.count - x.hits)})` : 'كل الأسئلة'}</h2><button onClick={() => setOnly(!only)} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>{only ? 'اعرض الكل' : 'الغلط بس'}</button></div>
-    {list.length ? list.map(i => <section key={i.pos} className="card col"><Asked app={app} q={q(i)} wrong={!i.ok && x.kind === 'full'} ask><Question q={q(i)} data={data} still res={i} choice={i.choice ?? -1} pick={() => {}} on={i.ok ? 'صح' : i.choice === null ? 'ماجاوبتش عليه' : i.choice < 0 ? 'الوقت خلص' : 'غلط'} /></Asked></section>) : <p className="card">مفيش ولا غلطة.</p>}
+    {list.length ? list.map(i => <section key={i.pos} className="card col"><Asked app={app} q={q(i)} wrong={!i.ok && x.kind === 'full'} ask><Question q={q(i)} data={data} still res={i} choice={i.choice ?? -1} pick={() => {}} on={i.ok ? 'صح' : i.choice === null ? 'ماجاوبتش عليه' : i.choice < 0 ? 'الوقت خلص' : 'غلط'} /></Asked><Mood id={i.id} /></section>) : <p className="card">مفيش ولا غلطة.</p>}
     <button className="btn" onClick={close} style={{ alignSelf: 'center' }}>ارجع للامتحانات</button>
   </div>;
 }
