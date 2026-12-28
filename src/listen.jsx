@@ -9,7 +9,7 @@ import { scope } from './topic.jsx';
 import { EXAM, isOut, aim, Out } from './scope.jsx';
 import './listen.css';
 
-// The cards read aloud, one file per card (made ahead with the voice Emma, kept in the private storage bucket "cards-audio").
+// The cards read aloud, one file per card (made ahead with the voices of the explanations: Salma for the Arabic, Clara for the English, kept in the private storage bucket "cards-audio").
 // Arabic site: the question in English and Arabic, three seconds to think, the answer in both. English site: English only.
 // One player is used for the whole list and the next file is already on the device, so it goes on with the screen locked.
 const RATES = [1, 1.25, 1.5, 0.85];
@@ -18,7 +18,9 @@ const read = (k, v) => { try { return +localStorage.getItem(k) || v; } catch { r
 const path = (sub, id) => `${sub}/${EN ? 'en' : 'ar'}/${id}.mp3`;
 
 // the file is kept on the device after the first time, so hearing it again costs no data
-async function clip(p) {
+// v2: the voices the owner kept. A card that has no v2 file yet is still played from the first set
+const clip = p => fetchClip(`v2/${p}`).catch(e => { if (e.message === 'none') return fetchClip(p); throw e; });
+async function fetchClip(p) {
   const url = `${URL_}/storage/v1/object/authenticated/cards-audio/${p}`, box = await window.caches?.open('cards-audio').catch(() => null);
   let r = await box?.match(url).catch(() => null);
   if (!r) {
