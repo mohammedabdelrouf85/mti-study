@@ -1,4 +1,4 @@
-// The "أناليسز" page: every student may see the totals of the site and nothing that names anyone, and only the admin gets emails.
+// The "تحليل" page: every student may see the totals of the site and nothing that names anyone, and only the admin gets emails.
 // Local Postgres only: it deletes every account. Usage: PGHOST=.. PGDATABASE=.. node scripts/test_numbers.cjs
 const { Client } = require('pg'), assert = require('assert');
 (async () => {
