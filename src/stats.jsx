@@ -1,3 +1,4 @@
+import { Find } from './find.jsx';
 import { useEffect, useState } from 'react';
 import { useKept } from './spot.js';
 import { rpc } from './api.js';
@@ -26,9 +27,10 @@ export function useAsk(f, args) {
   return [v, v ? null : <Wait bad={bad} />];
 }
 
-export function Stats() {
+export function Stats({ app }) {
   const [tab, setTab] = useKept('stats.tab', 'sums'), [admins, setAdmins] = useKept('stats.admins', false);
   return <><div className="row sp wrap"><h1>تحليل الموقع</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
+    <Find app={app} where="stats" />
     <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg v={tab} set={setTab} items={[['sums', 'الإجماليات'], ['confused', 'مش فاهم'], ['opinions', 'رأي الطلاب'], ['people', 'كل طالب'], ['days', 'كل يوم'], ['study', 'أيام المذاكرة'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه']]} /></div>
       <label className="row" style={{ gap: 8, minHeight: 44, cursor: 'var(--cur-on, pointer)' }}><input type="checkbox" checked={admins} onChange={e => setAdmins(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--pri)' }} />احسب الأدمن معاهم</label></div>
     {tab === 'confused' ? <Confused admins={admins} /> : tab === 'opinions' ? <Opinions admins={admins} /> : tab === 'sums' ? <Totals admins={admins} /> : tab === 'people' ? <Everyone admins={admins} /> : tab === 'days' ? <Days admins={admins} /> : tab === 'study' ? <StudyDays admins={admins} /> : tab === 'times' ? <Times admins={admins} /> : <Wrong admins={admins} />}</>;
