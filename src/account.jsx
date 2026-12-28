@@ -11,6 +11,7 @@ import { StreakCard } from './streak.jsx';
 import { InviteCard } from './invite.jsx';
 import { OnProfile } from './challenges.jsx';
 import { Badges } from './badges.jsx';
+import { About, AboutChips } from './about.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0, sum = l => l.reduce((a, b) => a + b, 0), subjects = n => n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتين' : `${n} مواد`;
 const date = (d, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
@@ -25,11 +26,11 @@ export function Account({ app }) {
   useEffect(() => { let on = true; setBad(''); rpc('profile', { p_name: null }).then(x => on && setV(x)).catch(e => on && setBad(failText(e))); return () => { on = false; }; }, [again]);
   useEffect(() => { if (want === 'data') setTab('data'); }, [want]);
   return <>
-    <div className="row" style={{ gap: 16 }}><Avatar u={me.username} s={72} /><div style={{ minWidth: 0 }}><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{me.username}</h1><p className="mut">{`${num(me.total)} نقطة، المركز ${me.rank} من ${me.people}`}</p></div></div>
+    <div className="row" style={{ gap: 16 }}><Avatar u={me.username} s={72} /><div style={{ minWidth: 0 }}><h1 className="en" style={{ textAlign: 'right', overflowWrap: 'anywhere' }}>{me.username}</h1><p className="mut">{`${num(me.total)} نقطة، المركز ${me.rank} من ${me.people}`}</p><AboutChips v={v} /></div></div>
     <StreakCard s={me.streak} />
     <Badges who="" />
     <Seg wrap v={tab} set={setTab} items={[['me', 'مذاكرتي'], ['data', 'بياناتي'], ['set', 'الإعدادات']]} />
-    {tab === 'data' ? <Data app={app} /> : tab === 'set' ? <Settings app={app} /> : <Study app={app} v={v} wait={!v && <Wait bad={bad} again={() => setAgain(again + 1)} n={2} />} />}</>;
+    {tab === 'data' ? <Data app={app} v={v} save={x => setV(o => ({ ...o, ...x }))} wait={!v && <Wait bad={bad} again={() => setAgain(again + 1)} />} /> : tab === 'set' ? <Settings app={app} /> : <Study app={app} v={v} wait={!v && <Wait bad={bad} again={() => setAgain(again + 1)} n={2} />} />}</>;
 }
 
 function Study({ app, v, wait }) {
@@ -70,11 +71,12 @@ function Time({ days }) {
 }
 
 // who the student is: picture, name, how to sign in, the number, the invite link
-function Data({ app }) {
+function Data({ app, v, save, wait }) {
   const { me, setModal } = app;
   return <>
     <Pictures app={app} />
     <EditName app={app} />
+    {wait || <About v={v} save={save} />}
     <SignIn app={app} />
     <section className="card row sp wrap"><div style={{ flex: '1 1 240px' }}><h3>رقم الواتساب</h3><p className="mut"><span className="en">{me.phone}</span>، والأدمن بس بيشوفه.</p></div>{!me.google && <button className="btn gh" onClick={() => setModal('code')}><Icon n="lock" />{app.noCode ? 'اعمل كود رجوع الباسورد' : 'كود رجوع جديد'}</button>}</section>
     <InviteCard /></>;
