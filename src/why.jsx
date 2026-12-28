@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rpc } from './api.js';
+import { EN } from './lang.js';
 import { Html, main, pts, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Pic, Zoom } from './lessons.jsx';
@@ -22,6 +23,7 @@ function WhyWrong({ app, q, ask, like, video }) {
   if (!on) return <button className="btn gh" onClick={() => setOn(true)} style={{ alignSelf: 'flex-start' }}>ليه غلط؟</button>;
   if (!w) return <div className="row sp wrap"><p className="mut" aria-live="polite">{bad || 'بنجيب الشرح...'}</p>{bad && <button className="btn gh" onClick={load}>جرّب تاني</button>}</div>;
   return <>
+    {video && w.note && <Note note={w.note} />}
     {w.page && <SlideCard w={w} video={video} />}
     {like && <button className="btn gh" onClick={() => like(w.alike)} style={{ alignSelf: 'flex-start' }}>جرّب سؤال شبهه</button>}
   </>;
@@ -36,6 +38,11 @@ function SlideCard({ w, video }) {
     {zoom && <Zoom p={p} close={() => setZoom(false)} />}</section>;
 }
 
+// the written explanation of a question whose slide is missing or only near. Both languages come from the server
+function Note({ note }) {
+  return <section className="card col" aria-label="الشرح ببساطة"><h2>الشرح ببساطة</h2><Html className="says" h={body((EN ? note.en : note.ar).split('\n'))} /></section>;
+}
+
 // "مش فاهم؟" on a practice question, before or after answering. Never in an exam, a quiz or a game
 export function Explain({ q }) {
   const [on, setOn] = useState(false), [w, setW] = useState(null), [bad, setBad] = useState('');
@@ -44,7 +51,7 @@ export function Explain({ q }) {
   return <>
     <button className="btn gh" aria-expanded={on} onClick={toggle} style={{ alignSelf: 'flex-start' }}>{on ? 'اقفل الشرح' : 'مش فاهم؟'}</button>
     {on && (!w ? <div className="row sp wrap"><p className="mut" aria-live="polite">{bad || 'بنجيب الشرح...'}</p>{bad && <button className="btn gh" onClick={load}>جرّب تاني</button>}</div>
-      : w.page ? <SlideCard w={w} video /> : <p className="card mut" role="status">مفيش سلايد في ملفات الكورس بيشرح السؤال ده.</p>)}
+      : <>{w.note && <Note note={w.note} />}{w.page ? <SlideCard w={w} video /> : !w.note && <p className="card mut" role="status">مفيش سلايد في ملفات الكورس بيشرح السؤال ده.</p>}</>)}
     {on && w && <WhyNot q={q} page={w.page} />}
   </>;
 }
