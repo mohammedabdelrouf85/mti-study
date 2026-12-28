@@ -1,6 +1,8 @@
 // The English of every text in src/, by its Arabic. {0} is the part that changes; a function gets those parts. "file.jsx|text" is for one file only.
 // New Arabic text in a page needs a line here. "npm run english" lists the ones that are missing; until then the page shows them in Arabic.
 export default {
+  // badges.jsx: what is left
+  'فاضلك {0} مذاكرة الأسبوع ده عشان تدخل المنافسة.': 'Study {0} more this week to enter the competition.', 'الأسبوع ده ذاكرت {0}، وانت داخل المنافسة.': 'You studied {0} this week, so you are in the competition.', 'فاضلك {0} نقطة وتعدّي الأول.': '{0} points to pass first place.', 'وقت مذاكرتك {0}، وفاضلك {1}.': 'Your study time is {0}, with {1} to go.', 'فاضلك {0} سؤال عشان تدخل المنافسة.': '{0} more questions to enter the competition.', 'فاضلك {0} عشان تدخل المنافسة.': '{0} more to enter the competition.', 'أطول ستريك ليك: {0}. عايز {1} عشان تدخل المنافسة.': 'Your longest streak: {0}. You need {1} to enter the competition.', 'أقرب مادة ليك {0}: فاضلك {1} بين كروت وأسئلة.': 'Your closest subject is {0}: {1} cards and questions left.',
   // donate.jsx: the support popup
   "شكوى أو اقتراح": "Complaint or idea",
   "ادعم الموقع 🤍": "Support the site 🤍",
