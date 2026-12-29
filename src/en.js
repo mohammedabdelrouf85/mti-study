@@ -541,4 +541,7 @@ export default {
   'اختار إجابة، وهتعرف على طول صح ولا غلط وليه.': 'Pick an answer, and you will see right away if it is right, and why.',
   'اكتب إجابتك، وهتتصحح من 10 وتعرف ناقصك إيه.': 'Write your answer. It is marked out of 10, and you see what is missing.',
   'شوف كل المواد': 'See all subjects',
+  // only.js: a subject that shows its written questions only
+  'أسئلة مقالي بس': 'Written questions only', 'الأسئلة المقالي، من الأكتر توقعًا للأقل.': 'The written questions, most expected first.',
+  'الموضوع ده في مادة مفتوح فيها الأسئلة المقالي بس دلوقتي. ادخل المادة وهتلاقيها.': 'This topic is in a subject where only the written questions are open now. Open the subject to find them.',
 };
