@@ -10,8 +10,9 @@ export const MineCard = ({ app }) => <button className="card row cover" onClick=
 // "ثبّت معلوماتك", on every subject page: the wrong questions that are back today, those on the way, or what it is for.
 const Redo = ({ children }) => <><span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>🔁</span><span style={{ flex: 1, textAlign: 'right' }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>ثبّت معلوماتك</strong><span className="mut">{children}</span></span></>;
 const WRAP = { gap: 16, width: '100%', borderColor: 'var(--pri)' };
-// the subjects whose exam was over before the button below was made: their pages stay as they were
-export const canRetry = sub => !['db1', 'isa', 'audit'].includes(sub);
+// no button in the subjects whose exam was over before it was made: their pages stay as they were.
+// None in Finance either while only its written questions are open: take 'fin' out when the rest is shown again
+export const canRetry = sub => !['db1', 'isa', 'audit', 'fin'].includes(sub);
 export function RedoCard({ app }) {
   const n = Object.keys(app.me.redo || {}).length, later = app.me.subs[app.sub].later || 0, wrong = canRetry(app.sub) ? app.data.all.filter(q => app.me.qs[q.id] === 0).length : 0;
   // what is still wrong can be solved at once, without waiting for its day
