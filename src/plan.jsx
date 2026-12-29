@@ -30,6 +30,8 @@ function Stepper({ name, v, k, by, set }) {
     <input type="number" inputMode="numeric" className="en" aria-label={name} min={LIMITS[k][0]} max={LIMITS[k][1]} value={text ?? v} onChange={e => setText(e.target.value)} onBlur={() => text !== null && put(text)} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} onFocus={e => e.target.select()} style={{ width: 68, minHeight: 44, textAlign: 'center', font: 'inherit', fontWeight: 700, color: 'var(--ink)', background: 'var(--bg)', border: '1.5px solid var(--line)', borderRadius: 10 }} />
     {side(Math.floor(v / by) * by + by, `زوّد: ${name}`, '+')}</span></div>;
 }
+// finance has many more written questions, so its plan offers more of them
+const MORE = { fin: { essay: { opts: [1, 3, 5, 10], start: 3 } } };
 const START = { lesson: 10, due: 10, learn: 10, cards: 10, mcq: 10, tf: 10, wrong: 10, essay: 1, exam: 0 };
 // slides count only where the explanation is open to this student
 // new things, and the ones still being learned or got wrong, are counted only from what the exam covers
@@ -53,11 +55,11 @@ export function Plan({ app, days }) {
   const [pick, setPick] = useState(mode), [mine, setMine] = useState(own);
   const time = (p, o = mine) => p === 'c' ? o.len * o.n : p;   // all the study minutes of the timer
   const len = time(pick), opts = (k, m = len) => {
-    const c = k === 'wrong' ? 99 : count(k, app), usualList = k === 'lesson' ? Array.from({ length: Math.ceil(c / 10) }, (_, i) => 10 * (i + 1)) : STEP[k].opts;
+    const c = k === 'wrong' ? 99 : count(k, app), usualList = k === 'lesson' ? Array.from({ length: Math.ceil(c / 10) }, (_, i) => 10 * (i + 1)) : MORE[app.sub]?.[k]?.opts || STEP[k].opts;
     const all = !m ? usualList : pick === 'c' ? [...new Set([...SHORT[k], ...usualList])].sort((a, b) => a - b) : SHORT[k], o = all.filter(x => x <= c), list = [0, ...o, ...(c < all.at(-1) && !o.includes(c) ? [c] : [])];
     return m ? list.filter(x => x * cost(k, app.sub) <= m + 1e-6) : list;
   };
-  const usual = m => Object.fromEntries(kinds.map(k => [k, m ? 0 : opts(k, 0).filter(x => x <= START[k]).at(-1)]));
+  const usual = m => Object.fromEntries(kinds.map(k => [k, m ? 0 : opts(k, 0).filter(x => x <= (MORE[app.sub]?.[k]?.start || START[k])).at(-1)]));
   const sum = x => kinds.reduce((a, k) => a + (x[k] || 0) * cost(k, app.sub), 0);
   const [n, setN] = useState(() => usual(len)), any = kinds.some(k => n[k]), first = kinds.find(k => n[k]);
   const used = sum(n), fits = (k, x) => !len || used - (n[k] || 0) * cost(k, app.sub) + x * cost(k, app.sub) <= len + 1e-6;
