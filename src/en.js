@@ -539,5 +539,6 @@ export default {
   'أهلًا. ده أول سؤال ليك في': 'Welcome. This is your first question in',
   '، أقرب امتحان.': ', the next exam.',
   'اختار إجابة، وهتعرف على طول صح ولا غلط وليه.': 'Pick an answer, and you will see right away if it is right, and why.',
+  'اكتب إجابتك، وهتتصحح من 10 وتعرف ناقصك إيه.': 'Write your answer. It is marked out of 10, and you see what is missing.',
   'شوف كل المواد': 'See all subjects',
 };
