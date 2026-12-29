@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Icon, Html, Wait, Meter, num, failText } from './ui.jsx';
 import { fmt } from './format.js';
+import { onlyEssay } from './only.js';
 
 // The student's own mistakes in one subject: how often, the one missed most, the topic missed most and what to work on.
 // Only the signed-in student's come from the server, and no answer is shown: solving again shows it.
@@ -11,8 +12,8 @@ export const MineCard = ({ app }) => <button className="card row cover" onClick=
 const Redo = ({ children }) => <><span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>🔁</span><span style={{ flex: 1, textAlign: 'right' }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>ثبّت معلوماتك</strong><span className="mut">{children}</span></span></>;
 const WRAP = { gap: 16, width: '100%', borderColor: 'var(--pri)' };
 // no button in the subjects whose exam was over before it was made: their pages stay as they were.
-// None in Finance either while only its written questions are open: take 'fin' out when the rest is shown again
-export const canRetry = sub => !['db1', 'isa', 'audit', 'fin'].includes(sub);
+// None either where only the written questions are open (only.js): it comes back with the rest
+export const canRetry = sub => !['db1', 'isa', 'audit'].includes(sub) && !onlyEssay(sub);
 export function RedoCard({ app }) {
   const n = Object.keys(app.me.redo || {}).length, later = app.me.subs[app.sub].later || 0, wrong = canRetry(app.sub) ? app.data.all.filter(q => app.me.qs[q.id] === 0).length : 0;
   // what is still wrong can be solved at once, without waiting for its day
