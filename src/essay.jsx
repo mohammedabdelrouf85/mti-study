@@ -21,6 +21,8 @@ export function Essays({ app, tables }) {
   // the question that was open before a refresh is opened again
   useEffect(() => { const id = was.current; if (!l || !id) return; was.current = null; const all = l.list, mix = all.some(isTable), i = (!mix || k === 'all' ? all : all.filter(x => isTable(x) === (k === 'tables'))).findIndex(x => x.id === id); const x = all.find(x => x.id === id); if (x) setE({ ...x, i: Math.max(0, i) }); }, [l]);
   useEffect(() => { if (e) keep('essay', e.id); }, [e]);
+  // a new account starts on the first question itself, not on the list
+  const led = useRef(!app.hello); useEffect(() => { if (led.current || !l?.list.length) return; led.current = true; setE({ ...l.list[0], i: 0 }); }, [l]);
   if (e) return <Essay key={e.id} app={app} e={e} close={() => { keep('essay', null); setE(null); scrollTo(0, 0); }} />;
   const mix = l?.list.some(isTable), list = !mix || k === 'all' ? l?.list : l.list.filter(x => isTable(x) === (k === 'tables'));
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>{TYPED.includes(sub) ? 'مقالي: اكتب أو صوّر' : 'مقالي بالكاميرا'}</h1><p>{TYPED.includes(sub) ? 'اكتب إجابتك هنا، أو حلها في ورقة وصوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.' : k === 'tables' ? 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.' : 'حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.'}</p></div>
@@ -34,7 +36,7 @@ export function Essays({ app, tables }) {
 }
 
 export function Essay({ app, e, close, back = 'كل الأسئلة' }) {
-  const { data, act, setMe } = app, more = TYPED.includes(app.sub), [s, setS] = useState(null), [shots, setShots] = useState([]), [mode, setMode] = useKept('essay.mode', 'photo'), [text, setText] = useKept(`essay.a.${e.id}`, ''), typing = more && mode === 'type', [busy, setBusy] = useState(false), [err, setErr] = useState(''), res = useRef(null);
+  const { data, act, setMe } = app, more = TYPED.includes(app.sub), [s, setS] = useState(null), [shots, setShots] = useState([]), [mode, setMode] = useKept('essay.mode', app.hello ? 'type' : 'photo'), [text, setText] = useKept(`essay.a.${e.id}`, ''), typing = more && mode === 'type', [busy, setBusy] = useState(false), [err, setErr] = useState(''), res = useRef(null);
   const load = () => rpc('essay_state', { p_id: e.id }).then(r => { setS(r); return r; });
   useEffect(() => { load().catch(x => setErr(failText(x))); }, []);
   const urls = useRef([]); urls.current = shots.map(x => x.url);

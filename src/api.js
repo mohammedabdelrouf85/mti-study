@@ -80,19 +80,19 @@ async function signup(body) {
   if (r.error) throw new Error(r.error);
   return r;
 }
-// boy or girl. A new account can only be told after it is signed in, so the choice waits here until the first load
-let picked = null;
+// an account that was made just now on this page. The first load takes it straight to its first question (main.jsx), once
+let made = false;
+export const justMade = () => { const was = made; made = false; return was; };
 export const setGender = g => rpc('set_gender', { p_gender: g });
 export const setPicture = k => rpc('set_picture', { p_pic: k });
-export async function savePicked() { if (picked) { const g = picked; picked = null; await setGender(g).catch(() => { /* the home page asks again */ }); } }
-export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); picked = f.gender; await login(f.username, f.password); }
+export async function register(f) { await signup({ action: 'new', username: f.username, password: f.password, phone: f.phone }); made = true; await login(f.username, f.password); }
 // Google shows only when it is switched on in Supabase and the page has a real address to come back to
 export const googleOn = async () => { try { return /^https?:$/.test(location.protocol) && !!(await (await timed(10000)(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } })).json()).external.google; } catch { return false; } };
 export async function google() {
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
   if (error) throw new Error('net');
 }
-export const finish = (username, phone) => signup({ action: 'finish', username, phone });
+export const finish = async (username, phone) => { await signup({ action: 'finish', username, phone }); made = true; };
 export const rename = username => signup({ action: 'rename', username });
 // A page of handwriting: big enough to read, small enough for mobile data. This drops the place and time of the photo too.
 export async function page(file) {
