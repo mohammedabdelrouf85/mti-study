@@ -23,6 +23,7 @@ export function Essays({ app, tables }) {
   const mix = l?.list.some(isTable), list = !mix || k === 'all' ? l?.list : l.list.filter(x => isTable(x) === (k === 'tables'));
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>مقالي بالكاميرا</h1><p>{k === 'tables' ? 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.' : 'حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.'}</p></div>
     <ExamNote sub={sub} />
+    {sub === 'fin' && <p className="mut">الأسئلة مترتبة من الأكتر توقعًا في تقديرنا، فابدأ من فوق.</p>}
     {!l ? <Wait bad={bad} again={load} /> : <>
       {mix && <Seg v={k} set={setK} items={[['all', 'كل الأسئلة'], ['tables', 'جداول'], ['other', 'باقي المقالي']]} />}
       <div className="row sp wrap"><span className="chip" style={{ fontSize: 14 }}>فاضلك النهارده {num(l.left)} من 8 صور</span><span className="mut">حليت {list.filter(x => x.tries).length} من {list.length}</span></div>
