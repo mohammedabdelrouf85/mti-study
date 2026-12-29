@@ -536,4 +536,7 @@ export default {
   'صور النهارده: فاضلك': 'Photos left today:',
   'خلصت إجابات النهارده.': 'You\'ve used today\'s answers.',
   'خلصت صور النهارده.': 'You\'ve used today\'s photos.',
+  // only.js: a subject that shows its written questions only
+  'أسئلة مقالي بس': 'Written questions only', 'الأسئلة المقالي، من الأكتر توقعًا للأقل.': 'The written questions, most expected first.',
+  'الموضوع ده في مادة مفتوح فيها الأسئلة المقالي بس دلوقتي. ادخل المادة وهتلاقيها.': 'This topic is in a subject where only the written questions are open now. Open the subject to find them.',
 };

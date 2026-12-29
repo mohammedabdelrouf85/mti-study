@@ -8,6 +8,7 @@ import { EXAM, Out, ExamNote, essayOut } from './scope.jsx';
 import { Asked } from './why.jsx';
 import { Mood } from './mood.jsx';
 import { recall, keep } from './spot.js';
+import { onlyEssay } from './only.js';
 
 const NAME = { full: 'امتحان شامل', top: 'امتحان الأوائل' };
 const clock = s => { const t = Math.max(0, Math.ceil(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -23,6 +24,8 @@ export function Exams({ app }) {
   useEffect(() => { if (x) keep('exam', x.id); }, [x]);
   const load = () => rpc('exam_list', { p_subject: sub }).then(r => { setL(r); setBad(''); }).catch(e => setBad(failText(e)));
   useEffect(() => { if (!x) load(); }, [x]);
+  // where only the written questions are open, this page is just the way back to a paper that was already started
+  const only = onlyEssay(sub); useEffect(() => { if (only && l && !l.open && !x && !coming) go('essay'); }, [l, x, coming]);
   const start = e => act(async () => { const r = await rpc('start_exam', { p_exam: e.id }); setAsk(null); setX(r); scrollTo(0, 0); }, setBusy), review = id => act(async () => { setX(await rpc('exam_state', { p_try: id })); scrollTo(0, 0); }, setBusy);
   const close = () => { keep('exam', null); setX(null); scrollTo(0, 0); };
   if (x) return x.done ? <Paper app={app} x={x} close={close} /> : x.kind === 'top' ? <Top app={app} x={x} setX={setX} /> : <Full app={app} x={x} setX={setX} />;
@@ -37,8 +40,8 @@ export function Exams({ app }) {
     <ExamNote sub={sub}>أسئلة الامتحانات الشاملة، والمقالي كمان، كلها من الشباتر دي.</ExamNote>
     {!l ? <Wait bad={bad} again={load} /> : <>
       {l.open && <div className="card row sp wrap" style={{ borderColor: 'var(--pri)' }}><div style={{ flex: '1 1 260px' }}><h2>عندك امتحان مفتوح والوقت شغال</h2><p className="mut">{NAME[l.open.kind]} {l.open.n}{here ? '' : ' في مادة تانية'}. كمّله أو سلّمه قبل ما تبدأ غيره.</p></div><button className="btn" disabled={busy} onClick={() => act(async () => { const r = await rpc('exam_state', { p_try: l.open.id }); if (here || r.done) setX(r); else app.open(l.open.subject, 'exams'); }, setBusy)}>كمّل</button></div>}
-      <section className="col"><div><h2>10 امتحانات شاملة</h2><p className="mut">{EXAM[sub] ? 'من الأكتر توقعًا للأقل، من أجزاء الامتحان. أول مرة تجيب 50% أو أكتر بتاخد نقطة عن كل درجة.' : 'من الأكتر توقعًا للأقل، وكل امتحان بيغطي المادة كلها. أول مرة تجيب 50% أو أكتر بتاخد نقطة عن كل درجة.'}</p></div><div style={grid}>{full.map(e => <Tile key={e.id} e={e} />)}</div></section>
-      <section className="col"><div><h2>5 امتحانات للأوائل</h2><p className="mut">{l.avg >= l.need ? 'مفتوحة ليك. أسئلة صعبة، وكل ما تجاوب أسرع نقطك تزيد.' : `بتفتح لما متوسطك في العشرة يوصل ${l.need}%. متوسطك دلوقتي ${l.avg}%، والامتحان اللي ماحلتوش بصفر.`}</p></div>{top.length ? <div style={grid}>{top.map(e => <Tile key={e.id} e={e} lock={l.avg < l.need} />)}</div> : <p className="card mut">بنجهز أسئلة الأوائل للمادة دي.</p>}</section></>}
+      {!only && <><section className="col"><div><h2>10 امتحانات شاملة</h2><p className="mut">{EXAM[sub] ? 'من الأكتر توقعًا للأقل، من أجزاء الامتحان. أول مرة تجيب 50% أو أكتر بتاخد نقطة عن كل درجة.' : 'من الأكتر توقعًا للأقل، وكل امتحان بيغطي المادة كلها. أول مرة تجيب 50% أو أكتر بتاخد نقطة عن كل درجة.'}</p></div><div style={grid}>{full.map(e => <Tile key={e.id} e={e} />)}</div></section>
+      <section className="col"><div><h2>5 امتحانات للأوائل</h2><p className="mut">{l.avg >= l.need ? 'مفتوحة ليك. أسئلة صعبة، وكل ما تجاوب أسرع نقطك تزيد.' : `بتفتح لما متوسطك في العشرة يوصل ${l.need}%. متوسطك دلوقتي ${l.avg}%، والامتحان اللي ماحلتوش بصفر.`}</p></div>{top.length ? <div style={grid}>{top.map(e => <Tile key={e.id} e={e} lock={l.avg < l.need} />)}</div> : <p className="card mut">بنجهز أسئلة الأوائل للمادة دي.</p>}</section></>}</>}
     {ask && <div className="modal" role="dialog" aria-modal="true" aria-labelledby="exam-ask" style={{ position: 'fixed', inset: 0, zIndex: 50, background: '#000a', display: 'grid', placeItems: 'center', padding: 16, overflowY: 'auto' }}><div className="card col" style={{ maxWidth: 480, width: '100%' }}>
       <h2 id="exam-ask">{NAME[ask.kind]} {ask.n}</h2>{ask.kind === 'full' ? <ul style={{ paddingInlineStart: 22, display: 'grid', gap: 8 }}><li>معاك {mins(ask.secs)}، محسوبة على قد طول كل سؤال وصعوبته ومعاها 10 ثواني زيادة للسؤال.</li><li>الوقت بيكمل حتى لو قفلت الصفحة.</li><li>إجاباتك بتتحفظ لوحدها، وتقدر تغيرها لحد ما تسلّم.</li><li>جهّز ورقة وقلم للجزء المقالي.</li><li>طول ما الامتحان مفتوح، باقي الأسئلة على الموقع مقفولة.</li></ul> : <ul style={{ paddingInlineStart: 22, display: 'grid', gap: 8 }}><li>{ask.qs} أسئلة، وكل سؤال ليه وقت على قد طوله وصعوبته، ومعاه 10 ثواني زيادة.</li><li>الإجابة الصح من 20 نقطة، وتنزل مع الوقت لحد 5.</li><li>النقط بتتحسب في أول مرة بس، ولازم نص الأسئلة صح.</li></ul>}
       {ask.tries > 0 && <p className="mut">دي إعادة، فمن غير نقط. نسبتك الجديدة بتتحسب لو عدّى 12 ساعة على آخر مرة.</p>}
