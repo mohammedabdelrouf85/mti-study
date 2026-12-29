@@ -5,6 +5,7 @@ import { server, local } from './pics.js';
 import { useKept, keep } from './spot.js';
 import { FLAGS, REFUSED, adminWhy } from './review.js';
 import { at, SUBJECTS } from './pages.jsx';
+import { onlyEssay } from './only.js';
 import { Avatar, Html, Icon, Seg, Wait, ago, failText, num, Owner } from './ui.jsx';
 
 // A student asks another one, or a friend, about a subject. One question gets one answer: this is not a chat.
@@ -48,7 +49,7 @@ function Guard({ x, app, load, setBusy, busy }) {
     {on === 'block' && <div className="row wrap" style={{ gap: 16 }}><span>مش هتقدروا تسألوا بعض تاني، ومش هيعرف إنك منعته.</span><button style={red} disabled={busy} onClick={() => run(() => rpc('ask_block', { p_name: x.u, p_on: true }))}>امنعه</button><button style={link} onClick={() => setOn('')}>إلغاء</button></div>}</>;
 }
 const Head = ({ x, app, children }) => <div className="row wrap" style={{ gap: 10 }}><button className="row" onClick={() => app.see(local(x.u))} style={{ gap: 10, flex: '1 1 200px', minHeight: 44 }}><Avatar u={local(x.u)} s={38} /><span>{children}<span className="mut" style={{ display: 'block' }}><span className="en">{nameOf(x.s)}</span> · {when(x.at)}</span></span></button></div>;
-const opener = (app, x) => x.q && app.me.subs[x.s] && (() => app.open(x.s, x.q.tf ? 'tf' : 'mcq', '', x.q.id));
+const opener = (app, x) => x.q && app.me.subs[x.s] && !onlyEssay(x.s) && (() => app.open(x.s, x.q.tf ? 'tf' : 'mcq', '', x.q.id));
 
 function Got({ x, app, load }) {
   const [text, setText] = useKept(`asks.a.${x.id}`, ''), [busy, setBusy] = useState(false), [said, setSaid] = useState(null), [sure, setSure] = useState(false), n = long(text), waits = x.a?.state === 'wait';

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { onlyEssay } from './only.js';
 import { rpc } from './api.js';
 import { server, local } from './pics.js';
 import { Icon, Avatar, Seg, Wait, num, pts, dur, FAIL, failText, Owner } from './ui.jsx';
@@ -22,8 +23,8 @@ function Up({ app, v, span }) {
   const next = SUBJECTS.find(s => at(s[1]) > Date.now() && app.me.subs[s[4]]), mine = v.rows.find(r => r.me), up = v.up, second = v.rows[1], k = v.subject;
   if (!v.rows.some(r => r.pts > 0)) return <p>لسه محدش فيكم جمع نقط في الفترة دي. أول واحد يذاكر هيبقى الأول.</p>;
   if (!up) return <p>انت الأول بين أصحابك. أقرب واحد ليك <Name u={second.u} />، والفرق بينكم {pts(mine.pts - second.pts)}. كمّل عشان تفضل فوق.</p>;
-  const left = Math.max(1, Math.ceil((at(SUBJECTS.filter(s => app.me.subs[s[4]]).reduce((a, s) => at(s[1]) > at(a) ? s[1] : a, '2000-01-01')) - Date.now()) / 864e5)), w = up.ways, due = Object.entries(app.me.subs).filter(([, s]) => s.due > 0).sort((a, b) => b[1].due - a[1].due)[0];
-  const ways = [w.mcq && ['list', `حل ${some(w.mcq, 'سؤال MCQ واحد جديد', 'سؤالين MCQ جداد', 'أسئلة MCQ جديدة', 'سؤال MCQ جديد')}، صح من أول مرة`, 'mcq'], w.card && ['cards', `احفظ ${some(w.card, '', '', 'كروت جديدة', 'كارت جديد')}، وعدّي الكويز بتاعهم`, 'flash'], w.secs && ['clock', `ذاكر ${dur(w.secs)} وانت بتحل أو بتقلب كروت`, 'subject']].filter(Boolean);
+  const left = Math.max(1, Math.ceil((at(SUBJECTS.filter(s => app.me.subs[s[4]]).reduce((a, s) => at(s[1]) > at(a) ? s[1] : a, '2000-01-01')) - Date.now()) / 864e5)), w = up.ways, due = Object.entries(app.me.subs).filter(([s, x]) => x.due > 0 && !onlyEssay(s)).sort((a, b) => b[1].due - a[1].due)[0];
+  const ways = [w.mcq && !onlyEssay(k) && ['list', `حل ${some(w.mcq, 'سؤال MCQ واحد جديد', 'سؤالين MCQ جداد', 'أسئلة MCQ جديدة', 'سؤال MCQ جديد')}، صح من أول مرة`, 'mcq'], w.card && !onlyEssay(k) && ['cards', `احفظ ${some(w.card, '', '', 'كروت جديدة', 'كارت جديد')}، وعدّي الكويز بتاعهم`, 'flash'], w.secs && ['clock', `ذاكر ${dur(w.secs)} وانت بتحل أو بتقلب كروت`, 'subject']].filter(Boolean);
   return <><p>عشان تعدّي <Name u={up.u} /> محتاج <strong>{pts(up.gap)}</strong>.{mine.r > 2 && <> وعشان تبقى الأول محتاج <strong>{pts(up.first)}</strong>{span === 'all' && next && up.first > left * 10 && <>، يعني حوالي {pts(Math.ceil(up.first / left))} كل يوم لحد آخر امتحان</>}.</>}</p>
     {ways.length > 0 && <div><p className="mut">{up.goal < up.gap ? `الفرق كبير، فخده على خطوات. أي طريقة من دول لوحدها تجيبلك أول ${pts(up.goal)}` : 'أي طريقة من دول لوحدها تكفي'}، في <span className="en">{nameOf(k)}</span>:</p>
       {ways.map(([ic, t, to]) => <button key={to} className="row line" onClick={() => app.open(k, to)} style={{ width: '100%', gap: 12, minHeight: 52, textAlign: 'start' }}><span style={{ color: 'var(--pri)', display: 'flex' }}><Icon n={ic} s={22} /></span><span style={{ flex: 1 }}>{t}</span><strong style={{ textDecoration: 'underline', textUnderlineOffset: 5 }}>يلا</strong></button>)}</div>}
