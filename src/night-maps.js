@@ -15,7 +15,7 @@ export const NIGHT = {
     ['Activity Diagram (شابتر 4)', 'act', 30, 'act_elements:3,5,7 act_elements:2 act_elements:6,8 act_solved:5 act_solved:6 act_solved:1 act_solved:3,4 act_elements:4,1'],
     ['Sequence Diagram (شابتر 5)', 'seq', 30, 'seq_elements:3,6 seq_fragments:4 seq_elements:2 seq_elements:7 seq_fragments:9 seq_elements:8,4,5 seq_fragments:1,2,3 seq_fragments:6 seq_fragments:7,8 seq_elements:1,9']] },
   // more written questions than the other subjects (the finance paper leans on them): twice the number, 8 minutes each
-  fin: { q: 1.5, e: 8, more: 2, essays: ['fin:e3c4a57f49a0', 'fin:976334b5889c', 'fin:586c0261595c', 'fin:23f5f20ae587', 'fin:29b5ffdb1d8a', 'fin:420443973e06', 'fin:a6db770f8a09', 'fin:17143e39e45b', 'fin:e413b2280771', 'fin:9eead1263314'], stops: [
+  fin: { q: 1.5, e: 8, more: 2, essays: ['fin:fb85b43960b4', 'fin:1a4311cb7fff', 'fin:e3c4a57f49a0', 'fin:cd7ee16d7361', 'fin:bbecf83f6cb3', 'fin:0237aaa8c4de', 'fin:bdf0bf87e581', 'fin:773ee434e92d', 'fin:676f9faa3124', 'fin:cb3d18b15d6e', 'fin:4cf2d7a8a9b0', 'fin:0efcb053f03e', 'fin:da183155189e', 'fin:5789909ddcd2', 'fin:7a9329cbd000', 'fin:4bf7f83f91bd'], stops: [
     ['Capital Budgeting وCash Flow', 'cb cf', 25, 'cb_methods:3,5,6,7,8,9 cf_solved:1,5,6,7 cb_methods:4 cf_solved:4,2,3 cb_methods:10 cf_solved:8,9,10 cb_options:6,8,7 cf_solved:11,12,13,14 cb_options:2,1,3 cb_methods:1,2'],
     ['Time Value of Money', 'tvm', 22, 'tvm_rules:1,5,2,3 tvm_solved:1,5 tvm_rules:6,7 tvm_solved:4,11,12,13 tvm_rules:4,8 tvm_solved:2,3,6,7,10,9,8'],
     ['Cost of Capital', 'coc', 19, 'coc_basics:2,3,4 coc_solved:1,2 coc_basics:5 coc_solved:7,8,11 coc_basics:7 coc_solved:4,5,9,10,3 coc_basics:9,8 coc_solved:6,12 coc_basics:1,6'],
