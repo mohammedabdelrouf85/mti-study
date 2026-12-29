@@ -10,8 +10,13 @@ export const MineCard = ({ app }) => <button className="card row cover" onClick=
 // "ثبّت معلوماتك", on every subject page: the wrong questions that are back today, those on the way, or what it is for.
 const Redo = ({ children }) => <><span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>🔁</span><span style={{ flex: 1, textAlign: 'right' }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>ثبّت معلوماتك</strong><span className="mut">{children}</span></span></>;
 const WRAP = { gap: 16, width: '100%', borderColor: 'var(--pri)' };
+// the subjects whose exam was over before the button below was made: their pages stay as they were
+export const canRetry = sub => !['db1', 'isa', 'audit'].includes(sub);
 export function RedoCard({ app }) {
-  const n = Object.keys(app.me.redo || {}).length, later = app.me.subs[app.sub].later || 0;
+  const n = Object.keys(app.me.redo || {}).length, later = app.me.subs[app.sub].later || 0, wrong = canRetry(app.sub) ? app.data.all.filter(q => app.me.qs[q.id] === 0).length : 0;
+  // what is still wrong can be solved at once, without waiting for its day
+  if (wrong) return <section className="card col" style={{ gap: 14, borderColor: 'var(--pri)' }}><div className="row" style={{ gap: 16 }}><Redo>{n ? <>أسئلة غلطت فيها ورجعتلك النهارده: <strong>{num(n)}</strong>.</> : 'حل اللي غلطت فيه تاني دلوقتي، من غير ما تستنى يرجعلك.'}</Redo></div>
+    <div className="row wrap">{n > 0 && <button className="btn" onClick={() => app.go('again', 'redo')} style={{ flex: '1 1 200px' }}>حل اللي رجعلك ({num(n)})</button>}<button className={`btn ${n ? 'gh' : ''}`} onClick={() => app.go('again', 'wrong')} style={{ flex: '1 1 200px' }}>عيد اللي غلطت فيه ({num(wrong)})</button></div></section>;
   if (n) return <button className="card row cover" onClick={() => app.go('again', 'redo')} style={WRAP}><Redo>أسئلة غلطت فيها ورجعتلك النهارده: <strong>{num(n)}</strong>. حلها دلوقتي.</Redo></button>;
   return <div className="card row" style={{ gap: 16 }}><Redo>{later > 0 ? <>أسئلة غلطت فيها وهترجعلك الأيام الجاية: <strong>{num(later)}</strong>.</> : 'السؤال اللي تغلط فيه هيرجعلك هنا بعد يوم.'}</Redo></div>;
 }

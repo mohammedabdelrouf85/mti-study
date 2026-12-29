@@ -11,6 +11,7 @@ import { scope, isPart, back as goBack } from './topic.jsx';
 import { Flag } from './support.jsx';
 import { Asked } from './why.jsx';
 import { RateList } from './mood.jsx';
+import { canRetry } from './mine.jsx';
 import { inTurn } from './ready.jsx';
 import { useKept, recall, keep } from './spot.js';
 
@@ -123,12 +124,12 @@ export const Hard = ({ app }) => { const [list, setList] = useState(null), [bad,
 export const Weak = ({ app }) => { const [list] = useState(() => inTurn(app.data.all, [].concat(app.topic || []))); return <Bank app={{ ...app, topic: '' }} kind="weak" list0={list} title="أضعف مواضيعك" />; };
 // ids: the questions of an exam-night step. from: how many of them are done
 export function Bank({ app, kind, list0, title, ids, from = 0, onAt, onEnd }) {
-  const { data, me, go, act, setMe, addPts } = app, k = v => !ids && `${kind}.${v}`, [here] = useState(() => recall(k('q'))), used = useRef(false), [pool, setPool] = useKept(k('pool'), () => app.want || (kind === 'weak' && !list0.some(q => me.qs[q.id] === undefined) ? 'wrong' : (app.first ? me.qs[app.first] === undefined ? 'new' : 'all' : '') || (kind !== 'again' ? 'new' : app.step?.k === 'wrong' ? 'wrong' : app.step?.k !== 'due' && Object.keys(me.redo || {}).length ? 'redo' : 'due'))), [topic, setTopic] = useKept(k('topic'), app.topic || 'all'), [list, setList] = useState([]), [at, setAt] = useState(0), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [run, setRun] = useKept(k('run'), { n: 0, ok: 0, pts: 0 });
+  const { data, me, go, act, setMe, addPts } = app, k = v => !ids && `${kind}.${v}`, [here] = useState(() => recall(k('q'))), used = useRef(false), [pool, setPool] = useKept(k('pool'), () => app.want || (kind === 'weak' && !list0.some(q => me.qs[q.id] === undefined) ? 'wrong' : (app.first ? me.qs[app.first] === undefined ? 'new' : 'all' : '') || (kind !== 'again' ? 'new' : app.step?.k === 'wrong' ? 'wrong' : app.step?.k !== 'due' && Object.keys(me.redo || {}).length ? 'redo' : 'due'))), [topic, setTopic] = useKept(k('topic'), app.topic || 'all'), [list, setList] = useState([]), [at, setAt] = useState(0), [res, setRes] = useState(null), [choice, setChoice] = useState(-1), [busy, setBusy] = useState(false), [run, setRun] = useKept(k('run'), { n: 0, ok: 0, pts: 0 }), [round, setRound] = useState(0);
   const inTopic = lead(list0.filter(scope(data, topic).has), app.first), of = k => inTopic.filter(q => k === 'all' || (k === 'redo' ? me.redo?.[q.id] !== undefined : k === 'due' ? me.due[q.id] !== undefined : k === 'new' ? me.qs[q.id] === undefined : me.qs[q.id] === 0));
   useEffect(() => { if (ids) { setList(ids.map(id => list0.find(q => q.id === id)).filter(Boolean)); setAt(from); return; } const l = of(pool), out = pool === 'wrong' ? [...l.filter(q => ready(me.fix?.[q.id])), ...l.filter(q => !ready(me.fix?.[q.id]))] : l; let i = 0, shown = null;
     // the first list after a refresh opens on the same question, with its answer if it had one
     if (here && !used.current) { const p = inTopic.findIndex(q => q.id === here.id), after = () => out.findIndex(q => inTopic.indexOf(q) > p); if (here.res && p >= 0 && !out.some(q => q.id === here.id)) out.splice(after() < 0 ? out.length : after(), 0, inTopic[p]); i = out.findIndex(q => q.id === here.id); if (i < 0) i = Math.max(0, after()); else if (here.res) shown = here; }
-    used.current = true; setList(out); setAt(i); setRes(shown?.res || null); setChoice(shown ? shown.choice : -1); }, [pool, topic]);   // the list stays still while answering
+    used.current = true; setList(out); setAt(i); setRes(shown?.res || null); setChoice(shown ? shown.choice : -1); }, [pool, topic, round]);   // the list stays still while answering
   const q = list[at], { fresh, soon, worth } = q ? worthOf(me, q) : {};
   useEffect(() => { if (q) keep(k('q'), { id: q.id, res, choice }); }, [q?.id, res]);
   const pick = i => { setChoice(i); act(async () => {
@@ -137,6 +138,7 @@ export function Bank({ app, kind, list0, title, ids, from = 0, onAt, onEnd }) {
   }, setBusy).then(ok => { if (!ok) setChoice(-1); }); };
   const end = !ids && !isPart(topic) && app.step && STEP[app.step.k].page === kind && full(app.step);
   const move = d => { if (ids) { if (at + d >= list.length) return onEnd(); onAt(at + d); } let i = at + d; if (!ids && pool === 'new' && d > 0) while (list[i] && me.qs[list[i].id] !== undefined) i++;   /* answered as a question like another one */ setAt(i); setRes(null); setChoice(-1); scrollTo(0, 0); };
+  const left = !ids && !q && pool === 'wrong' && canRetry(app.sub) ? of('wrong').length : 0;   // still wrong at the end of the list
   const next = end ? app.advance : () => move(1), cta = end || ids && at + 1 >= list.length ? 'الخطوة الجاية' : 'السؤال اللي بعده';
   return <div style={{ maxWidth: 760, width: '100%', margin: '0 auto' }} className="col">
     <div className="row sp wrap">{ids ? <strong>{title}</strong> : <Back go={goBack(app)}>{title}{isPart(app.topic) && <>: <bdi className="en">{scope(data, app.topic).title[0]}</bdi></>}</Back>}<span className="mut">{ids && !run.n ? `سؤال ${at + 1} من ${list.length}` : run.n ? `${run.ok} صح من ${run.n}، ${pts(run.pts)}` : `اتحل ${num(list0.filter(q => me.qs[q.id] !== undefined).length)} من ${num(list0.length)}`}</span></div>
@@ -145,7 +147,8 @@ export function Bank({ app, kind, list0, title, ids, from = 0, onAt, onEnd }) {
     {(ids ? kind === 'fix' : pool === 'wrong') && q && <p className="mut">كل غلطة تصلحها بنص نقط السؤال، مرة واحدة، وبعد 10 دقايق على الأقل من ما غلطت فيه.</p>}
     {q ? <><Asked key={q.id} app={app} q={q} wrong={res && !res.ok} next={next} cta={cta} explain={kind !== 'mini'} video><Question q={q} data={data} busy={busy} res={res} choice={choice} pick={pick} next={next} on={!res ? '' : res.redo ? (!res.ok ? 'غلط، وهيرجعلك بعد 3 أيام' : res.pts ? `صح، ثبتت +${res.pts}` : 'صح، ثبتت') : res.ok ? (res.pts ? `صح، +${res.pts}` : res.soon ? 'صح، ونقطه هتاخدها لما يرجعلك بكرة' : 'صح') : 'غلط'} cta={cta} chips={<span className="chip">{(res || { worth }).worth ? pts((res || { worth }).worth) : (res || { soon }).soon ? 'نقطه بعد 10 دقايق من الغلطة' : 'اتحل قبل كده، من غير نقط'}</span>} /></Asked>
       <div className="row sp">{at > 0 ? <button onClick={() => move(-1)} style={{ minHeight: 44, color: 'var(--mut)' }}>السؤال اللي قبله</button> : <span />}{!res && <button onClick={() => move(1)} style={{ minHeight: 44, color: 'var(--mut)' }}>عدّيه دلوقتي</button>}</div></>
-      : ids ? list.length > 0 && <div className="card col" style={{ alignItems: 'center', padding: '36px 20px' }}><h2>خلصت أسئلة الخطوة دي</h2><button className="btn" onClick={onEnd}>الخطوة الجاية</button></div> : <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>{pool === 'wrong' ? 'مفيش أسئلة غلطت فيها' : pool === 'redo' ? 'مفيش أسئلة راجعة دلوقتي' : 'خلصت الأسئلة دي'}</h2><p className="mut">اختار خانة أو موضوع تاني.</p></div>}
+      : ids ? list.length > 0 && <div className="card col" style={{ alignItems: 'center', padding: '36px 20px' }}><h2>خلصت أسئلة الخطوة دي</h2><button className="btn" onClick={onEnd}>الخطوة الجاية</button></div> : left > 0 ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>وصلت لآخر الأسئلة</h2><p>لسه فاضل <strong>{num(left)}</strong> ماظبطتهاش.</p><div className="row wrap" style={{ justifyContent: 'center' }}><button className="btn" onClick={() => { setRound(round + 1); scrollTo(0, 0); }}>عيدهم تاني</button><button className="btn gh" onClick={goBack(app)}>{isPart(app.topic) ? 'ارجع للموضوع' : 'ارجع للمادة'}</button></div></div>
+      : <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>{pool === 'wrong' ? 'مفيش أسئلة غلطت فيها' : pool === 'redo' ? 'مفيش أسئلة راجعة دلوقتي' : 'خلصت الأسئلة دي'}</h2><p className="mut">اختار خانة أو موضوع تاني.</p></div>}
   </div>;
 }
 
