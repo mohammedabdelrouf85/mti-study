@@ -100,9 +100,26 @@ export async function page(file) {
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); img.close();
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('photo')), 'image/jpeg', .82));
 }
-export async function grade(id, blob) {
-  const image = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(blob); }), { data } = await sb.auth.getSession(); let r;
-  try { r = await (await timed(75000)(`${URL_}/functions/v1/grade`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ id, image, ...(EN && { lang: 'en' }) }) })).json(); } catch { throw new Error('net'); }
+// a picture drawn again: turned a quarter, or several pages one under the other, always small enough to be sent
+async function draw(w, h, paint) {
+  for (let k = 1, q = .82; ; k *= .85, q = Math.max(.6, q - .06)) {
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.scale(k, k); paint(g);
+    const b = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('photo')), 'image/jpeg', q)); if (b.size < 2e6 || k < .4) return b;
+  }
+}
+export async function turn(blob) {
+  const img = await createImageBitmap(blob);
+  try { return await draw(img.height, img.width, g => { g.translate(img.height, 0); g.rotate(Math.PI / 2); g.drawImage(img, 0, 0); }); } finally { img.close(); }
+}
+export async function join(blobs) {
+  if (blobs.length === 1) return blobs[0];
+  const all = await Promise.all(blobs.map(b => createImageBitmap(b))), w = Math.max(...all.map(i => i.width));
+  try { return await draw(w, all.reduce((n, i) => n + i.height + 24, -24), g => { let y = 0; for (const i of all) { g.drawImage(i, 0, y); y += i.height; g.fillStyle = '#888'; g.fillRect(0, y + 10, w, 4); y += 24; } }); } finally { all.forEach(i => i.close()); }
+}
+// what is marked: the photo of a paper (a blob), or the text that was typed
+export async function grade(id, answer) {
+  const sent = typeof answer === 'string' ? { answer } : { image: await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(answer); }) }, { data } = await sb.auth.getSession(); let r;
+  try { r = await (await timed(75000)(`${URL_}/functions/v1/grade`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${data.session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ id, ...sent, ...(EN && { lang: 'en' }) }) })).json(); } catch { throw new Error('net'); }
   if (r.error) throw new Error(r.error);
 }
 export async function removeAccount(me) {
