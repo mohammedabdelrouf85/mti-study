@@ -545,4 +545,6 @@ export default {
   // only.js: a subject without MCQ and true/false
   'كارت في اليوم.': 'cards a day.', 'شفت {0} من {1}': 'You saw {0} of {1}', 'بتفتح {0}': 'Opens {0}', 
   'كل موضوع في صفحة واحدة: شرحه وكروته.': 'Every topic on one page: its explanation and cards.', 'ذاكر الموضوع': 'Study the topic', 'ثبّته: راجع كروت الموضوع ده دلوقتي.': 'Make it stick: go through the cards of this topic now.', 'راجع كروته': 'Go through its cards',
+  // films.jsx: not shown in English, because the films speak Arabic
+  'الفيديو بيفتح...': 'The video is opening...', 'المسائل بالفيديو': 'Problems on video', 'كل فيديو بيبسط فكرة مسألة واحدة.': 'Each video simplifies the idea of one problem.', 'شوف حل السؤال ده بالفيديو': 'Watch this question solved on video',
 };
