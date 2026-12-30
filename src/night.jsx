@@ -8,6 +8,7 @@ import { Back, Flash, Bank } from './study.jsx';
 import { Slide } from './lessons.jsx';
 import { Essay, TYPED } from './essay.jsx';
 import { ExamNote, essayOut } from './scope.jsx';
+import { cardEssay } from './chapters.js';
 import { HOURS, NIGHT, map, slides } from './night-maps.js';
 
 // The exam night: a timed road through the most important parts of a subject, topic by topic. It opens 24 hours before the exam.
@@ -98,7 +99,7 @@ function Run({ app, sheet, again }) {
   return <><section className="card col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 10, borderColor: 'var(--pri)', padding: '14px 18px' }}>
     <div className="row sp wrap" style={{ gap: '4px 14px' }}><strong style={{ fontSize: 18 }}>{title(sub, b)}</strong><span className="mut" role="status">{l > 4 ? `متأخر ${mins(l)}` : l < -4 ? `سابق بـ ${mins(-l)}` : 'ماشي على الوقت'}، وهتخلص حوالي {clock(now + Math.max(0, all - planned(r)) * MIN)}</span></div>
     <Meter p={Math.min(100, 100 * planned(r) / all)} />
-    {mine.length > 1 && <p className="mut">{mine.map((x, i) => <span key={x.k} style={x === s ? { color: 'var(--ink)', fontWeight: 700 } : undefined}>{i ? (EN ? ' → ' : ' ← ') : ''}{NAME[x.k]} {x === s ? `${Math.min(r.at + 1, x.ids.length)} من ${x.ids.length}` : r.steps.indexOf(x) < r.i ? '✓' : ''}</span>)}</p>}
+    {mine.length > 1 && <p className="mut">{mine.map((x, i) => <span key={x.k} style={x === s ? { color: 'var(--ink)', fontWeight: 700 } : undefined}>{i ? (EN ? ' → ' : ' ← ') : ''}{x.k === 'cards' && cardEssay(sub) ? 'الكروت' : NAME[x.k]} {x === s ? `${Math.min(r.at + 1, x.ids.length)} من ${x.ids.length}` : r.steps.indexOf(x) < r.i ? '✓' : ''}</span>)}</p>}
     {l > 10 && after && b.k === 'stop' && <div className="row wrap sp"><span>عشان تلحق الأهم، ممكن تعدّي لـ <strong>{title(sub, after)}</strong>.</span><button className="btn gh" onClick={jump}>عدّي للي بعده</button></div>}
     <div className="row wrap" style={{ gap: '0 18px' }}><button onClick={next} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>عدّي الخطوة دي</button><button aria-expanded={list} onClick={() => setList(!list)} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>الخريطة كلها</button><button onClick={sheet} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>ورقة آخر لحظة</button><button onClick={() => go('subject')} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>اخرج</button></div>
     {list && <><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{r.blocks.map((x, i) => <li key={i} className="row line" style={{ padding: '6px 0' }}><button onClick={() => { const j = r.steps.findIndex(y => y.b === i); if (j >= 0) { setNight(o => ({ ...o, i: j, at: 0, in: Date.now() })); setList(false); } }} aria-current={i === s.b ? 'step' : undefined} style={{ flex: 1, minHeight: 44, fontWeight: i === s.b ? 700 : 400 }}>{i < s.b ? '✓ ' : ''}{title(sub, x)}</button><span className="mut">{mins(x.mins)}</span></li>)}</ol><button className="btn gh" onClick={again} style={{ alignSelf: 'flex-start' }}>غيّر عدد الساعات</button></>}
@@ -115,7 +116,7 @@ function Slides({ s, r, at, next }) {
   return <div className="col" style={{ gap: 18 }}>{p ? <Slide key={id + i} p={p} /> : <div className="col"><Wait bad={bad} again={() => setAgain(again + 1)} /></div>}
     <div className="row sp"><button className="btn gh" disabled={!n} onClick={() => move(n - 1)}>اللي قبله</button><button className="btn" onClick={() => move(n + 1)}>{n + 1 === s.ids.length ? 'خلصت الشرح' : 'اللي بعده'}</button></div></div>;
 }
-const Cards = ({ app, s, r, at, next }) => r.at >= s.ids.length && app.me.waiting.n < 10 && !app.me.quiz ? <Center><h2>خلصت كروت المحطة</h2><button className="btn" onClick={next}>كمّل</button></Center> : <Flash app={app} ids={s.ids} at={r.at} onAt={at} />;
+const Cards = ({ app, s, r, at, next }) => r.at >= s.ids.length && (cardEssay(app.sub) || app.me.waiting.n < 10 && !app.me.quiz) ? <Center><h2>خلصت كروت المحطة</h2><button className="btn" onClick={next}>كمّل</button></Center> : <Flash app={app} ids={s.ids} at={r.at} onAt={at} />;
 function Ask({ app, s, r, at, next, now }) {
   const left = s.k === 'mini' ? s.mins - (now - r.in) / MIN : 0;
   return <>{s.k === 'mini' && <p style={{ textAlign: 'center' }} role="status">{left > 0 ? <>فاضل <strong>{mins(left)}</strong> للبروفة</> : 'وقت البروفة خلص. في الامتحان حاول تبقى أسرع شوية.'}</p>}<Bank app={app} kind={s.k} title={NAME[s.k]} list0={app.data.all} ids={s.ids} from={r.at} onAt={at} onEnd={next} /></>;
