@@ -20,7 +20,7 @@ export const EVERY = 10;
 // subjects where a written question stands in place of the quiz after the cards (the database has the same list: app.card_stop, migration 0096)
 export const cardEssay = noMcq;
 // the next question to solve in a chapter: a new one first, then the one with the lowest mark. t missing or without questions: from the whole subject
-export const nextEssay = (list, t, not = []) => { const free = list.filter(x => !not.includes(x.id)), own = free.filter(x => chapter(x.id) === t), l = own.length ? own : free; return l.find(x => !x.tries) || [...l].sort((a, b) => a.best - b.best)[0]; };
+export const nextEssay = (list, t, not = []) => { const free = list.filter(x => !not.includes(x.id)), own = free.filter(x => chapter(x.id) === t), l = own.length ? own : free; return l.find(x => !x.tries && !x.done) || [...l].sort((a, b) => a.best - b.best)[0]; };
 // The films as the study plan and the exam night use them (asked by Raouf, 2026-12-30: both start with the films). One item for each problem: the full film
 // (files under v3/) and the earlier short one, which are the same problem when they share a written question, or when the new id starts with the old one.
 // A problem that has only one of the two shows that one, so a new film takes its place in a plan that is already running. id: the short one's, so it stays the same

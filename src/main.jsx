@@ -25,7 +25,7 @@ import { PlanBar, STEP, count, full, nextStep, usePlan, sendPlan, openPlan } fro
 import { Clock, useTimer, focused, at } from './timer.jsx';
 import { Night, NightBar, useNight, running, sendNight } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
-import { spot, place, leave, forget, keepScroll, restore } from './spot.js';
+import { spot, place, leave, forget, keepScroll, restore, track, canBack, before, closeInner } from './spot.js';
 import { popup, stillHere } from './popups.js';
 import { aim, isOut } from './scope.jsx';
 import { inside, noMcq } from './only.js';
@@ -78,7 +78,7 @@ function App() {
   useEffect(() => { if (!user || !lost) return; const t = setTimeout(load, Math.min(30000, 1500 * 2 ** lost)); addEventListener('online', load); return () => { clearTimeout(t); removeEventListener('online', load); }; }, [lost, user, load]);
   const asked = useRef(0);   // the last subject that was asked for: a late answer for another one is dropped
   const open = async (k, to = 'subject', about = '', one = '') => {
-    if (!me.subs[k]?.version) return; leave(); want.current = ''; topic.current = about; first.current = one; setTurn(x => x + 1); scrollTo(0, 0); await bring(k, to);
+    if (!me.subs[k]?.version) return; track({ page: to, sub: k, about }); leave(); want.current = ''; topic.current = about; first.current = one; setTurn(x => x + 1); scrollTo(0, 0); await bring(k, to);
   };
   const bring = async (k, to) => {
     const v = me.subs[k].version, mine = ++asked.current, n = writes.n;
@@ -130,7 +130,13 @@ function App() {
   useEffect(() => { const c = id && read('join', ''); if (c) { write('join', ''); act(() => join(c)); } }, [id]);
   // a question to another student. ask: who (u) and what it is about (s: the subject, q: a question of the site)
   const [ask, setAsk] = useState({}), askTo = (x = {}) => { setAsk(x); go('asks'); };
-  const [turn, setTurn] = useState(0), go = (p, pile = '', about = '', one = '') => { leave(); want.current = pile; topic.current = about; first.current = one; setPage(p); setTurn(n => n + 1); scrollTo(0, 0); };   // pile: the questions to start with. about: a topic, a part (p:id) or a lesson (l:id). one: the card, question or slide to start at
+  const [turn, setTurn] = useState(0), go = (p, pile = '', about = '', one = '') => { track({ page: p, sub, about }); leave(); want.current = pile; topic.current = about; first.current = one; setPage(p); setTurn(n => n + 1); scrollTo(0, 0); };   // pile: the questions to start with. about: a topic, a part (p:id) or a lesson (l:id). one: the card, question or slide to start at
+  // the page the student was on before this one, as it was left
+  const goBack = () => {
+    if (closeInner()) return; const p = before(); if (!p) return; const study = STUDY.includes(p.page), ok = PAGES[p.page] && (!study || me.subs[p.sub]?.version);
+    leave(); want.current = ok && p.want || ''; topic.current = ok && p.about || ''; first.current = ok && p.first || ''; setTurn(n => n + 1); scrollTo(0, 0); if (!ok) return setPage('home');
+    setWho(p.who || ''); setDuel(p.duel || ''); setFrom(p.from || null); if (study) bring(p.sub, inside(p.sub, p.page)); else { asked.current++; setPage(p.page); } restore(p.k, p.y);
+  };
   // where this tab is, for the next refresh
   useEffect(() => { if (user) place({ id: user, page, sub, about: topic.current, first: first.current, want: want.current, who, duel, from }); }, [user, page, sub, turn, who, duel, from]);
   // back after a refresh: a page inside a subject needs the subject again. It waits for the fresh answer of the server (new content has a new version); with the net down it waits on the same page
@@ -182,7 +188,7 @@ function App() {
       {calm && <TopSearch app={app} />}
       <div className="tools"><span className="chip"><Count n={me.total} /><span className="unit"> نقطة</span></span><StreakPill s={me.streak} on={page === 'streak'} go={() => go('streak')} />{!focus && <button className="postbtn" onClick={() => go('posts')} aria-current={page === 'posts' ? 'page' : undefined} aria-label="البوستات" title="البوستات"><I3 n="posts" /></button>}{me.bell && <Bell key={me.id} quiet={focus} me={me} setMe={setMe} load={refresh} go={p => p === 'profile' || p === 'mydata' ? go('account', 'data') : p === 'duels' ? dare() : p === 'inbox' ? go('admin', 'inbox') : p === 'mod' ? go('admin', 'posts') : p === 'modasks' ? go('admin', 'asks') : p === 'asks' ? askTo() : p === 'support' ? go('support', 'mine') : go(p)} />}<Me app={app} /></div>
     </div></header>
-    <main className="page">{lost > 0 && <Lost again={load} />}{page !== 'home' && cards}{page !== 'home' && !hello && <Banner key={'fx' + page} page={page} app={app} />}{STUDY.includes(page) && !(data && me.cards) ? <Wait say="بنجهز الكروت والأسئلة..." /> : <>{STUDY.includes(page) && page !== 'subject' && page !== 'night' && page !== 'duel' && (running(night) && !night.off ? <NightBar app={app} page={page} /> : <PlanBar app={app} page={page} />)}{hello && <Hello app={app} page={page} />}<Safe at={page + turn}><Suspense fallback={<Wait />}><Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '') + (BY.includes(page) ? ':' + turn : '')} app={app} /></Suspense></Safe></>}{calm && !focus && <nav className="row wrap" style={{ gap: '0 28px', alignSelf: 'center', justifyContent: 'center' }}>{[['ادعم الموقع', () => setModal('donate')], ['شكوى أو اقتراح', () => go('support')]].map(([t, on]) => <button key={t} onClick={on} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>{t}</button>)}</nav>}</main>
+    <main className="page">{lost > 0 && <Lost again={load} />}{calm && !hello && canBack() && <button onClick={goBack} className="btn gh" style={{ alignSelf: 'flex-start' }}><Icon n="back" s={18} />الصفحة اللي قبلها</button>}{page !== 'home' && cards}{page !== 'home' && !hello && <Banner key={'fx' + page} page={page} app={app} />}{STUDY.includes(page) && !(data && me.cards) ? <Wait say="بنجهز الكروت والأسئلة..." /> : <>{STUDY.includes(page) && page !== 'subject' && page !== 'night' && page !== 'duel' && (running(night) && !night.off ? <NightBar app={app} page={page} /> : <PlanBar app={app} page={page} />)}{hello && <Hello app={app} page={page} />}<Safe at={page + turn}><Suspense fallback={<Wait />}><Page key={page + (STUDY.includes(page) && page !== 'subject' && plan ? plan.i : '') + (BY.includes(page) ? ':' + turn : '')} app={app} /></Suspense></Safe></>}{calm && !focus && <nav className="row wrap" style={{ gap: '0 28px', alignSelf: 'center', justifyContent: 'center' }}>{[['ادعم الموقع', () => setModal('donate')], ['شكوى أو اقتراح', () => go('support')]].map(([t, on]) => <button key={t} onClick={on} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>{t}</button>)}</nav>}</main>
     {calm && !focus && <Online app={app} />}
     <Clock app={app} />
     {import.meta.env.MODE !== 'one' && <Music />}
