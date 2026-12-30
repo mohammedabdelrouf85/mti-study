@@ -12,7 +12,8 @@ const mark = n => String(Math.round(n)), color = n => n >= 7 ? 'var(--ok)' : n >
 // the questions that give the tables and ask for the commands: their table sets start with T. They are a part of the essays, and older links open on them
 const isTable = x => !!x.db?.startsWith('T');
 // subjects where the answer can also be typed, and a paper can be several pages (the same list is in the grade function)
-const TYPED = ['fin'], PAGES = 3, LONG = 4000;
+export const TYPED = ['fin'];
+const PAGES = 3, LONG = 4000;
 export const TableEssays = ({ app }) => <Essays app={app} tables />;
 
 export function Essays({ app, tables }) {
