@@ -12,6 +12,7 @@ import { Show } from './show.jsx';
 import { Out, ExamNote, aim, isOut } from './scope.jsx';
 import { recall, keep } from './spot.js';
 import { noMcq } from './only.js';
+import { Films } from './films.jsx';
 
 const slides = n => n === 1 ? 'سلايد واحد' : n === 2 ? 'سلايدين' : `${n} ${n < 11 ? 'سلايدات' : 'سلايد'}`;
 const voiced = n => n === 1 ? 'فيه شرح بالصوت والحركة' : n === 2 ? 'فيه شرحين بالصوت والحركة' : `فيه ${n} ${n < 11 ? 'شروح' : 'شرح'} بالصوت والحركة`;
@@ -29,6 +30,7 @@ export function Lessons({ app }) {
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>شرح المادة</h1><p>صورة السلايد من ملفات الكورس، وتحتها ترجمتها والشرح في نقط.</p></div>
     {l && !l.open && <p className="card row" role="status"><Icon n="lock" />الشرح لسه بيتجهز، وظاهر للأدمن بس.</p>}
     <ExamNote sub={sub} />
+    <Films sub={sub} />
     {!l ? <div className="col"><Wait bad={bad} again={load} /></div> : !l.list.length ? <p className="mut">لسه مفيش شرح في المادة دي.</p>
       : <section className="card" style={{ padding: '4px 20px' }}>{l.list.map((x, i) => { const p = Math.round(100 * (done[x.id]?.max || 0) / x.n); return <button key={x.id} onClick={() => { setOne(x); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}>
         <strong className="en" style={{ width: 26, color: 'var(--mut)', flex: 'none' }}>{i + 1}</strong>
