@@ -6,7 +6,7 @@ import { Wait, Icon, Html, Meter, num, failText, main } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Flash, Bank } from './study.jsx';
 import { Slide } from './lessons.jsx';
-import { Essay } from './essay.jsx';
+import { Essay, TYPED } from './essay.jsx';
 import { ExamNote, essayOut } from './scope.jsx';
 import { HOURS, NIGHT, map, slides } from './night-maps.js';
 
@@ -16,7 +16,7 @@ export const nightOpen = (exam, now = Date.now()) => now >= exam - DAY && now < 
 const mins = n => { const m = Math.max(1, Math.round(n)); return m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : `${m} ${m < 11 ? 'دقايق' : 'دقيقة'}`; };
 const clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(t);
 const NAME = { rest: 'راحة', essay: 'مقالي على ورقة', fix: 'صلّح غلطاتك', mini: 'بروفة بالوقت', exam: 'امتحان شامل كامل', sheet: 'ورقة آخر لحظة', slides: 'الشرح', cards: 'الكروت بالكويز', mcq: 'أسئلة MCQ', tf: 'صح وغلط' };
-const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : NAME[b.k], items = n => n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالين' : `${n} ${n < 11 ? 'أسئلة' : 'سؤال'}`;
+const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : b.k === 'essay' && TYPED.includes(sub) ? 'أسئلة المقالي' : NAME[b.k], items = n => n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالين' : `${n} ${n < 11 ? 'أسئلة' : 'سؤال'}`;
 
 // what this student does at each stop: what went wrong before comes first, then new things by importance, and what is known only fills the gaps
 function build(app, h) {
@@ -127,11 +127,11 @@ function Fix({ app, s, r, at, next }) {
 function Write({ app, s, r, at, next }) {
   const { sub } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null), load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(setL).catch(x => setBad(failText(x))); };
   useEffect(() => { if (!e) load(); }, [e]);
-  useEffect(() => { if (!l || s.ids.length) return; const list = l.list.filter(x => !essayOut(sub, x)), first = NIGHT[sub].essays || [], ids = [...first.filter(id => list.some(x => x.id === id)), ...list.filter(x => !first.includes(x.id)).sort((a, b) => (a.tries > 0) - (b.tries > 0)).map(x => x.id)].slice(0, s.n); app.setNight(x => ({ ...x, steps: x.steps.map((y, i) => i === x.i ? { ...y, ids } : y) })); }, [l]);
+  useEffect(() => { if (!l || s.ids.length) return; const had = new Set(r.steps.filter(x => x.k === 'essay' && x !== s).flatMap(x => x.ids)), list = l.list.filter(x => !essayOut(sub, x) && !had.has(x.id)), first = NIGHT[sub].essays || [], ids = [...first.filter(id => list.some(x => x.id === id)), ...list.filter(x => !first.includes(x.id)).sort((a, b) => (a.tries > 0) - (b.tries > 0)).map(x => x.id)].slice(0, s.n); app.setNight(x => ({ ...x, steps: x.steps.map((y, i) => i === x.i ? { ...y, ids } : y) })); }, [l]);
   const q = l?.list.find(x => x.id === s.ids[r.at]);
   if (e) return <Essay app={app} e={e} close={() => { setE(null); scrollTo(0, 0); }} back="ارجع للمراجعة" />;
   if (!q) return l && s.ids.length ? <Center><h2>خلصت المقالي</h2><button className="btn" onClick={next}>كمّل</button></Center> : <div className="col"><Wait bad={bad} again={load} /></div>;
-  return <section className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto' }}><strong>سؤال {r.at + 1} من {s.ids.length}</strong><Html className="q" lang="en" h={fmt(q.q[0], 1)} /><Html lang="ar" h={fmt(q.q[1])} /><p className="mut">حله في ورقة كأنك في الامتحان. لو صوّرته هيتصحح وهتشوف الإجابة النموذجية.</p><div className="row wrap"><button className="btn" onClick={() => { setE({ ...q, i: r.at }); scrollTo(0, 0); }}>صوّره وصححه</button><button className="btn gh" onClick={() => { r.at + 1 >= s.ids.length ? next() : at(r.at + 1); scrollTo(0, 0); }}>{r.at + 1 >= s.ids.length ? 'خلصت المقالي' : 'السؤال اللي بعده'}</button></div></section>;
+  return <section className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto' }}><strong>سؤال {r.at + 1} من {s.ids.length}</strong><Html className="q" lang="en" h={fmt(q.q[0], 1)} /><Html lang="ar" h={fmt(q.q[1])} /><p className="mut">{TYPED.includes(sub) ? 'حله كأنك في الامتحان. اكتب إجابتك أو صوّر ورقتك، وهتتصحح وتشوف الإجابة النموذجية.' : 'حله في ورقة كأنك في الامتحان. لو صوّرته هيتصحح وهتشوف الإجابة النموذجية.'}</p><div className="row wrap"><button className="btn" onClick={() => { setE({ ...q, i: r.at }); scrollTo(0, 0); }}>{TYPED.includes(sub) ? 'جاوب وصحّح' : 'صوّره وصححه'}</button><button className="btn gh" onClick={() => { r.at + 1 >= s.ids.length ? next() : at(r.at + 1); scrollTo(0, 0); }}>{r.at + 1 >= s.ids.length ? 'خلصت المقالي' : 'السؤال اللي بعده'}</button></div></section>;
 }
 const Rest = ({ s, r, next, now }) => { const left = s.mins - (now - r.in) / MIN; return <Center><h1>{left > 0 ? 'راحة' : 'الراحة خلصت'}</h1><p>{left > 0 ? `فاضل ${mins(left)}. اشرب مية واتحرك شوية.` : 'يلا نكمّل.'}</p><button className="btn" onClick={next}>كمّل المراجعة</button></Center>; };
 const Full = ({ app, r, next }) => <Center><h1>امتحان شامل كامل</h1><p>{r.at ? 'سلّمت الامتحان. كمّل على تصليح غلطاتك.' : 'اختار امتحان ماحلتوش قبل كده، وحله بوقته. ولما تسلّم ارجع هنا.'}</p><div className="row wrap" style={{ justifyContent: 'center' }}>{r.at ? <button className="btn" onClick={next}>كمّل المراجعة</button> : <button className="btn" onClick={() => app.go('exams')}>افتح الامتحانات</button>}</div></Center>;

@@ -15,27 +15,28 @@ export const NIGHT = {
     ['Use Case Diagram (شابتر 3)', 'uc', 40, 'uc_basics:2,6 uc_relations:1,3 uc_basics:3,5 uc_relations:5,6 uc_solved:4 uc_basics:4,7 uc_relations:7,4 uc_solved:1,6 uc_relations:2 uc_basics:8 uc_solved:5,2,3,7,8 uc_basics:1'],
     ['Activity Diagram (شابتر 4)', 'act', 30, 'act_elements:3,5,7 act_elements:2 act_elements:6,8 act_solved:5 act_solved:6 act_solved:1 act_solved:3,4 act_elements:4,1'],
     ['Sequence Diagram (شابتر 5)', 'seq', 30, 'seq_elements:3,6 seq_fragments:4 seq_elements:2 seq_elements:7 seq_fragments:9 seq_elements:8,4,5 seq_fragments:1,2,3 seq_fragments:6 seq_fragments:7,8 seq_elements:1,9']] },
-  // more written questions than the other subjects (the finance paper leans on them): twice the number, 8 minutes each
-  // rev 1: the map without MCQ and true/false
-  fin: { q: 1.5, e: 8, more: 2, rev: 1, essays: ['fin:fb85b43960b4', 'fin:1a4311cb7fff', 'fin:e3c4a57f49a0', 'fin:cd7ee16d7361', 'fin:bbecf83f6cb3', 'fin:0237aaa8c4de', 'fin:bdf0bf87e581', 'fin:773ee434e92d', 'fin:676f9faa3124', 'fin:cb3d18b15d6e', 'fin:4cf2d7a8a9b0', 'fin:0efcb053f03e', 'fin:da183155189e', 'fin:5789909ddcd2', 'fin:7a9329cbd000', 'fin:4bf7f83f91bd'], stops: [
+  // finance is a written exam: its own map (plain, below), 8 minutes for each written question
+  // rev 1: the map without MCQ and true/false. 2: more written questions, in two places
+  fin: { q: 1.5, e: 8, rev: 2, essays: ['fin:fb85b43960b4', 'fin:1a4311cb7fff', 'fin:e3c4a57f49a0', 'fin:cd7ee16d7361', 'fin:bbecf83f6cb3', 'fin:0237aaa8c4de', 'fin:bdf0bf87e581', 'fin:773ee434e92d', 'fin:676f9faa3124', 'fin:cb3d18b15d6e', 'fin:4cf2d7a8a9b0', 'fin:0efcb053f03e', 'fin:da183155189e', 'fin:5789909ddcd2', 'fin:7a9329cbd000', 'fin:4bf7f83f91bd'], stops: [
     ['Capital Budgeting وCash Flow', 'cb cf', 25, 'cb_methods:3,5,6,7,8,9 cf_solved:1,5,6,7 cb_methods:4 cf_solved:4,2,3 cb_methods:10 cf_solved:8,9,10 cb_options:6,8,7 cf_solved:11,12,13,14 cb_options:2,1,3 cb_methods:1,2'],
     ['Time Value of Money', 'tvm', 22, 'tvm_rules:1,5,2,3 tvm_solved:1,5 tvm_rules:6,7 tvm_solved:4,11,12,13 tvm_rules:4,8 tvm_solved:2,3,6,7,10,9,8'],
     ['Cost of Capital', 'coc', 19, 'coc_basics:2,3,4 coc_solved:1,2 coc_basics:5 coc_solved:7,8,11 coc_basics:7 coc_solved:4,5,9,10,3 coc_basics:9,8 coc_solved:6,12 coc_basics:1,6'],
     ['Working Capital والنظرة العامة', 'wc ov div hyb', 19, 'wc_policies:1,2,4 wc_cash:1 ov_goal:4,2 wc_cash:2,3 ov_forms:4,1 wc_policies:3,5 wc_cash:6,7,10 ov_forms:3,2 ov_goal:3,7 wc_policies:6,7 div_policy:5,4 hyb_types:4,6'],
     ['Leverage', 'lev', 15, 'lev_formulas:3,1,4,5,6 lev_total:5,6,7 lev_formulas:2,7,8,9 lev_total:1,3,4,8,9 lev_formulas:10,11 lev_total:2']] },
-  money: { q: .75, e: 6, stops: [
+  // write: how many written questions by hours, about twice those of FRAME, for the exams that were still to come on 2026-12-30 (asked by Raouf)
+  money: { q: .75, e: 6, write: { 2: 2, 3: 4, 4: 6, 6: 8, 8: 8, 10: 10 }, stops: [
     ['Electronic Money وPublic Debt وطبيعة النقود', 'em debt nat dem fin egy', 24, 'em_digital:2,1 debt_public:1 nat_functions:5,4 debt_public:2 nat_systems:4,2 nat_functions:2 em_digital:3 debt_public:3,4,5 nat_systems:3 dem_classical:2,4 dem_keynes:1,3 nat_functions:3 nat_systems:5,6 dem_keynes:4,6'],
     ['Commercial Banks', 'comm', 21, 'comm_functions:4,5,6,3,9,10,11,8,1,7,2'],
     ['Money Supply', 'ms', 20, 'ms_measures:3,4,5 ms_solved:1,2,3 ms_measures:1,2 ms_solved:7,8,9,4,5,6'],
     ['Central Bank والسياسة النقدية', 'cb', 19, 'cb_functions:2,1 cb_policy:5,2,3,4,8 cb_functions:4,6 cb_policy:1,6 cb_functions:3,5 cb_policy:7 cb_functions:7'],
     ['Money Creation', 'mc', 16, 'mc_theory:5,3,4 mc_solved:8,2,3 mc_theory:7,8,10 mc_solved:1,6,7,9 mc_theory:2,6,11,9,1 mc_solved:4,5,10']] },
-  cost: { q: 1.5, e: 10, stops: [
+  cost: { q: 1.5, e: 10, write: { 2: 2, 3: 4, 4: 6, 6: 8, 8: 8, 10: 10 }, stops: [
     ['تدفق التكاليف وتصنيفها', 'stmt class basic', 38, 'stmt_flow:1,5 class_costs:5,6 class_behavior:4 stmt_flow:3,4,6,7 class_costs:1,4 basic_concepts:1 stmt_flow:8,9 class_behavior:6,7,2,3 class_costs:8,2,3,9 stmt_flow:2,10 basic_concepts:4,5 class_behavior:5,8 class_costs:7 basic_concepts:2,3'],
     ['تقييم المخزون وEOQ', 'inv eoq', 18, 'inv_methods:1,2,3,4,5 eoq_model:3,4 inv_ias:5,1,2 eoq_model:2 inv_ias:6,3,4 inv_methods:6 eoq_model:5,1'],
     ['Overhead وJob order والأجور', 'oh job wage', 16, 'wage_bonus:4,5 oh_allocation:3,4 oh_abc:1 job_costing:1,3,4 oh_abc:4 wage_bonus:3 oh_allocation:1,2 job_costing:7,8,5,6 wage_bonus:1,2 oh_abc:2,3 oh_allocation:7,8,5,6 job_costing:2,9'],
     ['Break-even وقرارات التكاليف', 'cvp dec', 15, 'cvp_basics:4,2 cvp_solved:1,2 dec_costs:1,4,5 cvp_basics:3 cvp_solved:3,4,7,8 dec_costs:2,3,6 cvp_solved:5,6,9,10 cvp_basics:1'],
     ['Absorption وDirect Costing', 'theory', 13, 'theory_costing:1,3,4,5,6,2 theory_statements:1,2,4,5 theory_costing:7,8 theory_statements:3,6,7,8,9,10,11']] },
-  prog: { q: 1.5, e: 10, stops: [
+  prog: { q: 1.5, e: 10, write: { 2: 2, 3: 3, 4: 6, 6: 8, 8: 8, 10: 10 }, stops: [
     ['أساسيات C++ والحسابات', 'cpp arith comp', 31, 'full_skeleton:1 cpp_basics:3,4 arith_ops:1,2,4 full_review:3 arith_ops:6 cpp_basics:5,6 arith_ops:3,5 full_review:8,9,1 cpp_basics:2 full_review:2,4,5 comp_env:1 comp_languages:1,2,3 cpp_basics:1,7,8 comp_hardware:3,4,1,2'],
     ['Loops', 'loop full', 23, 'loop_forms:1,2,3,6 loop_programs:1,5,2 loop_forms:5,7 loop_programs:4 loop_break:1,3 loop_programs:3 loop_sentinel:3,4 full_skeleton:2,3 full_cinema:1,2,3 loop_break:2,4 loop_sentinel:1,2,5,6 loop_forms:4 loop_programs:6'],
     ['Arrays', 'arr', 21, 'arr_basics:3,4,6 arr_programs:1 arr_basics:7,8 arr_sort:1,3 arr_programs:2,3 arr_sort:6,7,8 arr_basics:1,2 arr_func:1,5 arr_programs:4 arr_2d:1,2,3,4 arr_sort:2,4,5 arr_func:2,4 arr_strings:3,4,5 arr_basics:5'],
@@ -51,14 +52,15 @@ export const NIGHT = {
 export const FRAME = { 2: { rest: [[2, 5]], essays: 1, fix: 8, mini: 0, exam: 0, sheet: 12 }, 3: { rest: [[1, 5], [2, 5]], essays: 2, fix: 10, mini: 10, exam: 0, sheet: 12 }, 4: { rest: [[1, 5], [2, 10]], essays: 3, fix: 12, mini: 15, exam: 0, sheet: 14 }, 6: { rest: [[1, 10], [2, 15], [9, 5]], essays: 4, fix: 15, mini: 21, exam: 0, sheet: 16 }, 8: { rest: [[1, 10], [2, 20], [3, 10], [9, 10]], essays: 4, fix: 20, mini: 0, exam: 60, sheet: 17 }, 10: { rest: [[1, 15], [2, 30], [3, 15], [9, 10], [10, 5]], essays: 5, fix: 25, mini: 0, exam: 60, sheet: 21 } };   // 9: after the written questions, 10: after the exam
 export const slides = (sub, s) => s[3].split(' ').flatMap(x => { const [l, p] = x.split(':'); return p.split(',').map(n => [`${sub}_${l}`, n - 1]); });
 
-// a subject without MCQ and true/false: the explanation first, then the cards, and more written questions in place of the trial, the full exam and the mistakes
-const WRITTEN = { 2: 3, 3: 5, 4: 7, 6: 11, 8: 14, 10: 16 };
+// a subject without MCQ and true/false: the explanation first, then the cards, and more written questions in place of the trial, the full exam and the mistakes.
+// Half of them come in the middle, so a student who runs late still gets to the most expected ones. Never more than the 24 that are marked in a day
+const WRITTEN = { 2: 4, 3: 6, 4: 9, 6: 14, 8: 18, 10: 22 };
 function plain(sub, h) {
-  const N = NIGHT[sub], F = FRAME[h], stops = h === 2 ? N.stops.slice(0, -1) : N.stops, essay = WRITTEN[h] * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.sheet, all = stops.reduce((a, s) => a + s[2], 0), out = [];
+  const N = NIGHT[sub], F = FRAME[h], stops = h === 2 ? N.stops.slice(0, -1) : N.stops, essay = WRITTEN[h] * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.sheet, all = stops.reduce((a, s) => a + s[2], 0), out = [], mid = Math.ceil(stops.length / 2), half = Math.ceil(WRITTEN[h] / 2);
   const rest = i => { const r = F.rest.find(x => x[0] === i); if (r) out.push({ k: 'rest', mins: r[1] }); }; let left = study;
   // sm: the minutes of the slides, a bit over one for each
-  stops.forEach((s, i) => { const m = i === stops.length - 1 ? left : Math.round(study * s[2] / all); left -= m; const c = m < 18 ? 0 : Math.max(10, Math.round(m * .045) * 10), sm = m - c; out.push({ k: 'stop', i, name: s[0], n: [Math.min(slides(sub, s).length, Math.max(3, Math.round(sm / 1.2))), c, 0, 0], sm, mins: m }); rest(i + 1); });
-  out.push({ k: 'essay', mins: essay, n: WRITTEN[h] }); rest(9); rest(10); out.push({ k: 'sheet', mins: F.sheet }); return out;
+  stops.forEach((s, i) => { const m = i === stops.length - 1 ? left : Math.round(study * s[2] / all); left -= m; const c = m < 18 ? 0 : Math.max(10, Math.round(m * .045) * 10), sm = m - c; out.push({ k: 'stop', i, name: s[0], n: [Math.min(slides(sub, s).length, Math.max(3, Math.round(sm / 1.2))), c, 0, 0], sm, mins: m }); if (i + 1 === mid) out.push({ k: 'essay', mins: half * N.e, n: half }); rest(i + 1); });
+  out.push({ k: 'essay', mins: essay - half * N.e, n: WRITTEN[h] - half }); rest(9); rest(10); out.push({ k: 'sheet', mins: F.sheet }); return out;
 }
 
 // the blocks of a map, in order. Their minutes always add up to the hours
@@ -66,7 +68,7 @@ export function map(sub, h) {
   if (noMcq(sub)) return plain(sub, h);
   const N = NIGHT[sub], only = !!N.have, stops = h === 2 && !only ? N.stops.slice(0, -1) : N.stops;
   // a full exam takes from the whole course, so where only some chapters come it is a longer trial instead
-  const F = only && FRAME[h].exam ? { ...FRAME[h], mini: FRAME[h].exam, exam: 0 } : FRAME[h], count = F.essays * (N.more || 1), essay = count * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.fix - F.mini - F.exam - F.sheet;
+  const F = only && FRAME[h].exam ? { ...FRAME[h], mini: FRAME[h].exam, exam: 0 } : FRAME[h], count = N.write?.[h] ?? F.essays, essay = count * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.fix - F.mini - F.exam - F.sheet;
   const all = stops.reduce((a, s) => a + s[2], 0); let left = study;
   const topics = stops.map((s, i) => {
     let n = N.maps?.[h][i];
