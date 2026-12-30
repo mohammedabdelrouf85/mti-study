@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ICONS } from './icons.js';
 import { roll } from './motion.js';
 import { EN, setLang } from './lang.js';
@@ -22,6 +22,12 @@ export const main = t => t[EN ? 0 : 1];
 export const Lang = p => <button lang={EN ? 'ar' : 'en'} aria-label={EN ? '\u0639\u0631\u0628\u064a' : 'English'} onClick={() => setLang(EN ? 'ar' : 'en')} {...p}>{EN ? '\u0639\u0631\u0628\u064a' : 'English'}</button>;
 // Html: h always comes from format.js, which escapes it
 export const Meter = ({ p, ...x }) => <span className="meter" style={{ display: 'block', width: '100%' }} {...x}><i style={{ '--p': p }} /></span>;
+// a button that starts something over: the first press asks, the second one does it. Without a second press it goes back by itself
+export function Sure({ children, ask, on, cls = 'btn gh', style }) {
+  const [sure, setSure] = useState(false);
+  useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 5000); return () => clearTimeout(t); }, [sure]);
+  return <button className={cls} style={{ ...style, ...(sure && { borderColor: 'var(--red)' }) }} aria-live="polite" onClick={() => { if (sure) { setSure(false); on(); } else setSure(true); }}>{sure ? ask : children}</button>;
+}
 export const Seg = ({ items, v, set, wrap }) => <div className={wrap ? 'seg wrap' : 'seg'}>{items.map(([k, n]) => <button key={k} aria-pressed={v === k} onClick={() => set(k)}>{n}</button>)}</div>;
 export const num = n => (n || 0).toLocaleString('en');
 // a number that runs to its new value. The first seconds of a visit only bring the page up to date, so nothing is shown as earned then
