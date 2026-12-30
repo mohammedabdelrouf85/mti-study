@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, num } from './ui.jsx';
+import { Icon, num, Sure } from './ui.jsx';
 import { EN } from './lang.js';
 import { unread } from './read.js';
 import { ExamNote, isOut } from './scope.jsx';
@@ -86,7 +86,7 @@ export function Plan({ app, days }) {
   const left = count('cards', app), qs = count('mcq', app) + count('tf', app), day = x => Math.ceil(x / days);
   if (plan) { const now = plan.end ? -1 : plan.i; return <><section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>{plan.end ? 'خلصت خطتك. عاش!' : 'خطتك شغالة'}</h2></div>
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{plan.steps.filter(s => !shutStep(app.sub, s.k)).map((s, i) => <li key={s.k + (s.t || '')} className="row line"><Num on={s === plan.steps[now] || full(s)}>{full(s) ? '✓' : i + 1}</Num><strong style={{ flex: 1, fontWeight: 600 }}>{label(app, s)}</strong><span className="mut">{full(s) ? `${num(s.n)} ${STEP[s.k].unit}` : `${num(s.done)} من ${num(s.n)}`}</span></li>)}</ol>
-    <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}<button className={`btn ${plan.end ? '' : 'gh'}`} onClick={() => setPlan(null)}>خطة جديدة</button></div>
+    <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}{plan.end ? <button className="btn" onClick={() => setPlan(null)}>خطة جديدة</button> : <Sure ask="متأكد؟ دوس تاني" on={() => setPlan(null)}>خطة جديدة</Sure>}</div>
     {!plan.end && CHAPTERS[app.sub] && !EN && !plan.steps.some(s => s.k === 'film') && <p className="mut">الخطة الجديدة بتبدأ كل شابتر بفيديوهاته. لو عملتها، اللي ذاكرته محفوظ.</p>}</section>
     {plan.end && plan.steps.some(s => s.done > 0) && <PlanSurvey key={app.sub} app={app} />}</>; }
   const timer = <><strong style={{ fontWeight: 600 }}>تايمر المذاكرة (بومودورو)</strong>

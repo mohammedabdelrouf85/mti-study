@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { rpc } from './api.js';
 import { carried } from './carry.js';
 import { EN } from './lang.js';
-import { Wait, Icon, Html, Meter, num, failText, main } from './ui.jsx';
+import { Sure, Wait, Icon, Html, Meter, num, failText, main } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Flash, Bank } from './study.jsx';
 import { Slide } from './lessons.jsx';
@@ -62,13 +62,15 @@ export function NightBar({ app, page }) {
 }
 // soon: before it opens, students see the card with the time it opens at
 const opens = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(t);
+let fresh = false;   // "new review" on the card opens the choice of hours. The map that runs stays until the new one starts
 export function NightCard({ app, exam, soon }) {
   const { night, go, me } = app, open = nightOpen(exam); if (!open && !me.admin && !(soon && Date.now() < exam)) return null;
-  return <section className="board col" style={{ padding: '22px 24px', gap: 10 }}><h2 className="ruq" style={{ fontSize: 34, color: 'var(--hi)' }}>مراجعة ليلة الامتحان</h2><p>{running(night) ? 'خريطتك شغالة. كمّل من مكانك.' : 'قول معاك كام ساعة، وهنمشي معاك في أهم الأجزاء بالترتيب والوقت.'}</p>{!open && (soon ? <p><strong>{`بتفتح ${opens(exam - DAY)}`}</strong></p> : <p style={{ fontSize: 14 }}>ظاهرة للأدمن بس. بتفتح للطلاب قبل الامتحان بـ 24 ساعة.</p>)}{(open || me.admin) && <button className="btn" onClick={() => go('night')} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start' }}>{running(night) ? 'كمّل المراجعة' : night ? 'افتح المراجعة' : 'ابدأ المراجعة'}</button>}</section>;
+  return <section className="board col" style={{ padding: '22px 24px', gap: 10 }}><h2 className="ruq" style={{ fontSize: 34, color: 'var(--hi)' }}>مراجعة ليلة الامتحان</h2><p>{running(night) ? 'خريطتك شغالة. كمّل من مكانك.' : 'قول معاك كام ساعة، وهنمشي معاك في أهم الأجزاء بالترتيب والوقت.'}</p>{!open && (soon ? <p><strong>{`بتفتح ${opens(exam - DAY)}`}</strong></p> : <p style={{ fontSize: 14 }}>ظاهرة للأدمن بس. بتفتح للطلاب قبل الامتحان بـ 24 ساعة.</p>)}{(open || me.admin) && <div className="row wrap"><button className="btn" onClick={() => go('night')} style={{ background: 'var(--hb)', color: 'var(--onhb)' }}>{running(night) ? 'كمّل المراجعة' : night ? 'افتح المراجعة' : 'ابدأ المراجعة'}</button>{night && <Sure ask="متأكد؟ دوس تاني" on={() => { fresh = true; go('night'); }} style={{ color: 'var(--hi)', borderColor: 'var(--hline)' }}>مراجعة جديدة</Sure>}</div>}</section>;
 }
 
 export function Night({ app }) {
-  const { night: r, nightReady, exam, me, go, name } = app, [sheet, setSheet] = useState(false), [pick, setPick] = useState(false);
+  const { night: r, nightReady, exam, me, go, name } = app, [sheet, setSheet] = useState(false), [pick, setPick] = useState(() => fresh);
+  useEffect(() => { fresh = false; }, []);
   if (!nightOpen(exam) && !me.admin) return <div className="col"><Back go={go}><span className="en">{name}</span></Back><p className="card">المراجعة دي بتفتح قبل الامتحان بـ 24 ساعة، وبتقفل مع بدايته.</p></div>;
   if (!nightReady) return <div className="col"><Back go={go}><span className="en">{name}</span></Back><Wait /></div>;
   if (sheet && r) return <div className="col"><button onClick={() => setSheet(false)} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />ارجع للمراجعة</button><Sheet app={app} /></div>;

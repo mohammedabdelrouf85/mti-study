@@ -578,6 +578,7 @@ export default {
   'الخطة الجديدة بتبدأ كل شابتر بفيديوهاته. لو عملتها، اللي ذاكرته محفوظ.': 'A new plan starts every chapter with its videos. If you make one, what you studied is kept.',
   '{0} فيديو': '{0} videos',
   'فيديوهات الشابتر الأول، وبعدها كروته، وبعدها أسئلة مقالي عليه، وبعدها الشابتر اللي بعده. غيّر الأعداد زي ما تحب.': 'A chapter\'s videos first, then its cards, then written questions on it, then the next chapter. Change the numbers as you like.',
+  'مراجعة جديدة': 'New review', 'متأكد؟ دوس تاني': 'Are you sure? Press again',
   'فيديوهات كل شابتر': 'Each chapter\'s videos',
   'المسألة اللي لسه مالهاش شرح بالتفصيل بتيجي بالنسخة القصيرة.': 'A problem without a step by step video yet comes in its short version.',
   'سلايدات شرح بعد أول فيديوهات': 'Explanation slides after the first videos',
