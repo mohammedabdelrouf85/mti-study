@@ -7,6 +7,7 @@ import { EN } from './lang.js';
 import { useKept } from './spot.js';
 import { voiced } from './audio.js';
 import { scope } from './topic.jsx';
+import { topicList } from './only.js';
 import { EXAM, isOut, aim, Out } from './scope.jsx';
 import './listen.css';
 
@@ -78,7 +79,7 @@ export function Listen({ app }) {
   const pick = v => { stop(); setAbout(v); setAt(0); };
   return <div className="col listen">
     <div className="row sp wrap"><button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} /><span className="en">{name}</span></button><span className="mut">{c ? `كارت ${num(i + 1)} من ${num(list.length)}` : ''}</span></div>
-    <select aria-label="الموضوع" value={about} onChange={e => pick(e.target.value)}>{exam && <option value="exam">اللي في الامتحان بس</option>}<option value="all">كل الكروت</option>{Object.entries(data.extra.topics).filter(([t]) => all.some(x => x.t === t)).map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
+    <select aria-label="الموضوع" value={about} onChange={e => pick(e.target.value)}>{exam && <option value="exam">اللي في الامتحان بس</option>}<option value="all">كل الكروت</option>{topicList(sub, data.extra.topics).filter(([t]) => all.some(x => x.t === t)).map(([t, n]) => <option key={t} value={t}>{n}</option>)}</select>
     <Meter p={list.length ? Math.round(100 * (i + 1) / list.length) : 0} />
     <div className="lctl" dir="ltr">
       <button className="btn gh round" onClick={() => move(i - 1)} disabled={i <= 0} aria-label="الكارت اللي قبله"><span className="mirror"><Icon n="skip" /></span></button>

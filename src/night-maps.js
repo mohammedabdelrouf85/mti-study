@@ -16,13 +16,15 @@ export const NIGHT = {
     ['Activity Diagram (شابتر 4)', 'act', 30, 'act_elements:3,5,7 act_elements:2 act_elements:6,8 act_solved:5 act_solved:6 act_solved:1 act_solved:3,4 act_elements:4,1'],
     ['Sequence Diagram (شابتر 5)', 'seq', 30, 'seq_elements:3,6 seq_fragments:4 seq_elements:2 seq_elements:7 seq_fragments:9 seq_elements:8,4,5 seq_fragments:1,2,3 seq_fragments:6 seq_fragments:7,8 seq_elements:1,9']] },
   // finance is a written exam: its own map (plain, below), 8 minutes for each written question
-  // rev 1: the map without MCQ and true/false. 2: more written questions, in two places
-  fin: { q: 1.5, e: 8, rev: 2, essays: ['fin:fb85b43960b4', 'fin:1a4311cb7fff', 'fin:e3c4a57f49a0', 'fin:cd7ee16d7361', 'fin:bbecf83f6cb3', 'fin:0237aaa8c4de', 'fin:bdf0bf87e581', 'fin:773ee434e92d', 'fin:676f9faa3124', 'fin:cb3d18b15d6e', 'fin:4cf2d7a8a9b0', 'fin:0efcb053f03e', 'fin:da183155189e', 'fin:5789909ddcd2', 'fin:7a9329cbd000', 'fin:4bf7f83f91bd'], stops: [
-    ['Capital Budgeting وCash Flow', 'cb cf', 25, 'cb_methods:3,5,6,7,8,9 cf_solved:1,5,6,7 cb_methods:4 cf_solved:4,2,3 cb_methods:10 cf_solved:8,9,10 cb_options:6,8,7 cf_solved:11,12,13,14 cb_options:2,1,3 cb_methods:1,2'],
-    ['Time Value of Money', 'tvm', 22, 'tvm_rules:1,5,2,3 tvm_solved:1,5 tvm_rules:6,7 tvm_solved:4,11,12,13 tvm_rules:4,8 tvm_solved:2,3,6,7,10,9,8'],
-    ['Cost of Capital', 'coc', 19, 'coc_basics:2,3,4 coc_solved:1,2 coc_basics:5 coc_solved:7,8,11 coc_basics:7 coc_solved:4,5,9,10,3 coc_basics:9,8 coc_solved:6,12 coc_basics:1,6'],
-    ['Working Capital والنظرة العامة', 'wc ov div hyb', 19, 'wc_policies:1,2,4 wc_cash:1 ov_goal:4,2 wc_cash:2,3 ov_forms:4,1 wc_policies:3,5 wc_cash:6,7,10 ov_forms:3,2 ov_goal:3,7 wc_policies:6,7 div_policy:5,4 hyb_types:4,6'],
-    ['Leverage', 'lev', 15, 'lev_formulas:3,1,4,5,6 lev_total:5,6,7 lev_formulas:2,7,8,9 lev_total:1,3,4,8,9 lev_formulas:10,11 lev_total:2']] },
+  // rev 1: the map without MCQ and true/false. 2: more written questions, in two places. 3: the chapters of the final revision file by importance, and what is not in it last (asked by Raouf, 2026-12-30)
+  // The written questions come in the order of the list itself (app.essay_extra.n): expected ones, then the revision file with every chapter early, then the rest
+  fin: { q: 1.5, e: 8, rev: 3, stops: [
+    ['Cost of Capital', 'coc', 20, 'coc_basics:3,4,5 coc_solved:7,8 coc_basics:2,7 coc_solved:9,10,11,1,2,4,5,3,6,12 coc_basics:9,8,1,6'],
+    ['Leverage', 'lev', 18, 'lev_formulas:3 lev_total:1,3,4,5,6,7,8,9 lev_formulas:1,4,5,6,7,8,9,10,11,2 lev_total:2'],
+    ['Time Value of Money', 'tvm', 20, 'tvm_rules:5,2 tvm_solved:1,11,12,13 tvm_rules:3,1,6,7 tvm_solved:2,5,4,3 tvm_rules:4,8 tvm_solved:6,7,10,9,8'],
+    ['Cash Budget وخطط التمويل', 'wc', 14, 'wc_cash:1,2,3,6,7,8,9,10,4,5 wc_policies:6,7,5'],
+    ['Capital Budgeting وCash Flow', 'cb cf', 23, 'cb_methods:3,5,7,8,9,6 cb_options:3,4,5 cf_solved:4,5,6,7,11,12,13,14,8,9,10 cb_methods:4,10 cf_solved:1,2,3 cb_options:6,7,8,2,1 cb_methods:1,2'],
+    ['باقي المادة (مش في ملف المراجعة)', 'ov div hyb wc', 5, 'wc_policies:1,2,4 ov_goal:4,2 ov_forms:4,1 wc_policies:3 ov_forms:3,2 ov_goal:3,7 div_policy:5,4 hyb_types:4,6']] },
   // write: how many written questions by hours, about twice those of FRAME, for the exams that were still to come on 2026-12-30 (asked by Raouf)
   money: { q: .75, e: 6, write: { 2: 2, 3: 4, 4: 6, 6: 8, 8: 8, 10: 10 }, stops: [
     ['Electronic Money وPublic Debt وطبيعة النقود', 'em debt nat dem fin egy', 24, 'em_digital:2,1 debt_public:1 nat_functions:5,4 debt_public:2 nat_systems:4,2 nat_functions:2 em_digital:3 debt_public:3,4,5 nat_systems:3 dem_classical:2,4 dem_keynes:1,3 nat_functions:3 nat_systems:5,6 dem_keynes:4,6'],

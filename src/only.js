@@ -12,3 +12,7 @@ const SHUT = ['mcq', 'tf', 'again', 'weak', 'hard', 'game', 'tables'];
 export const inside = (sub, page) => noMcq(sub) && SHUT.includes(page) ? 'subject' : page;
 // the steps of a study plan that are only made of these questions
 export const shutStep = (sub, k) => noMcq(sub) && ['due', 'mcq', 'tf', 'wrong', 'exam'].includes(k);
+// The big topics from most to least important for the exam (asked by Raouf for Finance, 2026-12-30): the chapters of the final revision file first.
+// The database can't keep an order of its own for them. A subject not here keeps the order it has
+const TOPIC_ORDER = { fin: ['coc', 'lev', 'tvm', 'wc', 'cb', 'cf', 'ov', 'div', 'hyb'] };
+export const topicList = (sub, topics) => { const o = TOPIC_ORDER[sub], at = t => { const i = o.indexOf(t); return i < 0 ? 99 : i; }, l = Object.entries(topics); return o ? l.sort((a, b) => at(a[0]) - at(b[0])) : l; };

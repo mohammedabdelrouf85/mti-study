@@ -3,7 +3,7 @@ import { useKept } from './spot.js';
 import { Out, ExamNote, isOut } from './scope.jsx';
 import { fmt } from './format.js';
 import { EN } from './lang.js';
-import { noMcq } from './only.js';
+import { noMcq, topicList } from './only.js';
 
 // What is being studied. about: '' or 'all' (everything), a big topic by its key, or a small one (a part, like JOIN) as 'p:id'.
 export const isPart = about => !!about && about.startsWith('p:');
@@ -27,7 +27,7 @@ const done = ({ data, me }, s) => { const c = data.cards.filter(s.has), q = data
 export function Topics({ app }) {
   const { data, go } = app, [open, setOpen] = useKept('topics', []);
   return <section className="card"><h2>ذاكر موضوع موضوع</h2><p className="mut" style={{ paddingBottom: 8 }}>{noMcq(data.sub) ? 'كل موضوع في صفحة واحدة: شرحه وكروته.' : 'كل موضوع في صفحة واحدة: شرحه وكروته وأسئلته.'}</p><ExamNote sub={data.sub} />
-    {Object.entries(data.extra.topics).map(([t, n]) => { const s = scope(data, t), p = done(app, s), list = data.parts.filter(x => x.t === t); return <details key={t} className="topic line" open={open.includes(t)} onToggle={e => { const on = e.currentTarget.open; setOpen(l => on === l.includes(t) ? l : on ? [...l, t] : l.filter(x => x !== t)); }}><summary className="row wrap" style={{ gap: '4px 16px' }}><strong style={{ flex: '1 1 170px', fontWeight: 600 }}>{n} <Out on={isOut(data.sub, t)} /></strong><span className="mut">{has(0, data.cards.filter(s.has).length, data.show.filter(s.has).length)}</span><span style={{ flex: '0 1 150px', minWidth: 90 }}><Meter p={p} /></span><span className="mut" style={{ width: 40 }}>{p}%</span><Icon n="back" s={18} /></summary>
+    {topicList(data.sub, data.extra.topics).map(([t, n]) => { const s = scope(data, t), p = done(app, s), list = data.parts.filter(x => x.t === t); return <details key={t} className="topic line" open={open.includes(t)} onToggle={e => { const on = e.currentTarget.open; setOpen(l => on === l.includes(t) ? l : on ? [...l, t] : l.filter(x => x !== t)); }}><summary className="row wrap" style={{ gap: '4px 16px' }}><strong style={{ flex: '1 1 170px', fontWeight: 600 }}>{n} <Out on={isOut(data.sub, t)} /></strong><span className="mut">{has(0, data.cards.filter(s.has).length, data.show.filter(s.has).length)}</span><span style={{ flex: '0 1 150px', minWidth: 90 }}><Meter p={p} /></span><span className="mut" style={{ width: 40 }}>{p}%</span><Icon n="back" s={18} /></summary>
       <div className="parts">{list.map(x => <PartCard key={x.id} app={app} p={x} />)}<button className="card cover" onClick={() => go('part', '', t)} style={{ padding: '12px 16px' }}><strong style={{ display: 'block', fontWeight: 600 }}>الموضوع كله</strong><span className="mut">كل اللي فوق، ومعاه الباقي</span></button></div></details>; })}</section>;
 }
 const PartCard = ({ app, p }) => { const d = done(app, scope(app.data, 'p:' + p.id)); return <button className="card cover col" onClick={() => app.go('part', '', 'p:' + p.id)} style={{ padding: '12px 16px', gap: 6 }}><strong className="en" style={{ fontWeight: 600, textAlign: 'right' }}>{p.title[0]}</strong><span className="mut">{p.title[1]}</span><span className="mut" style={{ flex: 1 }}>{has(p.pages.length, p.cards.length, p.qs.length)}</span><Meter p={d} /></button>; };
