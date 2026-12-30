@@ -543,6 +543,6 @@ export default {
   'اكتب إجابتك، وهتتصحح من 10 وتعرف ناقصك إيه.': 'Write your answer. It is marked out of 10, and you see what is missing.',
   'شوف كل المواد': 'See all subjects',
   // only.js: a subject without MCQ and true/false
-  'كارت في اليوم.': 'cards a day.', 'ابدأ بالشرح': 'Start with the explanation', 'السلايد نفسه، وترجمته، والشرح في نقط، وفيديوهات بالصوت.': 'The slide itself with its explanation in points, and videos with voice.', 'شفت {0} من {1}': 'You saw {0} of {1}', 'كمّل الشرح': 'Continue the explanation', 'افتح الشرح': 'Open the explanation',
+  'كارت في اليوم.': 'cards a day.', 'شفت {0} من {1}': 'You saw {0} of {1}', 'بتفتح {0}': 'Opens {0}', 
   'كل موضوع في صفحة واحدة: شرحه وكروته.': 'Every topic on one page: its explanation and cards.', 'ذاكر الموضوع': 'Study the topic', 'ثبّته: راجع كروت الموضوع ده دلوقتي.': 'Make it stick: go through the cards of this topic now.', 'راجع كروته': 'Go through its cards',
 };

@@ -55,9 +55,11 @@ export function NightBar({ app, page }) {
   const { night, go, setNight } = app; if (!running(night) || night.off || page === 'quiz') return null;   // the quiz has its own way back
   return <div className="card row wrap sp" role="status" style={{ maxWidth: 820, width: '100%', margin: '0 auto', padding: '10px 16px', borderColor: 'var(--pri)' }}><strong style={{ fontWeight: 600 }}>مراجعة ليلة الامتحان شغالة</strong><div className="row"><button className="btn" onClick={() => go('night')}>ارجع للمراجعة</button><button aria-label="اخفي التنبيه" onClick={() => setNight(r => ({ ...r, off: 1 }))} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="x" /></button></div></div>;
 }
-export function NightCard({ app, exam }) {
-  const { night, go, me } = app, open = nightOpen(exam); if (!open && !me.admin) return null;
-  return <section className="board col" style={{ padding: '22px 24px', gap: 10 }}><h2 className="ruq" style={{ fontSize: 34, color: 'var(--hi)' }}>مراجعة ليلة الامتحان</h2><p>{running(night) ? 'خريطتك شغالة. كمّل من مكانك.' : 'قول معاك كام ساعة، وهنمشي معاك في أهم الأجزاء بالترتيب والوقت.'}</p>{!open && <p style={{ fontSize: 14 }}>ظاهرة للأدمن بس. بتفتح للطلاب قبل الامتحان بـ 24 ساعة.</p>}<button className="btn" onClick={() => go('night')} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start' }}>{running(night) ? 'كمّل المراجعة' : night ? 'افتح المراجعة' : 'ابدأ المراجعة'}</button></section>;
+// soon: before it opens, students see the card with the time it opens at
+const opens = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(t);
+export function NightCard({ app, exam, soon }) {
+  const { night, go, me } = app, open = nightOpen(exam); if (!open && !me.admin && !(soon && Date.now() < exam)) return null;
+  return <section className="board col" style={{ padding: '22px 24px', gap: 10 }}><h2 className="ruq" style={{ fontSize: 34, color: 'var(--hi)' }}>مراجعة ليلة الامتحان</h2><p>{running(night) ? 'خريطتك شغالة. كمّل من مكانك.' : 'قول معاك كام ساعة، وهنمشي معاك في أهم الأجزاء بالترتيب والوقت.'}</p>{!open && (soon ? <p><strong>{`بتفتح ${opens(exam - DAY)}`}</strong></p> : <p style={{ fontSize: 14 }}>ظاهرة للأدمن بس. بتفتح للطلاب قبل الامتحان بـ 24 ساعة.</p>)}{(open || me.admin) && <button className="btn" onClick={() => go('night')} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start' }}>{running(night) ? 'كمّل المراجعة' : night ? 'افتح المراجعة' : 'ابدأ المراجعة'}</button>}</section>;
 }
 
 export function Night({ app }) {
