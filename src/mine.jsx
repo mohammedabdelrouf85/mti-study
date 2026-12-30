@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { rpc } from './api.js';
 import { Icon, Html, Wait, Meter, num, failText } from './ui.jsx';
 import { fmt } from './format.js';
-import { onlyEssay } from './only.js';
+import { noMcq } from './only.js';
 
 // The student's own mistakes in one subject: how often, the one missed most, the topic missed most and what to work on.
 // Only the signed-in student's come from the server, and no answer is shown: solving again shows it.
@@ -12,8 +12,8 @@ export const MineCard = ({ app }) => <button className="card row cover" onClick=
 const Redo = ({ children }) => <><span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>🔁</span><span style={{ flex: 1, textAlign: 'right' }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>ثبّت معلوماتك</strong><span className="mut">{children}</span></span></>;
 const WRAP = { gap: 16, width: '100%', borderColor: 'var(--pri)' };
 // no button in the subjects whose exam was over before it was made: their pages stay as they were.
-// None either where only the written questions are open (only.js): it comes back with the rest
-export const canRetry = sub => !['db1', 'isa', 'audit'].includes(sub) && !onlyEssay(sub);
+// None either where there is no MCQ (only.js): it comes back with the rest
+export const canRetry = sub => !['db1', 'isa', 'audit'].includes(sub) && !noMcq(sub);
 export function RedoCard({ app }) {
   const n = Object.keys(app.me.redo || {}).length, later = app.me.subs[app.sub].later || 0, wrong = canRetry(app.sub) ? app.data.all.filter(q => app.me.qs[q.id] === 0).length : 0;
   // what is still wrong can be solved at once, without waiting for its day
@@ -28,7 +28,7 @@ const Q = ({ h }) => <Html lang="en" style={{ direction: 'ltr', textAlign: 'left
 
 export function Mine({ app }) {
   const { sub, name, go } = app, [v, setV] = useState(null), [bad, setBad] = useState('');
-  const load = () => { setBad(''); app.flush().then(() => rpc('my_misses', { p_subject: sub })).then(setV).catch(e => setBad(failText(e))); };
+  const load = () => { setBad(''); app.flush().then(() => rpc('my_misses', { p_subject: sub })).then(x => setV(noMcq(sub) ? { ...x, qs: [] } : x)).catch(e => setBad(failText(e))); };
   useEffect(load, [sub]);
   const all = v ? [...v.qs, ...v.cards] : [], sum = l => l.reduce((a, x) => a + Math.max(1, x.n), 0), worst = [...all].sort((a, b) => b.n - a.n)[0];
   // every topic with its misses, the most missed first; "still" is what has not been put right yet
@@ -39,7 +39,7 @@ export function Mine({ app }) {
     <p className="row" style={{ gap: 8 }}><Icon n="lock" s={16} />الغلطات دي بتظهر لك انت بس من بين الطلاب.</p>
     {!v ? <Wait bad={bad} again={load} /> : !all.length ? <p className="card">لسه ماوقعتش في حاجة في المادة دي.</p> : <>
       <div className="card col" style={{ gap: 16 }}>
-        <div><div className="mut">غلطت في المادة دي</div><strong style={{ fontSize: 28 }}>{times(sum(all))}</strong><div className="mut">{num(v.qs.length)} سؤال و{num(v.cards.length)} كارت</div></div>
+        <div><div className="mut">غلطت في المادة دي</div><strong style={{ fontSize: 28 }}>{times(sum(all))}</strong>{!noMcq(sub) && <div className="mut">{num(v.qs.length)} سؤال و{num(v.cards.length)} كارت</div>}</div>
         <div className="col" style={{ gap: 6 }}><div className="mut">أكتر حاجة وقعت فيها ({times(Math.max(1, worst.n))})</div><Q h={worst.q} /></div>
         {topics.length > 0 && <div><div className="mut">أكتر موضوع وقعت فيه</div><strong style={{ fontSize: 20 }}>{v.names[topics[0][0]]}</strong> <span className="mut">({times(topics[0][1].n)})</span></div>}
       </div>

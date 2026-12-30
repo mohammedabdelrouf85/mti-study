@@ -4,7 +4,7 @@ import { Icon, Avatar, Drain, Wait, pts, num, dur, failText, Owner } from './ui.
 import { at, SUBJECTS, Dot } from './pages.jsx';
 import { Question, tick } from './study.jsx';
 import { Mood } from './mood.jsx';
-import { onlyEssay } from './only.js';
+import { noMcq } from './only.js';
 
 const name = k => SUBJECTS.find(s => s[4] === k)?.[0] || k, wide = { maxWidth: 760, width: '100%', margin: '0 auto' }, link = { minHeight: 44, textDecoration: 'underline', textUnderlineOffset: 5 };
 const RES = { win: ['كسبت', 'var(--ok)'], loss: ['خسرت', 'var(--red)'], draw: ['تعادل', 'var(--pri)'] }, right = n => `${n} صح`, secs = n => `${n} ث`;
@@ -19,7 +19,7 @@ function Code({ code }) {
 }
 
 export function Duels({ app }) {
-  const { me, act, people, fight, foe, join } = app, subs = SUBJECTS.filter(s => me.subs[s[4]] && !onlyEssay(s[4])), [v, setV] = useState(null), [bad, setBad] = useState(false), [sub, setSub] = useState(!onlyEssay(app.sub) && app.sub || (subs.find(s => at(s[1]) > Date.now()) || subs[0])[4]), [who, setWho] = useState(foe), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), [sure, setSure] = useState('');
+  const { me, act, people, fight, foe, join } = app, subs = SUBJECTS.filter(s => me.subs[s[4]] && !noMcq(s[4])), [v, setV] = useState(null), [bad, setBad] = useState(false), [sub, setSub] = useState(!noMcq(app.sub) && app.sub || (subs.find(s => at(s[1]) > Date.now()) || subs[0])[4]), [who, setWho] = useState(foe), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), [sure, setSure] = useState('');
   const load = () => rpc('duels').then(x => { setV(x); setBad(false); }).catch(() => setBad(true));
   useEffect(() => { load(); const i = setInterval(() => !document.hidden && load(), 20000); return () => clearInterval(i); }, []);
   const n = v?.num, near = people.list.filter(p => p.u !== me.username).slice(0, 12);

@@ -541,7 +541,7 @@ export default {
   'اختار إجابة، وهتعرف على طول صح ولا غلط وليه.': 'Pick an answer, and you will see right away if it is right, and why.',
   'اكتب إجابتك، وهتتصحح من 10 وتعرف ناقصك إيه.': 'Write your answer. It is marked out of 10, and you see what is missing.',
   'شوف كل المواد': 'See all subjects',
-  // only.js: a subject that shows its written questions only
-  'أسئلة مقالي بس': 'Written questions only', 'الأسئلة المقالي، من الأكتر توقعًا للأقل.': 'The written questions, most expected first.',
-  'الموضوع ده في مادة مفتوح فيها الأسئلة المقالي بس دلوقتي. ادخل المادة وهتلاقيها.': 'This topic is in a subject where only the written questions are open now. Open the subject to find them.',
+  // only.js: a subject without MCQ and true/false
+  'كارت في اليوم.': 'cards a day.', 'ابدأ بالشرح': 'Start with the explanation', 'السلايد نفسه، وترجمته، والشرح في نقط، وفيديوهات بالصوت.': 'The slide itself with its explanation in points, and videos with voice.', 'شفت {0} من {1}': 'You saw {0} of {1}', 'كمّل الشرح': 'Continue the explanation', 'افتح الشرح': 'Open the explanation',
+  'كل موضوع في صفحة واحدة: شرحه وكروته.': 'Every topic on one page: its explanation and cards.', 'ذاكر الموضوع': 'Study the topic', 'ثبّته: راجع كروت الموضوع ده دلوقتي.': 'Make it stick: go through the cards of this topic now.', 'راجع كروته': 'Go through its cards',
 };

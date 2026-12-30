@@ -5,6 +5,7 @@ import { ExamNote, isOut } from './scope.jsx';
 import { carried } from './carry.js';
 import { ROUNDS, SHORT, cost, round, LIMITS, clamp } from './timer.jsx';
 import PlanSurvey from './survey.jsx';
+import { noMcq, shutStep } from './only.js';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
 export const STEP = {
@@ -35,7 +36,7 @@ const MORE = { fin: { essay: { opts: [1, 3, 5, 10], start: 3, how: 'اكتب إ�
 const START = { lesson: 10, due: 10, learn: 10, cards: 10, mcq: 10, tf: 10, wrong: 10, essay: 1, exam: 0 };
 // slides count only where the explanation is open to this student
 // new things, and the ones still being learned or got wrong, are counted only from what the exam covers
-export const count = (k, { me, data }) => { const inside = l => l.filter(x => !isOut(data.sub, x.t)); return k === 'lesson' ? (data.lessons?.list || []).filter(l => !isOut(data.sub, l.topic)).reduce((a, l) => a + unread(me, l), 0) : k === 'due' ? Object.keys(me.due).length : k === 'learn' ? inside(data.cards).filter(c => me.cards[c.id] === 0).length : k === 'cards' ? inside(data.cards).filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? inside(data.qs).filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? inside(data.tf).filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? inside(data.all).filter(q => me.qs[q.id] === 0).length : 99; };
+export const count = (k, { me, data }) => { const inside = l => l.filter(x => !isOut(data.sub, x.t)); return shutStep(data.sub, k) ? 0 : k === 'lesson' ? (data.lessons?.list || []).filter(l => !isOut(data.sub, l.topic)).reduce((a, l) => a + unread(me, l), 0) : k === 'due' ? Object.keys(me.due).length : k === 'learn' ? inside(data.cards).filter(c => me.cards[c.id] === 0).length : k === 'cards' ? inside(data.cards).filter(c => me.cards[c.id] === undefined).length : k === 'mcq' ? inside(data.qs).filter(q => me.qs[q.id] === undefined).length : k === 'tf' ? inside(data.tf).filter(q => me.qs[q.id] === undefined).length : k === 'wrong' ? inside(data.all).filter(q => me.qs[q.id] === 0).length : 99; };
 export const full = s => s.done >= s.n;
 // the running plan of a subject, kept on the device and on the account. A closed one is kept as {gone}, so it closes everywhere
 const plans = carried({
@@ -45,12 +46,14 @@ const plans = carried({
   show: x => x.gone ? null : x,
 });
 export const usePlan = plans.useCarried, sendPlan = plans.send;
+// a plan made before some of its steps were closed: they stay in it, but it goes on from the next open one
+export const openPlan = (p, sub) => { if (!p || p.end || !p.steps.some(s => shutStep(sub, s.k))) return p; if (p.steps.every(s => shutStep(sub, s.k))) return null; if (!shutStep(sub, p.steps[p.i].k)) return p; const i = p.steps.findIndex((s, i) => i > p.i && !shutStep(sub, s.k)); return i < 0 ? { ...p, end: true } : { ...p, i }; };
 // the next step that still has something in it, or -1
 export const nextStep = (p, app, from = p.i + 1) => p.steps.findIndex((s, i) => i >= from && !full(s) && count(s.k, app) > 0);
 const Num = ({ children, on }) => <span className="en" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', fontWeight: 700, background: on ? 'var(--pri)' : 'var(--soft)', color: on ? 'var(--onpri)' : 'var(--ink)' }}>{children}</span>;
 
 export function Plan({ app, days }) {
-  const { plan, setPlan, runPlan } = app, kinds = Object.keys(STEP).filter(k => k !== 'lesson' && k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0);
+  const { plan, setPlan, runPlan } = app, kinds = Object.keys(STEP).filter(k => !shutStep(app.sub, k)).filter(k => k !== 'lesson' && k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0);
   // the explanation goes up by 10 to the last slide of the subject, the other steps have their own short lists. With a timer only what fits in its study time
   const [pick, setPick] = useState(mode), [mine, setMine] = useState(own);
   const time = (p, o = mine) => p === 'c' ? o.len * o.n : p;   // all the study minutes of the timer
@@ -69,12 +72,12 @@ export function Plan({ app, days }) {
   const change = (k, v) => { const o = { ...mine, [k]: v }; setMine(o); keep('pomo-own', JSON.stringify(o)); if (sum(n) > time('c', o) + 1e-6) setN(usual(time('c', o))); };
   const left = count('cards', app), qs = count('mcq', app) + count('tf', app), day = x => Math.ceil(x / days);
   if (plan) { const now = plan.end ? -1 : plan.i; return <><section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>{plan.end ? 'خلصت خطتك. عاش!' : 'خطتك شغالة'}</h2></div>
-    <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{plan.steps.map((s, i) => <li key={s.k} className="row line"><Num on={i === now || full(s)}>{full(s) ? '✓' : i + 1}</Num><strong style={{ flex: 1, fontWeight: 600 }}>{STEP[s.k].name}</strong><span className="mut">{full(s) ? `${num(s.n)} ${STEP[s.k].unit}` : `${num(s.done)} من ${num(s.n)}`}</span></li>)}</ol>
+    <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{plan.steps.filter(s => !shutStep(app.sub, s.k)).map((s, i) => <li key={s.k} className="row line"><Num on={s === plan.steps[now] || full(s)}>{full(s) ? '✓' : i + 1}</Num><strong style={{ flex: 1, fontWeight: 600 }}>{STEP[s.k].name}</strong><span className="mut">{full(s) ? `${num(s.n)} ${STEP[s.k].unit}` : `${num(s.done)} من ${num(s.n)}`}</span></li>)}</ol>
     <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}<button className={`btn ${plan.end ? '' : 'gh'}`} onClick={() => setPlan(null)}>خطة جديدة</button></div></section>
     {plan.end && plan.steps.some(s => s.done > 0) && <PlanSurvey key={app.sub} app={app} />}</>; }
   return <section className="card col" style={{ borderColor: 'var(--pri)' }}>
     <ExamNote sub={app.sub}>الخطة بتختار من الشباتر دي بس.</ExamNote>
-    <div><h2>تبدأ منين؟</h2><p>اختار العدد ودوس ابدأ، وهتدخل خطوة ورا خطوة بالترتيب ده. الأهم والمتوقع بييجي الأول.</p>{days > 0 && left + qs > 0 && <p className="mut">{days > 1 ? `فاضل ${days} ${days > 10 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'} على الامتحان. `.replace('2 يومين', 'يومين') : 'الامتحان قرب جدًا. '}عشان تلحق المادة كلها محتاج {num(day(left))} كارت و{num(day(qs))} سؤال في اليوم.</p>}</div>
+    <div><h2>تبدأ منين؟</h2><p>اختار العدد ودوس ابدأ، وهتدخل خطوة ورا خطوة بالترتيب ده. الأهم والمتوقع بييجي الأول.</p>{days > 0 && left + qs > 0 && <p className="mut">{days > 1 ? `فاضل ${days} ${days > 10 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'} على الامتحان. `.replace('2 يومين', 'يومين') : 'الامتحان قرب جدًا. '}عشان تلحق المادة كلها محتاج {num(day(left))} {noMcq(app.sub) ? 'كارت في اليوم.' : <>كارت و{num(day(qs))} سؤال في اليوم.</>}</p>}</div>
     <div className="col" style={{ gap: 8 }}><strong style={{ fontWeight: 600 }}>تايمر المذاكرة (بومودورو)</strong>
       <div className="seg" role="group" aria-label="تايمر المذاكرة" style={{ flexWrap: 'wrap' }}>{[[0, 'من غير تايمر'], [25, '25 دقيقة + 5 راحة'], [45, '45 دقيقة + 15 راحة'], ['c', 'على مزاجك']].map(([m, name]) => <button key={m} aria-pressed={pick === m} onClick={() => pickLen(m)}>{name}</button>)}</div>
       {pick === 'c' && <div className="col" style={{ gap: 8, maxWidth: 360 }}><Stepper name="دقايق المذاكرة" k="len" by={5} v={mine.len} set={v => change('len', v)} /><Stepper name="دقايق البريك" k="rest" by={5} v={mine.rest} set={v => change('rest', v)} /><Stepper name="عدد البريكات" k="n" by={1} v={mine.n} set={v => change('n', v)} />
@@ -90,9 +93,9 @@ export function Plan({ app, days }) {
 // stays on top of the study pages while a plan runs
 export function PlanBar({ app, page }) {
   const { plan, me, runPlan, advance, setPlan } = app; if (!plan || plan.end) return null;
-  const s = plan.steps[plan.i], T = STEP[s.k], here = page === T.page || page === 'quiz' && T.page === 'flash', quiz = T.page === 'flash' && (me.waiting.n >= 10 || !!me.quiz), ok = full(s) || count(s.k, app) === 0 && !(['mcq', 'tf', 'again'].includes(T.page) && s.done), j = nextStep(plan, app);
+  const steps = plan.steps.filter(x => !shutStep(app.sub, x.k)), s = plan.steps[plan.i], T = STEP[s.k], here = page === T.page || page === 'quiz' && T.page === 'flash', quiz = T.page === 'flash' && (me.waiting.n >= 10 || !!me.quiz), ok = full(s) || count(s.k, app) === 0 && !(['mcq', 'tf', 'again'].includes(T.page) && s.done), j = nextStep(plan, app);
   return <div className="card row wrap" role="status" style={{ maxWidth: 820, width: '100%', margin: '0 auto', padding: '10px 16px', gap: '8px 14px', borderColor: 'var(--pri)' }}>
-    <div style={{ flex: '1 1 210px' }}><div className="row sp" style={{ gap: 8 }}><strong style={{ fontWeight: 600 }}>خطوة {plan.i + 1} من {plan.steps.length}: {T.name}</strong><span className="mut" style={{ whiteSpace: 'nowrap', flex: 'none' }}>{num(Math.min(s.done, s.n))} من {num(s.n)}</span></div><span className="meter" style={{ display: 'block', marginTop: 6 }}><i style={{ '--p': Math.min(100, 100 * s.done / s.n) }} /></span></div>
+    <div style={{ flex: '1 1 210px' }}><div className="row sp" style={{ gap: 8 }}><strong style={{ fontWeight: 600 }}>خطوة {steps.indexOf(s) + 1} من {steps.length}: {T.name}</strong><span className="mut" style={{ whiteSpace: 'nowrap', flex: 'none' }}>{num(Math.min(s.done, s.n))} من {num(s.n)}</span></div><span className="meter" style={{ display: 'block', marginTop: 6 }}><i style={{ '--p': Math.min(100, 100 * s.done / s.n) }} /></span></div>
     {!here ? <button className="btn" onClick={() => runPlan(plan, plan.i)}>ارجع للخطة</button> : ok ? quiz ? <span className="mut">خلّص الكويز وبعدها الخطوة الجاية</span> : <button className="btn" onClick={advance}>{j < 0 ? 'خلصت الخطة' : `اللي بعدها: ${STEP[plan.steps[j].k].name}`}</button>
       : <button onClick={advance} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14, whiteSpace: 'nowrap', flex: 'none' }}>عدّي الخطوة</button>}
     {!here && <button aria-label="اقفل الخطة" onClick={() => setPlan(null)} style={{ width: 44, height: 44, display: 'grid', placeItems: 'center' }}><Icon n="x" /></button>}

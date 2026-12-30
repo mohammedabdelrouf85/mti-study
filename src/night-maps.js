@@ -1,4 +1,5 @@
 // The maps of the exam night: which topics come in which order, and how the hours are shared. No course text here, only places in it.
+import { noMcq } from './only.js';
 export const HOURS = [2, 3, 4, 6, 8, 10];
 // name, topics, share of the time, slides from most to least important (lesson:page,page). Q is minutes for one MCQ, E for one written question
 export const NIGHT = {
@@ -15,7 +16,8 @@ export const NIGHT = {
     ['Activity Diagram (شابتر 4)', 'act', 30, 'act_elements:3,5,7 act_elements:2 act_elements:6,8 act_solved:5 act_solved:6 act_solved:1 act_solved:3,4 act_elements:4,1'],
     ['Sequence Diagram (شابتر 5)', 'seq', 30, 'seq_elements:3,6 seq_fragments:4 seq_elements:2 seq_elements:7 seq_fragments:9 seq_elements:8,4,5 seq_fragments:1,2,3 seq_fragments:6 seq_fragments:7,8 seq_elements:1,9']] },
   // more written questions than the other subjects (the finance paper leans on them): twice the number, 8 minutes each
-  fin: { q: 1.5, e: 8, more: 2, essays: ['fin:fb85b43960b4', 'fin:1a4311cb7fff', 'fin:e3c4a57f49a0', 'fin:cd7ee16d7361', 'fin:bbecf83f6cb3', 'fin:0237aaa8c4de', 'fin:bdf0bf87e581', 'fin:773ee434e92d', 'fin:676f9faa3124', 'fin:cb3d18b15d6e', 'fin:4cf2d7a8a9b0', 'fin:0efcb053f03e', 'fin:da183155189e', 'fin:5789909ddcd2', 'fin:7a9329cbd000', 'fin:4bf7f83f91bd'], stops: [
+  // rev 1: the map without MCQ and true/false
+  fin: { q: 1.5, e: 8, more: 2, rev: 1, essays: ['fin:fb85b43960b4', 'fin:1a4311cb7fff', 'fin:e3c4a57f49a0', 'fin:cd7ee16d7361', 'fin:bbecf83f6cb3', 'fin:0237aaa8c4de', 'fin:bdf0bf87e581', 'fin:773ee434e92d', 'fin:676f9faa3124', 'fin:cb3d18b15d6e', 'fin:4cf2d7a8a9b0', 'fin:0efcb053f03e', 'fin:da183155189e', 'fin:5789909ddcd2', 'fin:7a9329cbd000', 'fin:4bf7f83f91bd'], stops: [
     ['Capital Budgeting وCash Flow', 'cb cf', 25, 'cb_methods:3,5,6,7,8,9 cf_solved:1,5,6,7 cb_methods:4 cf_solved:4,2,3 cb_methods:10 cf_solved:8,9,10 cb_options:6,8,7 cf_solved:11,12,13,14 cb_options:2,1,3 cb_methods:1,2'],
     ['Time Value of Money', 'tvm', 22, 'tvm_rules:1,5,2,3 tvm_solved:1,5 tvm_rules:6,7 tvm_solved:4,11,12,13 tvm_rules:4,8 tvm_solved:2,3,6,7,10,9,8'],
     ['Cost of Capital', 'coc', 19, 'coc_basics:2,3,4 coc_solved:1,2 coc_basics:5 coc_solved:7,8,11 coc_basics:7 coc_solved:4,5,9,10,3 coc_basics:9,8 coc_solved:6,12 coc_basics:1,6'],
@@ -49,8 +51,19 @@ export const NIGHT = {
 export const FRAME = { 2: { rest: [[2, 5]], essays: 1, fix: 8, mini: 0, exam: 0, sheet: 12 }, 3: { rest: [[1, 5], [2, 5]], essays: 2, fix: 10, mini: 10, exam: 0, sheet: 12 }, 4: { rest: [[1, 5], [2, 10]], essays: 3, fix: 12, mini: 15, exam: 0, sheet: 14 }, 6: { rest: [[1, 10], [2, 15], [9, 5]], essays: 4, fix: 15, mini: 21, exam: 0, sheet: 16 }, 8: { rest: [[1, 10], [2, 20], [3, 10], [9, 10]], essays: 4, fix: 20, mini: 0, exam: 60, sheet: 17 }, 10: { rest: [[1, 15], [2, 30], [3, 15], [9, 10], [10, 5]], essays: 5, fix: 25, mini: 0, exam: 60, sheet: 21 } };   // 9: after the written questions, 10: after the exam
 export const slides = (sub, s) => s[3].split(' ').flatMap(x => { const [l, p] = x.split(':'); return p.split(',').map(n => [`${sub}_${l}`, n - 1]); });
 
+// a subject without MCQ and true/false: the explanation first, then the cards, and more written questions in place of the trial, the full exam and the mistakes
+const WRITTEN = { 2: 3, 3: 5, 4: 7, 6: 11, 8: 14, 10: 16 };
+function plain(sub, h) {
+  const N = NIGHT[sub], F = FRAME[h], stops = h === 2 ? N.stops.slice(0, -1) : N.stops, essay = WRITTEN[h] * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.sheet, all = stops.reduce((a, s) => a + s[2], 0), out = [];
+  const rest = i => { const r = F.rest.find(x => x[0] === i); if (r) out.push({ k: 'rest', mins: r[1] }); }; let left = study;
+  // sm: the minutes of the slides, a bit over one for each
+  stops.forEach((s, i) => { const m = i === stops.length - 1 ? left : Math.round(study * s[2] / all); left -= m; const c = m < 18 ? 0 : Math.max(10, Math.round(m * .045) * 10), sm = m - c; out.push({ k: 'stop', i, name: s[0], n: [Math.min(slides(sub, s).length, Math.max(3, Math.round(sm / 1.2))), c, 0, 0], sm, mins: m }); rest(i + 1); });
+  out.push({ k: 'essay', mins: essay, n: WRITTEN[h] }); rest(9); rest(10); out.push({ k: 'sheet', mins: F.sheet }); return out;
+}
+
 // the blocks of a map, in order. Their minutes always add up to the hours
 export function map(sub, h) {
+  if (noMcq(sub)) return plain(sub, h);
   const N = NIGHT[sub], only = !!N.have, stops = h === 2 && !only ? N.stops.slice(0, -1) : N.stops;
   // a full exam takes from the whole course, so where only some chapters come it is a longer trial instead
   const F = only && FRAME[h].exam ? { ...FRAME[h], mini: FRAME[h].exam, exam: 0 } : FRAME[h], count = F.essays * (N.more || 1), essay = count * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.fix - F.mini - F.exam - F.sheet;
