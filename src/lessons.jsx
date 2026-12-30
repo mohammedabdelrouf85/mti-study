@@ -30,7 +30,7 @@ export function Lessons({ app }) {
   useEffect(load, [sub]);
   useEffect(() => { if (l) keep('lesson.one', one?.id || null); }, [l, one]);
   useEffect(() => { let on = true; shows(sub).then(s => { const n = {}; for (const x of Object.values(s)) n[x[2]] = (n[x[2]] || 0) + 1; if (on) setVoice(n); }); return () => { on = false; }; }, [sub]);
-  useInner(!app.topic && !!one, () => { setOne(null); scrollTo(0, 0); });
+  useInner(!app.topic && !!one && !inPlan(app), () => { setOne(null); scrollTo(0, 0); });
   // opened from a topic page (its own slides) or from the search (a whole lesson, at one slide)
   if (app.topic) { const s = app.topic.startsWith('l:') ? { lessons: [app.topic.slice(2)] } : scope(app.data, app.topic); return <Lesson key={app.topic + app.first} app={app} only={s} start={app.first} close={() => s.title ? go('part', '', app.topic) : go('lessons')} />; }
   if (one) return <Lesson key={one.id} app={app} id={one.id} next={(inPlan(app) && l.list.find(x => x.id !== one.id && unread(me, x))) || l.list[l.list.findIndex(x => x.id === one.id) + 1]} open={setOne} close={() => { setOne(null); scrollTo(0, 0); }} />;

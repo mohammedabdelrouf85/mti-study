@@ -35,7 +35,7 @@ export function Essays({ app, tables }) {
   const led = useRef(!app.hello); useEffect(() => { if (led.current || !l?.list.length) return; led.current = true; setE({ ...l.list[0], i: 0 }); }, [l]);
   const other = skip => { if (skip) setSeen(s => [...s, e.id]); auto.current = true; keep('essay', null); setL(null); setE(null); scrollTo(0, 0); };
   const mix = l?.list.some(isTable), list = !mix || k === 'all' ? l?.list : l.list.filter(x => isTable(x) === (k === 'tables'));
-  const row = useRef(0), shut = () => { keep('essay', null); setE(null); requestAnimationFrame(() => scrollTo({ top: row.current, behavior: 'instant' })); }; useInner(!!e, shut);   // the list comes back where it was
+  const row = useRef(0), shut = () => { keep('essay', null); setE(null); requestAnimationFrame(() => scrollTo({ top: row.current, behavior: 'instant' })); }; useInner(!!e && !step, shut);   // the list comes back where it was
   const beside = d => { const i = e && list ? list.findIndex(x => x.id === e.id) + d : -1, x = !step && list?.[i]; return x && (() => { setE({ ...x, i }); scrollTo(0, 0); }); };
   const marked = on => { setE(x => ({ ...x, done: on })); setL(r => r && { ...r, list: r.list.map(x => x.id === e.id ? { ...x, done: on } : x) }); };
   if (e) return <Essay key={e.id} app={app} e={e} before={beside(-1)} after={beside(1)} onMark={marked} next={step && !full(step) ? () => other() : null} pass={step ? () => other(true) : null} advance={step && full(step) ? app.advance : null} close={shut} />;
