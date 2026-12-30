@@ -14,12 +14,13 @@ import { RateList } from './mood.jsx';
 import { canRetry } from './mine.jsx';
 import { inTurn } from './ready.jsx';
 import { useKept, recall, keep } from './spot.js';
+import { topicList } from './only.js';
 
 export const Back = ({ go, children }) => <button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{children}</button>;
 const Fig = ({ n }) => n && DRAW[n] ? <Html className="fig" h={DRAW[n]()} /> : null;
 const Pick = ({ label, v, set, items }) => <select aria-label={label} value={v} onChange={e => set(e.target.value)}>{items.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>;
 // about: the small topic (part) that was open, if there is one
-const topicItems = (list, data, about) => { const T = data.extra.topics; return [...(isPart(about) ? [[about, scope(data, about).title[0]]] : []), ['all', 'كل المواضيع'], ...Object.keys(T).filter(t => list.some(x => x.t === t)).map(t => [t, isOut(data.sub, t) ? `${T[t]} (مش في الامتحان)` : T[t]])]; };
+const topicItems = (list, data, about) => { const T = data.extra.topics; return [...(isPart(about) ? [[about, scope(data, about).title[0]]] : []), ['all', 'كل المواضيع'], ...topicList(data.sub, T).map(x => x[0]).filter(t => list.some(x => x.t === t)).map(t => [t, isOut(data.sub, t) ? `${T[t]} (مش في الامتحان)` : T[t]])]; };
 // the card or question that was asked for comes first
 const lead = (list, id) => id && list.some(x => x.id === id) ? [list.find(x => x.id === id), ...list.filter(x => x.id !== id)] : list;
 
