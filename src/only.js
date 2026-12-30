@@ -5,6 +5,9 @@ export const NO_MCQ = ['fin'];
 // Subjects whose page goes: exam-night review (shown with its opening time before it opens), study plan, then the cards with the explanation as the first one
 // (asked by Raouf, 2026-12-30). To give a coming subject the same order, add it here.
 export const NIGHT_FIRST = ['fin'];
+// Subjects with the "done" buttons on the films and on the parts of the explanation (asked by Raouf, 2026-12-30). A coming subject is added when its turn starts
+export const MARKS = ['fin'];
+export const marks = sub => MARKS.includes(sub);
 export const noMcq = sub => NO_MCQ.includes(sub);
 // the pages that are closed there. The quiz after 10 cards is not one of them: the database gives no new cards before it.
 // 'exams' stays reachable only for a paper that is already open (it locks the other questions), and 'duel' because another student is waiting in it

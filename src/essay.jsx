@@ -105,7 +105,7 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', next, nextN
       <div>{last.result.points.map((p, i) => <div key={i} className="row line" style={{ alignItems: 'flex-start' }}><span className="chip" style={{ color: MARK[p.g][2], minWidth: 66, justifyContent: 'center' }}>{MARK[p.g][1]}</span><div style={{ flex: 1, overflowWrap: 'anywhere' }}><strong dir="auto" style={{ display: 'block', fontWeight: 600 }}>{p.p}</strong><span dir="auto" style={{ display: 'block' }}>{p.w}</span></div></div>)}</div>
       {last.result.mistakes.length > 0 && <div><h3>{last.result.typed ? 'غلطات في إجابتك' : 'غلطات في الورقة'}</h3><ul style={{ paddingInlineStart: 22, margin: 0 }}>{last.result.mistakes.map((m, i) => <li key={i} dir="auto">{m}</li>)}</ul></div>}
       {last.result.advice && <p dir="auto"><strong>ذاكر:</strong> {last.result.advice}</p>}
-      <FilmOf sub={app.sub} id={e.id} />
+      <FilmOf app={app} id={e.id} />
       <details><summary>الإجابة النموذجية</summary>{s.model.s ? <pre className="code">{s.model.s}</pre> : <div className="col"><Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(s.model.a[0], 1)} /><Html lang="ar" h={body(s.model.a[1])} /></div>}</details>
       <details><summary>{last.result.typed ? 'إجابتك اللي كتبتها' : 'اللي اتقرا من ورقتك'}</summary><p dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{last.result.text}</p></details>
       <p className="mut">التصحيح بالذكاء الاصطناعي وممكن يغلط. قارن بالإجابة النموذجية.</p>

@@ -4,18 +4,24 @@ import { EN } from './lang.js';
 import { Icon, Wait, Html, main, Meter, num, LEVEL, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back } from './study.jsx';
-import { seen, mark, unread } from './read.js';
+import { seen, mark, unread, read, setDone, lastRead, sync } from './read.js';
 import { count, full } from './plan.jsx';
 import { scope } from './topic.jsx';
 import { Flag } from './support.jsx';
 import { Show } from './show.jsx';
 import { Out, ExamNote, aim, isOut } from './scope.jsx';
 import { recall, keep } from './spot.js';
-import { noMcq } from './only.js';
+import { noMcq, marks } from './only.js';
 import { Films } from './films.jsx';
 
 const slides = n => n === 1 ? 'سلايد واحد' : n === 2 ? 'سلايدين' : `${n} ${n < 11 ? 'سلايدات' : 'سلايد'}`;
 const voiced = n => n === 1 ? 'فيه شرح بالصوت والحركة' : n === 2 ? 'فيه شرحين بالصوت والحركة' : `فيه ${n} ${n < 11 ? 'شروح' : 'شرح'} بالصوت والحركة`;
+// how much of the explanation was read, and a way back to the slide where the student stopped
+function Going({ me, list, open }) {
+  const all = list.reduce((a, l) => a + l.n, 0), p = Math.floor(100 * list.reduce((a, l) => a + read(me, l), 0) / all), x = lastRead(me, list), parts = list.filter(l => !unread(me, l)).length; if (!p && !x) return null;
+  return <section className="card col" style={{ gap: 10, borderColor: 'var(--pri)' }}><div className="row sp"><strong style={{ fontWeight: 600 }}>خلصت {parts} من {list.length} جزء في الشرح</strong><strong className="en">{p}%</strong></div><Meter p={p} />
+    {x && <div className="row wrap"><button className="btn" onClick={() => open(x)}>كمّل من مكانك</button><span className="mut"><Html as="span" h={fmt(main(x.title))} />، سلايد {Math.min(x.n, (seen(me)[x.id]?.at || 0) + 1)}</span></div>}</section>;
+}
 // a running study plan opens the first part that is not finished yet
 const inPlan = app => app.step?.k === 'lesson';
 export function Lessons({ app }) {
@@ -30,9 +36,10 @@ export function Lessons({ app }) {
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>شرح المادة</h1><p>صورة السلايد من ملفات الكورس، وتحتها ترجمتها والشرح في نقط.</p></div>
     {l && !l.open && <p className="card row" role="status"><Icon n="lock" />الشرح لسه بيتجهز، وظاهر للأدمن بس.</p>}
     <ExamNote sub={sub} />
-    <Films sub={sub} />
+    {l && marks(sub) && l.list.length > 0 && <Going me={me} list={l.list} open={x => { setOne(x); scrollTo(0, 0); }} />}
+    <Films app={app} />
     {!l ? <div className="col"><Wait bad={bad} again={load} /></div> : !l.list.length ? <p className="mut">لسه مفيش شرح في المادة دي.</p>
-      : <section className="card" style={{ padding: '4px 20px' }}>{l.list.map((x, i) => { const p = Math.round(100 * (done[x.id]?.max || 0) / x.n); return <button key={x.id} onClick={() => { setOne(x); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}>
+      : <section className="card" style={{ padding: '4px 20px' }}>{l.list.map((x, i) => { const p = Math.round(100 * (marks(sub) ? read(me, x) : done[x.id]?.max || 0) / x.n); return <button key={x.id} onClick={() => { setOne(x); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}>
         <strong className="en" style={{ width: 26, color: 'var(--mut)', flex: 'none' }}>{i + 1}</strong>
         <span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}><Html as="span" h={fmt(main(x.title))} /></strong>{!EN && <span className="mut" style={{ display: 'block' }}><bdi className="en">{x.title[0]}</bdi></span>}<span className="mut">{slides(x.n)}، {LEVEL[x.imp]}</span>{isOut(sub, x.topic) && <span style={{ display: 'block', marginTop: 6 }}><Out on /></span>}{voice[x.id] > 0 && <span className="chip" style={{ marginTop: 6 }}><Icon n="play" s={14} />{voiced(voice[x.id])}</span>}</span>
         <span style={{ width: 84, flex: 'none' }}><Meter p={p} /><span className="mut">{p === 100 ? 'خلصته' : p ? `${p}%` : 'لسه'}</span></span></button>; })}</section>}
@@ -54,10 +61,13 @@ function Lesson({ app, id, only, start, next, open, close }) {
   const some = async () => { const ls = await Promise.all((only.lessons || [...new Set(only.pages.map(p => p[0]))]).map(p_id => rpc('lesson', { p_id }))), at = new Map(ls.flatMap(l => l.pages.map(p => [`${l.id}#${p.pic}`, p]))), pages = only.pages ? only.pages.map(p => at.get(`${p[0]}#${p[1]}`)).filter(Boolean) : ls.flatMap(l => l.pages); return { title: only.title || ls[0].title, topic: only.title ? app.topic : ls[0].topic, pages }; };
   const load = () => { setBad(''); if (only) some().then(r => { setAt(here(r) ?? Math.max(0, r.pages.findIndex(p => p.pic === start))); setD(r); }).catch(e => setBad(failText(e))); else rpc('lesson', { p_id: id }).then(r => { const s = seen(me)[id]; setAt(here(r) ?? (s && s.at + 1 < r.pages.length ? s.at : 0)); setD(r); }).catch(e => setBad(failText(e))); };
   useEffect(load, [id]);
+  const [, redraw] = useState(0), own = !only && marks(app.sub), done = own && !!seen(me)[id]?.done;
+  useEffect(() => () => { if (own) sync(me, app.sub); }, [id]);   // leaving the part: the account gets it at once
+  const finish = yes => { if (yes && inPlan(app)) app.did('lesson', Math.max(0, n - Math.max(at + 1, seen(me)[id]?.max || 0))); setDone(me, id, yes); redraw(x => x + 1); if (yes) move(n); };
   useEffect(() => { if (d) keep('lesson.at', { k: which, at }); }, [d, at]);
   const n = d?.pages.length || 0, end = d && at === n, p = d?.pages[at], over = !only && inPlan(app) && (full(app.step) || count('lesson', app) === 0);
   useEffect(() => { if (!d || end) return; if (!only && at >= (seen(me)[id]?.max || 0)) app.did('lesson'); if (!only) mark(me, id, at, n); const q = d.pages[at + 1]; if (q) picture(q.pic, q.v).catch(() => {}); }, [d, at]);   // the next picture is ready before it is asked for
-  const move = i => { setAt(i); setZoom(false); top.current?.scrollIntoView({ block: 'start' }); };
+  const move = i => { if (i === n && own && !done) setDone(me, id, true); setAt(i); setZoom(false); top.current?.scrollIntoView({ block: 'start' }); };
   useEffect(() => { const k = e => { if (zoom || !d || e.target.closest?.('input,select')) return; const [on, off] = EN ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight']; if (e.key === on && at < n) move(at + 1); if (e.key === off && at > 0) move(at - 1); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [d, at, zoom]);
   const Top = <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{only?.title ? 'صفحة الموضوع' : 'كل الشرح'}</button>;
   if (!d) return <div className="col">{Top}<Wait bad={bad} again={load} /></div>;
@@ -65,7 +75,8 @@ function Lesson({ app, id, only, start, next, open, close }) {
     <div className="col" style={{ gap: 8 }}><div className="row sp">{Top}<span className="mut">{end ? 'خلصت' : `سلايد ${at + 1} من ${n}`}</span></div><h1 style={{ fontSize: 26 }}><Html as="span" h={fmt(main(d.title))} /></h1><Meter p={Math.round(100 * Math.min(at + 1, n) / n)} />{isOut(app.sub, d.topic) && <p><Out on /></p>}</div>
     {end ? <section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>خلصت الجزء ده</h2>{(only || !inPlan(app)) && <p>{noMcq(app.sub) ? 'ثبّته: راجع كروت الموضوع ده دلوقتي.' : 'ثبّته بالحل: جاوب على أسئلة الموضوع ده دلوقتي.'}</p>}<div className="row wrap" style={{ justifyContent: 'center' }}>{over ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : (only || !inPlan(app)) && <button className="btn" onClick={() => go(noMcq(app.sub) ? 'flash' : 'mcq', '', d.topic)}>{noMcq(app.sub) ? 'راجع كروته' : 'حل أسئلة MCQ'}</button>}{next && <button className={`btn ${inPlan(app) && !over ? '' : 'gh'}`} onClick={() => { open(next); scrollTo(0, 0); }}>الجزء اللي بعده</button>}<button className="btn gh" onClick={() => move(0)}>راجعه من الأول</button></div></section>
       : <><Slide p={p} zoom={zoom} setZoom={setZoom} />
-        <div className="row sp wrap"><button className="btn gh" disabled={!at} onClick={() => move(at - 1)}>اللي قبله</button><div className="row wrap" style={{ whiteSpace: 'nowrap' }}><button className={`btn ${over ? 'gh' : ''}`} onClick={() => move(at + 1)}>{at + 1 === n ? 'خلصت' : 'اللي بعده'}</button>{over && <button className="btn" onClick={app.advance}>الخطوة الجاية</button>}</div></div></>}
+        <div className="row sp wrap"><button className="btn gh" disabled={!at} onClick={() => move(at - 1)}>اللي قبله</button><div className="row wrap" style={{ whiteSpace: 'nowrap' }}><button className={`btn ${over ? 'gh' : ''}`} onClick={() => move(at + 1)}>{at + 1 === n ? 'خلصت' : 'اللي بعده'}</button>{over && <button className="btn" onClick={app.advance}>الخطوة الجاية</button>}</div></div>
+        {own && (done ? <div className="row wrap"><span className="chip" style={{ color: 'var(--ok)' }}>خلصته</span><button onClick={() => finish(false)} style={{ minHeight: 44, color: 'var(--mut)', textDecoration: 'underline', textUnderlineOffset: 5 }}>شيل العلامة</button></div> : at + 1 < n && <button className="btn gh" onClick={() => finish(true)} style={{ alignSelf: 'flex-start' }}>خلصت الجزء ده كله</button>)}</>}
   </div>;
 }
 

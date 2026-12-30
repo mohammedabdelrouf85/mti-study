@@ -26,7 +26,8 @@ export const nextEssay = (list, t, not = []) => { const free = list.filter(x => 
 // A problem that has only one of the two shows that one, so a new film takes its place in a plan that is already running. id: the short one's, so it stays the same
 export const full = f => f.path.startsWith('v3/');
 const T_OF = { npv: 'cb' };   // the chapter of a film without a written question
-const same = (a, b) => a.essays.some(e => b.essays.includes(e)) || !a.essays.length && a.id.startsWith(b.id);
+// (the database has the same rule: app.film_twins, migration 0098)
+export const same = (a, b) => a.id === b.id || a.essays.some(e => b.essays.includes(e)) || !a.essays.length && !b.essays.length && (a.id.startsWith(b.id) || b.id.startsWith(a.id));
 export const road = l => {
   const olds = l.filter(f => !full(f)), news = l.filter(full), used = new Set(), out = [];
   for (const f of l) {
@@ -37,3 +38,5 @@ export const road = l => {
   }
   return out;
 };
+// a problem is done when either of its films is
+export const isDone = x => !!(x.now?.done || x.old?.done);

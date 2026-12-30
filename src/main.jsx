@@ -12,6 +12,7 @@ import { Flash, Quiz, Mcq, TrueFalse, Again, Weak, Hard, Game } from './study.js
 import { Essays, TableEssays } from './essay.jsx';
 import { Lessons } from './lessons.jsx';
 import { FilmStep } from './films.jsx';
+import { take } from './read.js';
 import { Bell } from './notify.jsx';
 import { StreakPill } from './streak.jsx';
 import { Me, Online } from './bar.jsx';
@@ -82,9 +83,9 @@ function App() {
   const bring = async (k, to) => {
     const v = me.subs[k].version, mine = ++asked.current, n = writes.n;
     // the subject that is already here opens at once, and what changed on another device comes after it
-    if (k === subRef.current && data?.version === v && me.cards) { setPage(to); subjectState(k).then(s => asked.current === mine && writes.n === n && setMe(m => ({ ...m, ...s }))).catch(() => {}); return; }
+    if (k === subRef.current && data?.version === v && me.cards) { setPage(to); subjectState(k).then(s => { take(me, s.seen); return s; }).then(s => asked.current === mine && writes.n === n && setMe(m => ({ ...m, ...s }))).catch(() => {}); return; }
     setSub(k); setData(null); setPage(to);
-    try { const [d, s, lessons, parts] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null), rpc('parts', { p_subject: k }).catch(() => [])]);   /* no lessons: they are closed to this student */ if (asked.current !== mine) return; const cards = aim(k, d.cards), qs = aim(k, d.qs), at = {}, shut = noMcq(k), show = shut ? [] : qs; cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, sub: k, cards, lessons: lessons && { ...lessons, list: aim(k, lessons.list, l => isOut(k, l.topic)) }, parts: shut ? parts.map(p => ({ ...p, qs: [] })) : parts, all: qs, show, qs: show.filter(q => !q.tf), tf: show.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { if (asked.current !== mine) return; leave(); setSub(''); setPage('home'); setToast(failText(e)); }
+    try { const [d, s, lessons, parts] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null), rpc('parts', { p_subject: k }).catch(() => [])]);   /* no lessons: they are closed to this student */ if (asked.current !== mine) return; take(me, s.seen); const cards = aim(k, d.cards), qs = aim(k, d.qs), at = {}, shut = noMcq(k), show = shut ? [] : qs; cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, sub: k, cards, lessons: lessons && { ...lessons, list: aim(k, lessons.list, l => isOut(k, l.topic)) }, parts: shut ? parts.map(p => ({ ...p, qs: [] })) : parts, all: qs, show, qs: show.filter(q => !q.tf), tf: show.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { if (asked.current !== mine) return; leave(); setSub(''); setPage('home'); setToast(failText(e)); }
   };
   useEffect(() => { if (user) load(); else { if (user === null) { keepHome(null); forget(); } asked.current++; setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
 
