@@ -571,6 +571,7 @@ export default {
   'اتسجل إنك خلصته. لو اتفرجت عليه للآخر هتاخد {0}.': 'Marked as finished. Watch it to the end and you get {0}.',
   'اتفرجت عليه. دوس خلصت وخد {0}.': 'You watched it. Press Finish and get {0}.',
   'لما تخلص دوس خلصت. لو اتفرجت عليه للآخر هتاخد {0}.': 'Press Finish when you finish. Watch it to the end and you get {0}.',
+  'فيديوهات القوانين وأكتر 3 مسائل متوقعة': 'Films of the formulas and the 3 most expected questions', 'أكتر 3 مسائل متوقعة': 'The 3 most expected questions',
   'lessons.jsx|خلصت': 'Finished', 'جزء في الشرح': 'parts of the explanation',
   '، سلايد': ', slide',
   'شيل العلامة': 'Remove the mark',

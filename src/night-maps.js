@@ -18,7 +18,9 @@ export const NIGHT = {
   // finance is a written exam: its own map (plain, below), 8 minutes for each written question
   // rev 1: the map without MCQ and true/false. 2: more written questions, in two places. 3: the chapters of the final revision file by importance, and what is not in it last (asked by Raouf, 2026-12-30)
   // The written questions come in the order of the list itself (app.essay_extra.n): expected ones, then the revision file with every chapter early, then the rest
-  fin: { q: 1.5, e: 8, rev: 3, stops: [
+  // first: what opens a map (asked by Raouf, 2026-12-31): the films of the formulas, then the films of the three most expected questions (ids from road()), then
+  // these questions themselves. Not rev: a map that is already running goes on as it is
+  fin: { q: 1.5, e: 8, rev: 3, first: { films: ['lawk', 'lawt', 'lawn', 'lawl', 'foust', 'lev4', 'deposit'], essays: ['fin:fb85b43960b4', 'fin:1a4311cb7fff', 'fin:e3c4a57f49a0'] }, stops: [
     ['Cost of Capital', 'coc', 20, 'coc_basics:3,4,5 coc_solved:7,8 coc_basics:2,7 coc_solved:9,10,11,1,2,4,5,3,6,12 coc_basics:9,8,1,6'],
     ['Leverage', 'lev', 18, 'lev_formulas:3 lev_total:1,3,4,5,6,7,8,9 lev_formulas:1,4,5,6,7,8,9,10,11,2 lev_total:2'],
     ['Time Value of Money', 'tvm', 20, 'tvm_rules:5,2 tvm_solved:1,11,12,13 tvm_rules:3,1,6,7 tvm_solved:2,5,4,3 tvm_rules:4,8 tvm_solved:6,7,10,9,8'],
@@ -58,18 +60,20 @@ export const slides = (sub, s) => s[3].split(' ').flatMap(x => { const [l, p] = 
 // Half of them come in the middle, so a student who runs late still gets to the most expected ones. Never more than the 24 that are marked in a day
 const WRITTEN = { 2: 4, 3: 6, 4: 9, 6: 14, 8: 18, 10: 22 };
 // films: the minutes of the films of each stop, in order, where the site has them. They come first in their stop and take up to 40% of its time, at least one
-function plain(sub, h, films) {
-  const N = NIGHT[sub], F = FRAME[h], stops = h === 2 ? N.stops.slice(0, -1) : N.stops, essay = WRITTEN[h] * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.sheet, all = stops.reduce((a, s) => a + s[2], 0), out = [], mid = Math.ceil(stops.length / 2), half = Math.ceil(WRITTEN[h] / 2);
+// open: the minutes of the films that open the map. Without a list of films (the English site) there is no opening
+function plain(sub, h, films, open) {
+  const N = NIGHT[sub], F = FRAME[h], stops = h === 2 ? N.stops.slice(0, -1) : N.stops, essay = WRITTEN[h] * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.sheet - (open || 0), all = stops.reduce((a, s) => a + s[2], 0), out = [], mid = Math.ceil(stops.length / 2), lead = N.first && open !== undefined ? N.first.essays.length : 0, half = Math.max(0, Math.ceil(WRITTEN[h] / 2) - lead);
   const rest = i => { const r = F.rest.find(x => x[0] === i); if (r) out.push({ k: 'rest', mins: r[1] }); }; let left = study;
+  if (open) out.push({ k: 'films', mins: open }); if (lead) out.push({ k: 'essay', mins: lead * N.e, n: lead, lead: 1 });
   // sm: the minutes of the slides, a bit over one for each
   stops.forEach((s, i) => { const m = i === stops.length - 1 ? left : Math.round(study * s[2] / all); left -= m; const c = m < 18 ? 0 : Math.max(10, Math.round(m * .045) * 10), most = Math.min(m * .4, m - c - 3); let f = 0, fm = 0; for (const x of films?.[i] || []) { if (fm + x > most) break; fm += x; f++; } fm = Math.ceil(fm); const sm = m - c - fm;
-    out.push({ k: 'stop', i, name: s[0], n: [Math.min(slides(sub, s).length, Math.max(3, Math.round(sm / 1.2))), c, 0, 0], sm, mins: m, ...(f && { f, fm }) }); if (i + 1 === mid) out.push({ k: 'essay', mins: half * N.e, n: half }); rest(i + 1); });
-  out.push({ k: 'essay', mins: essay - half * N.e, n: WRITTEN[h] - half }); rest(9); rest(10); out.push({ k: 'sheet', mins: F.sheet }); return out;
+    out.push({ k: 'stop', i, name: s[0], n: [Math.min(slides(sub, s).length, Math.max(3, Math.round(sm / 1.2))), c, 0, 0], sm, mins: m, ...(f && { f, fm }) }); if (i + 1 === mid && half) out.push({ k: 'essay', mins: half * N.e, n: half }); rest(i + 1); });
+  out.push({ k: 'essay', mins: essay - (half + lead) * N.e, n: WRITTEN[h] - half - lead }); rest(9); rest(10); out.push({ k: 'sheet', mins: F.sheet }); return out;
 }
 
 // the blocks of a map, in order. Their minutes always add up to the hours
-export function map(sub, h, films) {
-  if (noMcq(sub)) return plain(sub, h, films);
+export function map(sub, h, films, open) {
+  if (noMcq(sub)) return plain(sub, h, films, open);
   const N = NIGHT[sub], only = !!N.have, stops = h === 2 && !only ? N.stops.slice(0, -1) : N.stops;
   // a full exam takes from the whole course, so where only some chapters come it is a longer trial instead
   const F = only && FRAME[h].exam ? { ...FRAME[h], mini: FRAME[h].exam, exam: 0 } : FRAME[h], count = N.write?.[h] ?? F.essays, essay = count * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.fix - F.mini - F.exam - F.sheet;

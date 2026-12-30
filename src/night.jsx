@@ -19,17 +19,19 @@ export const nightOpen = (exam, now = Date.now()) => now >= exam - DAY && now < 
 const mins = n => { const m = Math.max(1, Math.round(n)); return m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : `${m} ${m < 11 ? 'دقايق' : 'دقيقة'}`; };
 const clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(t);
 const NAME = { rest: 'راحة', essay: 'مقالي على ورقة', fix: 'صلّح غلطاتك', mini: 'بروفة بالوقت', exam: 'امتحان شامل كامل', sheet: 'ورقة آخر لحظة', films: 'الفيديوهات', slides: 'الشرح', cards: 'الكروت بالكويز', mcq: 'أسئلة MCQ', tf: 'صح وغلط' };
-const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : b.k === 'essay' && TYPED.includes(sub) ? 'أسئلة المقالي' : NAME[b.k], items = n => n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالين' : `${n} ${n < 11 ? 'أسئلة' : 'سؤال'}`;
+const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : b.k === 'films' ? 'فيديوهات القوانين وأكتر 3 مسائل متوقعة' : b.lead ? 'أكتر 3 مسائل متوقعة' : b.k === 'essay' && TYPED.includes(sub) ? 'أسئلة المقالي' : NAME[b.k], items = n => n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالين' : `${n} ${n < 11 ? 'أسئلة' : 'سؤال'}`;
 
 // what this student does at each stop: what went wrong before comes first, then new things by importance, and what is known only fills the gaps
 // the films of each stop: a film goes to the first stop that has its chapter
-const filmsOf = (sub, road) => noMcq(sub) && road?.length ? NIGHT[sub].stops.map((s, i, a) => road.filter(x => !isDone(x) && a.findIndex(y => y[1].split(' ').includes(x.t)) === i)) : null, minsOf = l => l?.map(s => s.map(x => filmMins([x])));
-function build(app, h, films) {
+const filmsOf = (sub, road) => noMcq(sub) && road?.length ? NIGHT[sub].stops.map((s, i, a) => road.filter(x => !isDone(x) && !NIGHT[sub].first?.films.includes(x.id) && a.findIndex(y => y[1].split(' ').includes(x.t)) === i)) : null, minsOf = l => l?.map(s => s.map(x => filmMins([x])));
+// the films that open the map, and their minutes. Those that were finished are left out
+const firstOf = (sub, road) => noMcq(sub) && road?.length ? (NIGHT[sub].first?.films || []).map(id => road.find(x => x.id === id)).filter(x => x && !isDone(x)) : null, openMins = l => l ? Math.ceil(filmMins(l)) : undefined;
+function build(app, h, films, first) {
   const { sub, data, me } = app, N = NIGHT[sub], used = new Set();
   const take = (list, state, n) => { const rank = x => state[x.id] === 0 ? 0 : state[x.id] === undefined ? 1 : 2, l = list.filter(x => !used.has(x.id)).map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(x => x[2].id); l.forEach(id => used.add(id)); return l; };
-  const steps = [], blocks = map(sub, h, minsOf(films)), have = new Set((data.lessons?.list || []).map(l => l.id));
+  const steps = [], blocks = map(sub, h, minsOf(films), openMins(first)), have = new Set((data.lessons?.list || []).map(l => l.id));
   blocks.forEach((b, i) => {
-    if (b.k !== 'stop') { steps.push({ b: i, k: b.k, mins: b.mins, n: b.n || 0, ids: b.k === 'mini' ? null : [] }); return; }
+    if (b.k !== 'stop') { steps.push({ b: i, k: b.k, mins: b.mins, n: b.n || 0, ids: b.k === 'mini' ? null : b.k === 'films' ? first.map(x => x.id) : b.lead ? N.first.essays : [] }); return; }
     const s = N.stops[b.i], t = s[1].split(' '), of = a => a.filter(x => t.includes(x.t)), [l, c, q, f] = b.n;
     [['films', films ? films[b.i].slice(0, b.f || 0).map(x => x.id) : [], b.fm], ['slides', slides(sub, s).slice(0, l).filter(x => have.has(x[0])), b.sm ?? l], ['cards', take(of(data.cards), me.cards, c), c], ['mcq', take(of(data.qs), me.qs, q), q * N.q], ['tf', take(of(data.tf), me.qs, f), f / 3]].forEach(([k, ids, m]) => ids.length && steps.push({ b: i, k, ids, mins: m }));
   });
@@ -82,15 +84,15 @@ export function Night({ app }) {
 }
 
 function Pick({ app, close, done, note }) {
-  const road = useRoad(app.sub), films = filmsOf(app.sub, road), { sub, exam, name, go, setNight } = app, now = Date.now(), fits = h => now + h * 60 * MIN <= exam, near = nightOpen(exam), bed = h => (exam - 2 * 60 * MIN - now - h * 60 * MIN) / (60 * MIN), left = HOURS.filter(h => !near || fits(h)), [h, setH] = useState(left.includes(3) ? 3 : left.at(-1) || 2);
-  const m = map(sub, h, minsOf(films)), sleepy = near && bed(h) < 6, better = [...left].reverse().find(x => x < h && bed(x) >= 6); let t = now;
+  const road = useRoad(app.sub), films = filmsOf(app.sub, road), first = firstOf(app.sub, road), { sub, exam, name, go, setNight } = app, now = Date.now(), fits = h => now + h * 60 * MIN <= exam, near = nightOpen(exam), bed = h => (exam - 2 * 60 * MIN - now - h * 60 * MIN) / (60 * MIN), left = HOURS.filter(h => !near || fits(h)), [h, setH] = useState(left.includes(3) ? 3 : left.at(-1) || 2);
+  const m = map(sub, h, minsOf(films), openMins(first)), sleepy = near && bed(h) < 6, better = [...left].reverse().find(x => x < h && bed(x) >= 6); let t = now;
   return <div className="col" style={{ gap: 24, maxWidth: 820, width: '100%', margin: '0 auto' }}><Back go={close ? close : go}><span className="en">{name}</span></Back>
     <ExamNote sub={sub}>الخريطة كلها من الشباتر دي بس.</ExamNote>
     <section className="board col" style={{ padding: '22px 22px', gap: 16 }}><h1 className="ruq" style={{ fontSize: 42, color: 'var(--hi)' }}>مراجعة ليلة الامتحان</h1>{note && <p>{note}</p>}<p>معاك كام ساعة مذاكرة؟</p>
       <div role="group" aria-label="معاك كام ساعة" style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: 8 }}>{HOURS.map(x => <button key={x} aria-pressed={h === x} disabled={!left.includes(x)} onClick={() => setH(x)} style={{ minHeight: 60, textAlign: 'center', fontSize: 24, fontWeight: 700, lineHeight: 1.1, borderRadius: 10, border: '1.5px solid var(--hline)', ...(h === x && { background: 'var(--hb)', borderColor: 'var(--hb)', color: 'var(--onhb)' }) }}>{x}<span style={{ display: 'block', fontSize: 13, fontWeight: 400 }}>{x === 2 ? 'ساعة' : 'ساعات'}</span></button>)}</div>
       {!left.length ? <p><strong>الامتحان قرب.</strong> فاضل أقل من ساعتين، فابدأ بأول محطة ووقف وقت ما تحب.</p> : <p>لو بدأت دلوقتي هتخلص الساعة <strong>{clock(now + h * 60 * MIN)}</strong>.</p>}
-      {sleepy && left.length > 0 && <p role="status" style={{ background: '#0f201d', borderRadius: 8, padding: '10px 14px' }}>المدة دي هتسيبلك أقل من 6 ساعات نوم. {better ? `الأحسن تختار ${say[better]} وتنام.` : 'خد أقصر مدة ونام اللي تقدر عليه.'}</p>}
-      <button className="btn" disabled={noMcq(sub) && !road} onClick={() => { setNight(build(app, h, films)); done(); scrollTo(0, 0); }} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start', minWidth: 200 }}>ابدأ {say[h]}</button></section>
+      {sleepy && left.length > 0 && <p role="status" style={{ background: '#0f201d', color: '#f4f2ff', borderRadius: 8, padding: '10px 14px' }}>المدة دي هتسيبلك أقل من 6 ساعات نوم. {better ? `الأحسن تختار ${say[better]} وتنام.` : 'خد أقصر مدة ونام اللي تقدر عليه.'}</p>}
+      <button className="btn" disabled={noMcq(sub) && !road} onClick={() => { setNight(build(app, h, films, first)); done(); scrollTo(0, 0); }} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start', minWidth: 200 }}>ابدأ {say[h]}</button></section>
     <section><h2>خريطة {say[h]}</h2><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{m.map((b, i) => { const at = t; t += b.mins * MIN; const n = b.n; return <li key={i} className="row line" style={{ alignItems: 'flex-start' }}><span style={{ width: 84, flex: 'none' }}><strong style={{ display: 'block', whiteSpace: 'nowrap' }}>{clock(at)}</strong><span className="mut">{mins(b.mins)}</span></span><span style={{ flex: 1 }}><strong style={{ fontWeight: b.k === 'rest' ? 400 : 600 }}>{title(sub, b)}</strong>{b.k === 'stop' && <span className="mut" style={{ display: 'block' }}>{b.f > 0 && <>{num(b.f)} فيديو، </>}{n[0]} سلايد{n[1] ? `، ${n[1]} كارت` : ''}{n[2] > 0 && <>، {n[2]} MCQ، {n[3]} صح وغلط</>}</span>}{(b.k === 'essay' || b.k === 'mini') && <span className="mut" style={{ display: 'block' }}>{items(n)}</span>}</span></li>; })}</ol></section></div>;
 }
 
