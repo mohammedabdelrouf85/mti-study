@@ -57,17 +57,19 @@ export const slides = (sub, s) => s[3].split(' ').flatMap(x => { const [l, p] = 
 // a subject without MCQ and true/false: the explanation first, then the cards, and more written questions in place of the trial, the full exam and the mistakes.
 // Half of them come in the middle, so a student who runs late still gets to the most expected ones. Never more than the 24 that are marked in a day
 const WRITTEN = { 2: 4, 3: 6, 4: 9, 6: 14, 8: 18, 10: 22 };
-function plain(sub, h) {
+// films: the minutes of the films of each stop, in order, where the site has them. They come first in their stop and take up to 40% of its time, at least one
+function plain(sub, h, films) {
   const N = NIGHT[sub], F = FRAME[h], stops = h === 2 ? N.stops.slice(0, -1) : N.stops, essay = WRITTEN[h] * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.sheet, all = stops.reduce((a, s) => a + s[2], 0), out = [], mid = Math.ceil(stops.length / 2), half = Math.ceil(WRITTEN[h] / 2);
   const rest = i => { const r = F.rest.find(x => x[0] === i); if (r) out.push({ k: 'rest', mins: r[1] }); }; let left = study;
   // sm: the minutes of the slides, a bit over one for each
-  stops.forEach((s, i) => { const m = i === stops.length - 1 ? left : Math.round(study * s[2] / all); left -= m; const c = m < 18 ? 0 : Math.max(10, Math.round(m * .045) * 10), sm = m - c; out.push({ k: 'stop', i, name: s[0], n: [Math.min(slides(sub, s).length, Math.max(3, Math.round(sm / 1.2))), c, 0, 0], sm, mins: m }); if (i + 1 === mid) out.push({ k: 'essay', mins: half * N.e, n: half }); rest(i + 1); });
+  stops.forEach((s, i) => { const m = i === stops.length - 1 ? left : Math.round(study * s[2] / all); left -= m; const c = m < 18 ? 0 : Math.max(10, Math.round(m * .045) * 10), most = Math.min(m * .4, m - c - 3); let f = 0, fm = 0; for (const x of films?.[i] || []) { if (fm + x > most) break; fm += x; f++; } fm = Math.ceil(fm); const sm = m - c - fm;
+    out.push({ k: 'stop', i, name: s[0], n: [Math.min(slides(sub, s).length, Math.max(3, Math.round(sm / 1.2))), c, 0, 0], sm, mins: m, ...(f && { f, fm }) }); if (i + 1 === mid) out.push({ k: 'essay', mins: half * N.e, n: half }); rest(i + 1); });
   out.push({ k: 'essay', mins: essay - half * N.e, n: WRITTEN[h] - half }); rest(9); rest(10); out.push({ k: 'sheet', mins: F.sheet }); return out;
 }
 
 // the blocks of a map, in order. Their minutes always add up to the hours
-export function map(sub, h) {
-  if (noMcq(sub)) return plain(sub, h);
+export function map(sub, h, films) {
+  if (noMcq(sub)) return plain(sub, h, films);
   const N = NIGHT[sub], only = !!N.have, stops = h === 2 && !only ? N.stops.slice(0, -1) : N.stops;
   // a full exam takes from the whole course, so where only some chapters come it is a longer trial instead
   const F = only && FRAME[h].exam ? { ...FRAME[h], mini: FRAME[h].exam, exam: 0 } : FRAME[h], count = N.write?.[h] ?? F.essays, essay = count * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.fix - F.mini - F.exam - F.sheet;

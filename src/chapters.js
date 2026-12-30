@@ -21,3 +21,19 @@ export const EVERY = 10;
 export const cardEssay = noMcq;
 // the next question to solve in a chapter: a new one first, then the one with the lowest mark. t missing or without questions: from the whole subject
 export const nextEssay = (list, t, not = []) => { const free = list.filter(x => !not.includes(x.id)), own = free.filter(x => chapter(x.id) === t), l = own.length ? own : free; return l.find(x => !x.tries) || [...l].sort((a, b) => a.best - b.best)[0]; };
+// The films as the study plan and the exam night use them (asked by Raouf, 2026-12-30: both start with the films). One item for each problem: the full film
+// (files under v3/) and the earlier short one, which are the same problem when they share a written question, or when the new id starts with the old one.
+// A problem that has only one of the two shows that one, so a new film takes its place in a plan that is already running. id: the short one's, so it stays the same
+export const full = f => f.path.startsWith('v3/');
+const T_OF = { npv: 'cb' };   // the chapter of a film without a written question
+const same = (a, b) => a.essays.some(e => b.essays.includes(e)) || !a.essays.length && a.id.startsWith(b.id);
+export const road = l => {
+  const olds = l.filter(f => !full(f)), news = l.filter(full), used = new Set(), out = [];
+  for (const f of l) {
+    if (used.has(f.id)) continue;
+    const old = full(f) ? olds.find(o => !used.has(o.id) && same(f, o)) : f, now = full(f) ? f : news.find(x => !used.has(x.id) && same(x, f));
+    [old, now].forEach(x => x && used.add(x.id));
+    out.push({ id: (old || f).id, t: f.essays.map(chapter).find(Boolean) || Object.keys(T_OF).filter(k => f.id.startsWith(k)).map(k => T_OF[k])[0] || '', now, old });
+  }
+  return out;
+};
