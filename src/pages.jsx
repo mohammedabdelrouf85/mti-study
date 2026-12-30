@@ -99,7 +99,8 @@ export const Rules = () => <ul style={{ margin: 0, paddingInlineStart: 20, displ
   <li><strong>عجلة الحظ:</strong> كل ساعة مذاكرة في اليوم بلفة، وكل لفة تحدي صغير بـ 5 أو 8 نقط.</li>
   <li><strong>أول 10 كل يوم:</strong> من 50 نقطة للأول لحد 3 للعاشر.</li>
   <li><strong>هدف النهارده:</strong> لو خلصت الهدف اللي حددته كله بتاخد نقط زيادة، لحد 150 في اليوم.</li>
-  <li><strong>الكروت:</strong> نقطها بتتثبت بعد الكويز. وفي Finance كل سؤال مقالي تجيب فيه 5 أو أكتر بيثبّت نقط 10 كروت.</li></ul>;
+  <li><strong>الكروت:</strong> نقطها بتتثبت بعد الكويز. وفي Finance كل سؤال مقالي تجيب فيه 5 أو أكتر بيثبّت نقط 10 كروت.</li>
+  <li><strong>فيديوهات Finance:</strong> 5 نقط لكل مسألة لما تتفرج على الفيديو وتدوس خلصت، مرة واحدة.</li></ul>;
 const MEDALS = [['🥇', 'الأول', '#f6d860'], ['🥈', 'التاني', '#d9dfdc'], ['🥉', 'التالت', '#e0a173'], ['', 'الرابع', '#9fc6e8']];
 export const Row = ({ p, see }) => <button className="row line" onClick={() => see(p.u)} style={{ width: p.me ? 'calc(100% + 20px)' : '100%', ...(p.me && { background: 'var(--soft)', borderRadius: 10, paddingInline: 10, marginInline: -10 }) }}><span style={{ width: 34, fontWeight: 700, fontSize: p.r < 4 ? 24 : 17, textAlign: 'center', flex: 'none' }}>{p.r < 4 ? <span role="img" aria-label={MEDALS[p.r - 1][1]}>{MEDALS[p.r - 1][0]}</span> : p.r}</span><Avatar u={p.u} /><span className="en" style={{ flex: 1, fontWeight: 500, textAlign: 'right', overflowWrap: 'anywhere' }}>{p.u}<Owner u={p.u} />{p.me && <span className="mut"> (انت)</span>}</span><strong className={p.secs === undefined ? 'en' : ''}>{p.secs === undefined ? num(p.pts) : dur(p.secs)}</strong></button>;
 
@@ -162,7 +163,7 @@ function Here({ people, see }) {
 export const DOING = { cards: 'في الفلاش كاردز', quiz: 'في الكويز', mcq: 'بيحل أسئلة', game: 'بيلعب الأسرع', duel: 'في تحدي', exam: 'في امتحان', essay: 'بيحل مقالي', board: 'بيبص على الترتيب', home: 'على الموقع' };
 export const Dot = ({ on }) => <span style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: on ? 'var(--ok)' : '#8b8f9c' }} />;
 
-export const FROM = { mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحدي اتنين', chal: 'تحديات المذاكرة', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي', goal: 'هدف النهارده', wheel: 'عجلة الحظ' };
+export const FROM = { film: 'فيديوهات الشرح', mcq: 'أسئلة MCQ وصح وغلط', card: 'فلاش كاردز', time: 'وقت المذاكرة', streak: 'أيام ورا بعض', space: 'أسئلة رجعت في معادها', fix: 'غلطات صلّحتها', rank: 'من أول 10 في اليوم', game: 'لعبة الأسرع', duel: 'تحدي اتنين', chal: 'تحديات المذاكرة', exam: 'امتحانات شاملة', top: 'امتحانات الأوائل', essay: 'مقالي', goal: 'هدف النهارده', wheel: 'عجلة الحظ' };
 // in their own files: only the admin ever needs them
 const Find = later(() => import('./find.jsx'), 'Find', 1), UpdatesLog = later(() => import('./log.jsx'), 'UpdatesLog', 1), AdminPosts = later(() => import('./posts.jsx'), 'AdminPosts', 1), AdminAsks = later(() => import('./asks.jsx'), 'AdminAsks', 1), AdminChallenges = later(() => import('./challenges.jsx'), 'AdminChallenges', 1);
 export function Admin({ app }) {

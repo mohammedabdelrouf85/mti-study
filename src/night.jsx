@@ -8,10 +8,10 @@ import { Back, Flash, Bank } from './study.jsx';
 import { Slide } from './lessons.jsx';
 import { Essay, TYPED } from './essay.jsx';
 import { ExamNote, essayOut } from './scope.jsx';
-import { cardEssay } from './chapters.js';
+import { cardEssay, isDone } from './chapters.js';
 import { noMcq } from './only.js';
 import { HOURS, NIGHT, map, slides } from './night-maps.js';
-import { Watch, useRoad, filmMins } from './films.jsx';
+import { Watch, useRoad, filmMins, Newer } from './films.jsx';
 
 // The exam night: a timed road through the most important parts of a subject, topic by topic. It opens 24 hours before the exam.
 const DAY = 864e5, MIN = 6e4, say = { 2: 'ساعتين', 3: '3 ساعات', 4: '4 ساعات', 6: '6 ساعات', 8: '8 ساعات', 10: '10 ساعات' };
@@ -23,7 +23,7 @@ const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : b.k === 'e
 
 // what this student does at each stop: what went wrong before comes first, then new things by importance, and what is known only fills the gaps
 // the films of each stop: a film goes to the first stop that has its chapter
-const filmsOf = (sub, road) => noMcq(sub) && road?.length ? NIGHT[sub].stops.map((s, i, a) => road.filter(x => a.findIndex(y => y[1].split(' ').includes(x.t)) === i)) : null, minsOf = l => l?.map(s => s.map(x => filmMins([x])));
+const filmsOf = (sub, road) => noMcq(sub) && road?.length ? NIGHT[sub].stops.map((s, i, a) => road.filter(x => !isDone(x) && a.findIndex(y => y[1].split(' ').includes(x.t)) === i)) : null, minsOf = l => l?.map(s => s.map(x => filmMins([x])));
 function build(app, h, films) {
   const { sub, data, me } = app, N = NIGHT[sub], used = new Set();
   const take = (list, state, n) => { const rank = x => state[x.id] === 0 ? 0 : state[x.id] === undefined ? 1 : 2, l = list.filter(x => !used.has(x.id)).map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(x => x[2].id); l.forEach(id => used.add(id)); return l; };
@@ -109,14 +109,14 @@ function Run({ app, sheet, again }) {
     {l > 10 && after && b.k === 'stop' && <div className="row wrap sp"><span>عشان تلحق الأهم، ممكن تعدّي لـ <strong>{title(sub, after)}</strong>.</span><button className="btn gh" onClick={jump}>عدّي للي بعده</button></div>}
     <div className="row wrap" style={{ gap: '0 18px' }}><button onClick={next} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>عدّي الخطوة دي</button><button aria-expanded={list} onClick={() => setList(!list)} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>الخريطة كلها</button><button onClick={sheet} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>ورقة آخر لحظة</button><button onClick={() => go('subject')} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>اخرج</button></div>
     {list && <><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{r.blocks.map((x, i) => <li key={i} className="row line" style={{ padding: '6px 0' }}><button onClick={() => { const j = r.steps.findIndex(y => y.b === i); if (j >= 0) { setNight(o => ({ ...o, i: j, at: 0, in: Date.now() })); setList(false); } }} aria-current={i === s.b ? 'step' : undefined} style={{ flex: 1, minHeight: 44, fontWeight: i === s.b ? 700 : 400 }}>{i < s.b ? '✓ ' : ''}{title(sub, x)}</button><span className="mut">{mins(x.mins)}</span></li>)}</ol><button className="btn gh" onClick={again} style={{ alignSelf: 'flex-start' }}>غيّر عدد الساعات</button></>}
-    {!EN && noMcq(sub) && !r.steps.some(x => x.k === 'films') && <p className="mut">الخريطة الجديدة بتبدأ كل محطة بفيديوهاتها. لو عايزها، افتح الخريطة كلها ودوس "غيّر عدد الساعات". اللي حليته محفوظ.</p>}
+    {!EN && noMcq(sub) && !r.steps.some(x => x.k === 'films') && <Newer sub={sub}>الخريطة الجديدة بتبدأ كل محطة بفيديوهاتها. لو عايزها، افتح الخريطة كلها ودوس "غيّر عدد الساعات". اللي حليته محفوظ.</Newer>}
   </section><Step {...P} /></>;
 }
 
 const Center = ({ children }) => <div className="card col" style={{ maxWidth: 720, width: '100%', margin: '0 auto', alignItems: 'center', textAlign: 'center', padding: '32px 20px' }}>{children}</div>;
 const getLesson = {}, lesson = id => getLesson[id] ??= rpc('lesson', { p_id: id }).catch(e => { delete getLesson[id]; throw e; });
 
-const Videos = ({ app, s, r, at, next }) => <Watch sub={app.sub} ids={s.ids} at={Math.min(r.at, s.ids.length - 1)} onAt={n => n >= s.ids.length ? next() : at(n)} last="خلصت الفيديوهات" />;
+const Videos = ({ app, s, r, at, next }) => <Watch app={app} ids={s.ids} at={Math.min(r.at, s.ids.length - 1)} onAt={n => n >= s.ids.length ? next() : at(n)} last="كمّل" />;
 function Slides({ s, r, at, next }) {
   const [p, setP] = useState(null), [bad, setBad] = useState(''), [again, setAgain] = useState(0), n = Math.min(r.at, s.ids.length - 1), [id, i] = s.ids[n];
   useEffect(() => { let on = true; setP(null); setBad(''); lesson(id).then(d => on && setP(d.pages[i])).catch(e => on && setBad(failText(e))); if (s.ids[n + 1]) lesson(s.ids[n + 1][0]).catch(() => {}); return () => { on = false; }; }, [id, i, again]);

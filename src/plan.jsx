@@ -7,8 +7,8 @@ import { carried } from './carry.js';
 import { ROUNDS, SHORT, cost, round, LIMITS, clamp } from './timer.jsx';
 import PlanSurvey from './survey.jsx';
 import { noMcq, shutStep } from './only.js';
-import { CHAPTERS, cardEssay, written } from './chapters.js';
-import { useRoad, wantOld, setOld, filmMins } from './films.jsx';
+import { CHAPTERS, cardEssay, written, isDone } from './chapters.js';
+import { useRoad, wantOld, setOld, filmMins, Newer } from './films.jsx';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
 export const STEP = {
@@ -87,7 +87,7 @@ export function Plan({ app, days }) {
   if (plan) { const now = plan.end ? -1 : plan.i; return <><section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>{plan.end ? 'خلصت خطتك. عاش!' : 'خطتك شغالة'}</h2></div>
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{plan.steps.filter(s => !shutStep(app.sub, s.k)).map((s, i) => <li key={s.k + (s.t || '')} className="row line"><Num on={s === plan.steps[now] || full(s)}>{full(s) ? '✓' : i + 1}</Num><strong style={{ flex: 1, fontWeight: 600 }}>{label(app, s)}</strong><span className="mut">{full(s) ? `${num(s.n)} ${STEP[s.k].unit}` : `${num(s.done)} من ${num(s.n)}`}</span></li>)}</ol>
     <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}{plan.end ? <button className="btn" onClick={() => setPlan(null)}>خطة جديدة</button> : <Sure ask="متأكد؟ دوس تاني" on={() => setPlan(null)}>خطة جديدة</Sure>}</div>
-    {!plan.end && CHAPTERS[app.sub] && !EN && !plan.steps.some(s => s.k === 'film') && <p className="mut">الخطة الجديدة بتبدأ كل شابتر بفيديوهاته. لو عملتها، اللي ذاكرته محفوظ.</p>}</section>
+    {!plan.end && CHAPTERS[app.sub] && !EN && !plan.steps.some(s => s.k === 'film') && <Newer sub={app.sub}>الخطة الجديدة بتبدأ كل شابتر بفيديوهاته. لو عملتها، اللي ذاكرته محفوظ.</Newer>}</section>
     {plan.end && plan.steps.some(s => s.done > 0) && <PlanSurvey key={app.sub} app={app} />}</>; }
   const timer = <><strong style={{ fontWeight: 600 }}>تايمر المذاكرة (بومودورو)</strong>
       <div className="seg" role="group" aria-label="تايمر المذاكرة" style={{ flexWrap: 'wrap' }}>{[[0, 'من غير تايمر'], [25, '25 دقيقة + 5 راحة'], [45, '45 دقيقة + 15 راحة'], ['c', 'على مزاجك']].map(([m, name]) => <button key={m} aria-pressed={pick === m} onClick={() => pickLen(m)}>{name}</button>)}</div>
@@ -112,7 +112,7 @@ function ByChapter({ app, timer, start, pick }) {
   const { plan, more } = CHAPTERS[app.sub], { data } = app, all = [...plan, ...more], slides = count('lesson', app), road = useRoad(app.sub);
   const [cards, setCards] = useState('half'), [essays, setEssays] = useState(3), [lesson0, setLesson] = useState(null), [on, setOn] = useState(plan), [film, putFilm] = useState(() => wantOld() ? 'old' : 'new');
   // the slides start only where there are no films (the English site): the films explain first
-  const films = !!road?.length, lesson = lesson0 ?? (films ? 0 : Math.min(10, slides)), setFilm = v => { putFilm(v); if (v) setOld(v === 'old'); }, filmsOf = t => film ? (road || []).filter(x => x.t === t) : [];
+  const films = !!road?.length, lesson = lesson0 ?? (films ? 0 : Math.min(10, slides)), setFilm = v => { putFilm(v); if (v) setOld(v === 'old'); }, filmsOf = t => film ? (road || []).filter(x => x.t === t && !isDone(x)) : [];   // like the cards: only what is not done yet
   // new cards first. A chapter without new ones goes over the cards that are still being learned
   const cardsOf = t => { const k = count('cards', app, t) ? 'cards' : 'learn', left = count(k, app, t), want = PART[cards]?.(data.cards.filter(c => c.t === t).length) ?? cards; return { k, t, n: Math.min(want, left), done: 0 }; };
   const of = t => [{ k: 'film', t, ids: filmsOf(t).map(x => x.id), n: filmsOf(t).length, done: 0 }, cardsOf(t), { k: 'essay', t, n: Math.min(essays, written(t)), done: 0 }].filter(s => s.n), road1 = all.filter(t => on.includes(t)).flatMap(of), lead = road1[0]?.k === 'film' ? 1 : 0;

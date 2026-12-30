@@ -13,11 +13,11 @@ const READS = new Set('many admin_find admin_user admin_opinions my_moods survey
 // calls that can travel together. A page asks for up to ten things as it opens: what is asked for at the same moment goes in one trip (public.many in 0083_speed.sql has the same names).
 // What is slow, big or changes something goes alone
 const PACK = new Set('asks badges board challenges closing_ask duels easy_list exam_ask goals hardest home_state hot hour_ask lesson_list my_code my_major my_misses my_moods night_sync parts pictures plan_sync profile readiness result_ask show_list source_ask study_board subject_state survey_due'.split(' '));
-const LIVE = new Set(['touch', 'rate_card', 'save_exam', 'exam_answer', 'night_sync', 'plan_sync', 'support_seen']);   // still sent when the page closes right after them
+const LIVE = new Set(['touch', 'rate_card', 'save_exam', 'exam_answer', 'night_sync', 'plan_sync', 'support_seen', 'lesson_sync', 'film_start']);   // still sent when the page closes right after them
 export const writes = { n: 0 };   // goes up with every change, so an older answer is not put over a newer one
 async function one(name, args, again = true) {
   const { data: { session } } = await sb.auth.getSession(); if (!session && savedUser()) throw net();   // the key could not be renewed: the line, not the student
-  const read = READS.has(name) || name.startsWith('admin_') && !args; if (!read && !['touch', 'saw_slide', 'my_goal', 'night_sync', 'plan_sync', 'support_seen'].includes(name)) writes.n++;
+  const read = READS.has(name) || name.startsWith('admin_') && !args; if (!read && !['touch', 'saw_slide', 'my_goal', 'night_sync', 'plan_sync', 'support_seen', 'lesson_sync', 'film_start'].includes(name)) writes.n++;
   const r = await send(`${URL_}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json', ...(session && { authorization: `Bearer ${session.access_token}` }) }, body: JSON.stringify(args || {}), keepalive: LIVE.has(name) }, { tries: read ? 3 : 1, ms: name === 'show' || name.startsWith('admin_') ? 90000 : 25000 });
   let x = null; try { x = r.text ? JSON.parse(r.text) : null; } catch { throw net(); }
   if (r.ok) return x;
