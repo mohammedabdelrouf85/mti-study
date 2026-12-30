@@ -144,7 +144,7 @@ function App() {
   const plan = openPlan(plan0, sub);
   const setPlan = f => { if (f === null && timer?.sub === sub) setTimer(null);   /* a plan that is closed takes its timer with it */ putPlan(f); };
   const did = (k, d = 1) => { if (k === 'exam') setNight(x => running(x) && x.steps[x.i].k === 'exam' ? { ...x, at: 1 } : x); setPlan(p => p && !p.end && p.steps[p.i].k === k ? { ...p, steps: p.steps.map((s, i) => i === p.i ? { ...s, done: Math.max(0, s.done + d) } : s) } : p); };
-  const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
+  const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }, s.t); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
   const advance = () => { const i = nextStep(plan, { me, data }); if (i < 0) { setPlan({ ...plan, end: true }); go('subject'); } else runPlan(plan, i); };
   const [night, setNight, pullNight, nightReady] = useNight(id && sub ? `night:${id}:${sub}` : '', read, write);   // the exam-night map of the open subject
   useEffect(() => { if (!id) return; if (page === 'night' || page === 'subject') pullNight(); if (page === 'subject') pullPlan(); }, [page]);

@@ -15,6 +15,8 @@ import { canRetry } from './mine.jsx';
 import { inTurn } from './ready.jsx';
 import { useKept, recall, keep } from './spot.js';
 import { topicList } from './only.js';
+import { EVERY, cardEssay } from './chapters.js';
+import { CardEssay } from './essay.jsx';
 
 export const Back = ({ go, children }) => <button onClick={() => go('subject')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{children}</button>;
 const Fig = ({ n }) => n && DRAW[n] ? <Html className="fig" h={DRAW[n]()} /> : null;
@@ -27,9 +29,9 @@ const lead = (list, id) => id && list.some(x => x.id === id) ? [list.find(x => x
 const told = { line: Promise.resolve(), n: 0 };   // the cards that were judged and not confirmed yet
 // ids: the cards of an exam-night stop, in place of the piles
 export function Flash({ app, ids, at, onAt }) {
-  const { data, me, go, act, setMe } = app, k = v => !ids && `flash.${v}`, [pile, setPile] = useKept(k('pile'), () => app.first ? me.cards[app.first] === undefined ? 'new' : me.cards[app.first] ? 'known' : 'learn' : app.step?.k === 'learn' ? 'learn' : 'new'), [topic, setTopic] = useKept(k('topic'), app.topic || 'all'), [skip, setSkip] = useKept(k('skip'), []), [back, setBack] = useKept(k('back'), false), [busy, setBusy] = useState(false), [here] = useState(() => recall(k('card')));   // here: the card that was up before a refresh
+  const { data, me, go, act, setMe } = app, inStep = !ids && app.step && STEP[app.step.k].page === 'flash' && app.step, k = v => !ids && `flash.${v}`, [pile, setPile] = useKept(k('pile'), () => app.first ? me.cards[app.first] === undefined ? 'new' : me.cards[app.first] ? 'known' : 'learn' : app.step?.k === 'learn' ? 'learn' : 'new'), [topic, setTopic] = useKept(k('topic'), inStep?.t || app.topic || 'all'), [skip, setSkip] = useKept(k('skip'), []), [back, setBack] = useKept(k('back'), false), [busy, setBusy] = useState(false), [here] = useState(() => recall(k('card')));   // here: the card that was up before a refresh
   const inTopic = useMemo(() => lead(lead(data.cards.filter(scope(data, topic).has), app.first), here), [data, topic]), of = k => inTopic.filter(c => k === 'new' ? me.cards[c.id] === undefined : me.cards[c.id] === (k === 'known' ? 1 : 0));
-  const left = ids ? ids.slice(at).map(id => data.cards.find(c => c.id === id)).filter(Boolean) : of(pile).filter(c => !skip.includes(c.id)), c = left[0], w = me.waiting, due = w.n >= 10 || !!me.quiz, over = !ids && !due && !isPart(topic) && app.step && STEP[app.step.k].page === 'flash' && full(app.step);
+  const left = ids ? ids.slice(at).map(id => data.cards.find(c => c.id === id)).filter(Boolean) : of(pile).filter(c => !skip.includes(c.id)), c = left[0], w = me.waiting, written = cardEssay(app.sub), [since, setSince] = useKept(k('since'), 0), [lastT, setLastT] = useKept(k('last'), ''), stop = written && !ids && !inStep && since >= EVERY, due = written ? stop : w.n >= 10 || !!me.quiz, over = !ids && !due && !isPart(topic) && app.step && STEP[app.step.k].page === 'flash' && full(app.step);
   const change = f => v => { f(v); setSkip([]); setBack(false); };
   useEffect(() => { if (c) keep(k('card'), c.id); }, [c?.id]);
   // the next card comes at once, and the server is told behind it, one card after the other. If it could not be told, the card comes back
@@ -37,12 +39,12 @@ export function Flash({ app, ids, at, onAt }) {
   const flip = async () => { if (turning.current) return; turning.current = true; await half(paper.current); turning.current = false; setBack(b => !b); };
   const rate = known => {
     if (turning.current) return; const { id } = c, was = me.cards[id], n = ids?.indexOf(id), step = !ids && pile !== 'known' && (pile === 'new' ? 'cards' : 'learn'), worth = c.m === 1 ? (known ? 6 : 2) : known ? 4 : 1;
-    toss(paper.current, known === (document.documentElement.dir === 'ltr') ? 1 : -1); setSkip(s => [...s, id]); setBack(false); if (ids) onAt(n + 1); else if (step) app.did(step);
+    toss(paper.current, known === (document.documentElement.dir === 'ltr') ? 1 : -1); setSkip(s => [...s, id]); setBack(false); setSince(x => x + 1); setLastT(c.t); if (ids) onAt(n + 1); else if (step) app.did(step);
     setMe(m => ({ ...m, waiting: was === undefined ? { n: m.waiting.n + 1, pts: m.waiting.pts + worth } : m.waiting, cards: { ...m.cards, [id]: known ? 1 : 0 } })); told.n++;
     told.line = told.line.then(async () => {
       let waiting; const ok = await act(async () => { waiting = await rpc('rate_card', { p_card: id, p_known: known }); }); told.n--;
       if (ok) { if (!told.n) setMe(m => m && { ...m, waiting }); return; }
-      setSkip(s => s.filter(x => x !== id)); if (ids) onAt(n); else if (step) app.did(step, -1);
+      setSkip(s => s.filter(x => x !== id)); setSince(x => Math.max(0, x - 1)); if (ids) onAt(n); else if (step) app.did(step, -1);
       setMe(m => { if (!m?.cards) return m; const { [id]: _, ...rest } = m.cards; return { ...m, waiting: was === undefined ? { n: Math.max(0, m.waiting.n - 1), pts: Math.max(0, m.waiting.pts - worth) } : m.waiting, cards: was === undefined ? rest : { ...rest, [id]: was } }; });
     });
   };
@@ -50,10 +52,10 @@ export function Flash({ app, ids, at, onAt }) {
   useEffect(() => { const k = e => { if (e.target.closest('input,select,button') || busy || due || !c) return; if (e.key === ' ') { e.preventDefault(); flip(); } else if (back && e.key === '1') rate(false); else if (back && e.key === '2') rate(true); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   const [p1, p2] = c?.m === 1 ? [2, 6] : [1, 4];
   return <div style={{ maxWidth: 720, width: '100%', margin: '0 auto' }} className="col">
-    <div className="row sp">{ids ? <span /> : <Back go={goBack(app)}><span className="en">{isPart(app.topic) ? scope(data, app.topic).title[0] : app.name}</span></Back>}<span className="mut">{due ? 'الكويز جاهز' : `كارت ${w.n + 1} من 10 قبل الكويز`}</span></div>
-    <div className="row" style={{ gap: 5 }} aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <span key={i} style={{ flex: 1, height: 8, borderRadius: 4, background: i < w.n ? 'var(--pri)' : 'var(--soft)' }} />)}</div>
-    {due ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h1>{me.quiz ? 'عندك كويز ماكملش' : 'خلصت 10 كروت'}</h1><p>عندك <strong>{pts(w.pts)}</strong> مستنية الكويز. جاوب صح عشان تتثبت.</p><button className="btn" disabled={busy} onClick={start}>{me.quiz ? 'كمّل الكويز' : 'ابدأ الكويز'}</button></div> : over ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h1>خلصت كروت الخطوة دي</h1>{w.n > 0 && <p>عندك {pts(w.pts)} مستنية كويز. تقدر تحله دلوقتي أو تسيبه لحد ما تكمّل 10.</p>}<div className="row wrap" style={{ justifyContent: 'center' }}><button className="btn" onClick={app.advance}>الخطوة الجاية</button>{w.n > 0 && <button className="btn gh" disabled={busy} onClick={start}>ابدأ الكويز</button>}</div></div> : <>
-      {!ids && <div className="row wrap"><div style={{ flex: '1 1 300px' }} className="seg">{[['new', 'جديدة'], ['learn', 'لسه بتعلمها'], ['known', 'حفظتها']].map(([k, n]) => <button key={k} aria-pressed={pile === k} onClick={() => change(setPile)(k)}>{n} ({of(k).length})</button>)}</div><Pick label="الموضوع" v={topic} set={change(setTopic)} items={topicItems(data.cards, data, app.topic)} /></div>}
+    <div className="row sp">{ids ? <span /> : <Back go={goBack(app)}><span className="en">{isPart(app.topic) ? scope(data, app.topic).title[0] : app.name}</span></Back>}<span className="mut">{written ? ids || inStep ? '' : stop ? 'وقت سؤال مقالي' : `كارت ${since + 1} من ${EVERY} قبل السؤال المقالي` : due ? 'الكويز جاهز' : `كارت ${w.n + 1} من 10 قبل الكويز`}</span></div>
+    {!(written && (ids || inStep)) && <div className="row" style={{ gap: 5 }} aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <span key={i} style={{ flex: 1, height: 8, borderRadius: 4, background: i < (written ? since : w.n) ? 'var(--pri)' : 'var(--soft)' }} />)}</div>}
+    {stop ? <CardEssay app={app} t={topic === 'all' || isPart(topic) ? lastT : topic} done={() => { setSince(0); scrollTo(0, 0); }} /> : due ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h1>{me.quiz ? 'عندك كويز ماكملش' : 'خلصت 10 كروت'}</h1><p>عندك <strong>{pts(w.pts)}</strong> مستنية الكويز. جاوب صح عشان تتثبت.</p><button className="btn" disabled={busy} onClick={start}>{me.quiz ? 'كمّل الكويز' : 'ابدأ الكويز'}</button></div> : over ? <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h1>خلصت كروت الخطوة دي</h1>{w.n > 0 && (written ? <p>عندك {pts(w.pts)} مستنية. كل سؤال مقالي تجيب فيه 5 أو أكتر بيثبّت نقط 10 كروت.</p> : <p>عندك {pts(w.pts)} مستنية كويز. تقدر تحله دلوقتي أو تسيبه لحد ما تكمّل 10.</p>)}<div className="row wrap" style={{ justifyContent: 'center' }}><button className="btn" onClick={app.advance}>الخطوة الجاية</button>{w.n > 0 && !written && <button className="btn gh" disabled={busy} onClick={start}>ابدأ الكويز</button>}</div></div> : <>
+      {!ids && !inStep?.t && <div className="row wrap"><div style={{ flex: '1 1 300px' }} className="seg">{[['new', 'جديدة'], ['learn', 'لسه بتعلمها'], ['known', 'حفظتها']].map(([k, n]) => <button key={k} aria-pressed={pile === k} onClick={() => change(setPile)(k)}>{n} ({of(k).length})</button>)}</div><Pick label="الموضوع" v={topic} set={change(setTopic)} items={topicItems(data.cards, data, app.topic)} /></div>}
       {c ? <>
         <div ref={paper} className={`paper ${how}`} key={c.id + back} role="button" tabIndex={0} aria-label="اقلب الكارت" onClick={flip} onKeyDown={e => { if (e.key === 'Enter') flip(); }}>
           <div className="row sp"><span className="row" style={{ gap: 6 }}><span className="chip" style={{ background: '#17224d', color: '#fff' }}>{LEVEL[c.m]}</span><Out on={isOut(data.sub, c.t)} /></span><span style={{ fontSize: 14, color: '#4a5480' }}>{data.extra.topics[c.t]} · {back ? 'الإجابة' : 'السؤال'}</span></div>
@@ -62,9 +64,9 @@ export function Flash({ app, ids, at, onAt }) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12 }}>
           <button className="btn gh" disabled={!back || busy} onClick={() => rate(false)} style={{ flexDirection: 'column', gap: 0, minHeight: 68, padding: 8 }}>لسه بتعلمها<span style={{ fontSize: 13, fontWeight: 400 }}>{pts(p1)}</span></button>
-          <button className="btn" disabled={!back || busy} onClick={() => rate(true)} style={{ flexDirection: 'column', gap: 0, minHeight: 68, padding: 8 }}>حفظتها<span style={{ fontSize: 13, fontWeight: 400 }}>{pts(p2)} بعد الكويز</span></button></div>
+          <button className="btn" disabled={!back || busy} onClick={() => rate(true)} style={{ flexDirection: 'column', gap: 0, minHeight: 68, padding: 8 }}>حفظتها<span style={{ fontSize: 13, fontWeight: 400 }}>{written ? <>{pts(p2)} بعد المقالي</> : <>{pts(p2)} بعد الكويز</>}</span></button></div>
       </> : <div className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>{pile === 'new' ? 'مفيش كروت جديدة هنا' : pile === 'learn' ? 'مفيش كروت لسه بتتعلمها' : 'مفيش كروت محفوظة تانية'}</h2><p className="mut">{pile === 'new' ? 'راجع اللي لسه بتتعلمه، أو غيّر الموضوع.' : 'ارجع للكروت الجديدة.'}</p></div>}
-      <div className="row sp wrap"><p className="mut">مستنية الكويز: {pts(w.pts)}</p>{w.n > 0 && <button disabled={busy} onClick={start} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>ابدأ الكويز دلوقتي</button>}{c && <Flag k="card" id={c.id} />}</div>
+      <div className="row sp wrap"><p className="mut">{written ? <>مستنية سؤال مقالي: {pts(w.pts)}</> : <>مستنية الكويز: {pts(w.pts)}</>}</p>{written ? !ids && !inStep && since > 0 && <button onClick={() => setSince(EVERY)} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>سؤال مقالي دلوقتي</button> : w.n > 0 && <button disabled={busy} onClick={start} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>ابدأ الكويز دلوقتي</button>}{c && <Flag k="card" id={c.id} />}</div>
     </>}
   </div>;
 }

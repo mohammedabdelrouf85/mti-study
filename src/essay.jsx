@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useKept, recall, keep } from './spot.js';
-import { rpc, page, grade, turn, join } from './api.js';
+import { rpc, page, grade, turn, join, subjectState } from './api.js';
+import { cardEssay, chapter, nextEssay } from './chapters.js';
+import { full } from './plan.jsx';
 import { Wait, Icon, Html, Seg, pts, num, failText } from './ui.jsx';
 import { fmt, body } from './format.js';
 import { Back, Tables } from './study.jsx';
@@ -19,13 +21,18 @@ export const TableEssays = ({ app }) => <Essays app={app} tables />;
 
 export function Essays({ app, tables }) {
   const { sub, name, go } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null), [k, setK] = useKept('essay.k', tables ? 'tables' : 'all'), was = useRef(recall('essay'));
-  const load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(r => setL({ ...r, list: aim(sub, r.list, x => essayOut(sub, x)) })).catch(x => setBad(failText(x))); }; useEffect(() => { if (!e) load(); }, [e]);
+  // a step of a chapter plan: only its questions, and they open one after the other. seen: the ones that were passed over
+  const step = app.step?.k === 'essay' && app.step.t ? app.step : null, auto = useRef(!!step && !full(step)), [seen, setSeen] = useKept('essay.seen', []);
+  const shown = r => step && r.some(x => chapter(x.id) === step.t) ? r.filter(x => chapter(x.id) === step.t) : r;
+  const load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(r => setL({ ...r, list: shown(aim(sub, r.list, x => essayOut(sub, x))) })).catch(x => setBad(failText(x))); }; useEffect(() => { if (!e) load(); }, [e]);
   // the question that was open before a refresh is opened again
   useEffect(() => { const id = was.current; if (!l || !id) return; was.current = null; const all = l.list, mix = all.some(isTable), i = (!mix || k === 'all' ? all : all.filter(x => isTable(x) === (k === 'tables'))).findIndex(x => x.id === id); const x = all.find(x => x.id === id); if (x) setE({ ...x, i: Math.max(0, i) }); }, [l]);
   useEffect(() => { if (e) keep('essay', e.id); }, [e]);
+  useEffect(() => { if (!l || e || was.current || !auto.current) return; auto.current = false; const x = nextEssay(l.list, step?.t, seen); if (x) setE({ ...x, i: l.list.indexOf(x) }); }, [l]);
   // a new account starts on the first question itself, not on the list
   const led = useRef(!app.hello); useEffect(() => { if (led.current || !l?.list.length) return; led.current = true; setE({ ...l.list[0], i: 0 }); }, [l]);
-  if (e) return <Essay key={e.id} app={app} e={e} close={() => { keep('essay', null); setE(null); scrollTo(0, 0); }} />;
+  const other = skip => { if (skip) setSeen(s => [...s, e.id]); auto.current = true; keep('essay', null); setL(null); setE(null); scrollTo(0, 0); };
+  if (e) return <Essay key={e.id} app={app} e={e} next={step && !full(step) ? () => other() : null} pass={step ? () => other(true) : null} advance={step && full(step) ? app.advance : null} close={() => { keep('essay', null); setE(null); scrollTo(0, 0); }} />;
   const mix = l?.list.some(isTable), list = !mix || k === 'all' ? l?.list : l.list.filter(x => isTable(x) === (k === 'tables'));
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>{TYPED.includes(sub) ? 'مقالي: اكتب أو صوّر' : 'مقالي بالكاميرا'}</h1><p>{TYPED.includes(sub) ? 'اكتب إجابتك هنا، أو حلها في ورقة وصوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.' : k === 'tables' ? 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.' : 'حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.'}</p></div>
     <ExamNote sub={sub} />
@@ -37,7 +44,25 @@ export function Essays({ app, tables }) {
   </>;
 }
 
-export function Essay({ app, e, close, back = 'كل الأسئلة' }) {
+// after some cards: one written question of the same chapter, in place of the quiz. Passing it over is fine, and the points of the cards keep waiting
+export function CardEssay({ app, t, done }) {
+  const { sub, data } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [id, setId] = useKept('flash.essay', ''), [open, setOpen] = useKept('flash.open', false), [seen, setSeen] = useKept('flash.seen', []), did = useRef(false);
+  const load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(r => { const list = r.list.filter(x => !essayOut(sub, x)); setL({ ...r, list }); setId(i => list.some(x => x.id === i) ? i : nextEssay(list, t, seen)?.id || ''); }).catch(x => setBad(failText(x))); };
+  useEffect(load, []);
+  // it leaves the page at once, so what is kept is cleared by hand
+  const e = l?.list.find(x => x.id === id), end = () => { keep('flash.essay', ''); keep('flash.open', false); done(); }, other = () => { const s = [...seen, id]; setSeen(s); setId(nextEssay(l.list, t, s)?.id || id); };
+  if (e && open) return <Essay key={id} app={app} e={{ ...e, i: l.list.indexOf(e) }} back="ارجع للكروت" onDone={() => { did.current = true; }} next={end} nextName="كمّل الكروت" close={() => { if (did.current) end(); else setOpen(false); scrollTo(0, 0); }} />;
+  const Go = ({ cls = 'gh' }) => <button className={`btn ${cls}`} onClick={end}>عدّي وكمّل الكروت</button>;
+  if (!l) return <div className="col"><Wait bad={bad} again={load} />{bad && <Go />}</div>;
+  if (!e) return <div className="card col"><h2>خلصت المجموعة دي</h2><Go cls="" /></div>;
+  return <section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>وقت سؤال مقالي</h2><p className="mut">{data.extra.topics[chapter(e.id)]}</p></div>
+    <Html className="q" lang="en" style={{ whiteSpace: 'pre-line', direction: 'ltr', textAlign: 'left' }} h={fmt(e.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[1])} />
+    <p className="mut">{l.left > 0 ? 'لو جبت 5 أو أكتر من 10، نقط 10 كروت من اللي مستنية بتتثبت.' : 'خلصت تصحيح النهارده. حله مع نفسك وكمّل، ونقط الكروت هتفضل مستنياك.'}</p>
+    <div className="row wrap">{l.left > 0 && <button className="btn" onClick={() => { did.current = false; setOpen(true); scrollTo(0, 0); }}>جاوب على السؤال</button>}<button className="btn gh" onClick={other}>سؤال تاني</button><Go /></div></section>;
+}
+
+// next: opens the question after this one. pass: another one in its place. onDone: a paper was marked
+export function Essay({ app, e, close, back = 'كل الأسئلة', next, nextName = 'السؤال اللي بعده', pass, advance, onDone }) {
   const { data, act, setMe } = app, more = TYPED.includes(app.sub), [s, setS] = useState(null), [shots, setShots] = useState([]), [mode, setMode] = useKept('essay.mode', app.hello ? 'type' : 'photo'), [text, setText] = useKept(`essay.a.${e.id}`, ''), typing = more && mode === 'type', [busy, setBusy] = useState(false), [err, setErr] = useState(''), res = useRef(null);
   const load = () => rpc('essay_state', { p_id: e.id }).then(r => { setS(r); return r; });
   useEffect(() => { load().catch(x => setErr(failText(x))); }, []);
@@ -52,13 +77,15 @@ export function Essay({ app, e, close, back = 'كل الأسئلة' }) {
     // the answer can get lost on the way back although the paper was marked, so the server is asked again
     let r; try { r = await load(); } catch { /* still offline */ }
     if (!r || r.tries.length === was) { setErr(failText(fail)); return; }
-    if (typing) setText(''); else { shots.forEach(x => URL.revokeObjectURL(x.url)); setShots([]); } app.did('essay'); const t = r.tries[0]; if (t.paid) { setMe(m => ({ ...m, total: m.total + t.paid })); app.addPts(t.paid); }
+    if (typing) setText(''); else { shots.forEach(x => URL.revokeObjectURL(x.url)); setShots([]); } app.did('essay'); onDone?.(); const t = r.tries[0], got = t.paid + (t.result.cards || 0); if (got) { setMe(m => ({ ...m, total: m.total + got })); app.addPts(got); }
+    if (cardEssay(app.sub)) subjectState(app.sub).then(x => setMe(m => m?.cards ? { ...m, waiting: x.waiting } : m)).catch(() => {});
     setTimeout(() => res.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
   }, setBusy);
   const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'var(--cur-on, pointer)' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
   return <div className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 18 }}>
     <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{back}</button>
     <div className="col"><div className="row sp"><span className="row" style={{ gap: 8 }}><strong>سؤال {e.i + 1}</strong><Out on={essayOut(app.sub, e)} /></span><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820 || !!e.db?.startsWith('T')} /></div>
+    {pass && !last && <button onClick={pass} disabled={busy} style={{ minHeight: 44, alignSelf: 'flex-start', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>سؤال تاني</button>}
     <section className="card col">
       {more && <Seg v={mode} set={v => { setMode(v); setErr(''); }} items={[['photo', 'صوّر الورقة'], ['type', 'اكتب الإجابة']]} />}
       {typing ? <><h2>{last ? 'حلها تاني' : 'اكتب إجابتك'}</h2>
@@ -73,7 +100,8 @@ export function Essay({ app, e, close, back = 'كل الأسئلة' }) {
     </section>
     {last && <section ref={res} className="card col" style={{ scrollMarginTop: 12 }}>
       <div className="row sp wrap"><h2>{s.tries.length > 1 ? 'آخر تصحيح' : 'التصحيح'}</h2><strong className="en" style={{ fontSize: 44, lineHeight: 1.1, color: color(last.score) }}>{mark(last.score)}/10</strong></div>
-      {last.paid > 0 && <p>كسبت {pts(last.paid)}.</p>}
+      {last.paid > 0 && <p>كسبت {pts(last.paid)}.</p>}{last.result.cards > 0 && <p>واتثبتت نقط كروتك: {pts(last.result.cards)}.</p>}
+      {(next || advance) && <button className="btn" onClick={advance || next} style={{ alignSelf: 'flex-start' }}>{advance ? 'الخطوة الجاية' : nextName}</button>}
       <div>{last.result.points.map((p, i) => <div key={i} className="row line" style={{ alignItems: 'flex-start' }}><span className="chip" style={{ color: MARK[p.g][2], minWidth: 66, justifyContent: 'center' }}>{MARK[p.g][1]}</span><div style={{ flex: 1, overflowWrap: 'anywhere' }}><strong dir="auto" style={{ display: 'block', fontWeight: 600 }}>{p.p}</strong><span dir="auto" style={{ display: 'block' }}>{p.w}</span></div></div>)}</div>
       {last.result.mistakes.length > 0 && <div><h3>{last.result.typed ? 'غلطات في إجابتك' : 'غلطات في الورقة'}</h3><ul style={{ paddingInlineStart: 22, margin: 0 }}>{last.result.mistakes.map((m, i) => <li key={i} dir="auto">{m}</li>)}</ul></div>}
       {last.result.advice && <p dir="auto"><strong>ذاكر:</strong> {last.result.advice}</p>}
