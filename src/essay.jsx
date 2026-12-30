@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useKept, recall, keep } from './spot.js';
+import { useKept, recall, keep, useInner } from './spot.js';
 import { rpc, page, grade, turn, join, subjectState } from './api.js';
 import { cardEssay, chapter, nextEssay } from './chapters.js';
 import { full } from './plan.jsx';
@@ -12,6 +12,8 @@ import { FilmOf } from './films.jsx';
 
 const mark = n => String(Math.round(n)), color = n => n >= 7 ? 'var(--ok)' : n >= 5 ? 'var(--pri)' : 'var(--red)', MARK = [['none', 'ناقصة', 'var(--red)'], ['half', 'نصها', 'var(--pri)'], ['full', 'كاملة', 'var(--ok)']];
 
+// finished: marked 5 or more, or the student pressed "done" on it
+const isDone = x => !!x.done || x.best >= 5;
 // the questions that give the tables and ask for the commands: their table sets start with T. They are a part of the essays, and older links open on them
 const isTable = x => !!x.db?.startsWith('T');
 // subjects where the answer can also be typed, and a paper can be several pages (the same list is in the grade function)
@@ -32,15 +34,18 @@ export function Essays({ app, tables }) {
   // a new account starts on the first question itself, not on the list
   const led = useRef(!app.hello); useEffect(() => { if (led.current || !l?.list.length) return; led.current = true; setE({ ...l.list[0], i: 0 }); }, [l]);
   const other = skip => { if (skip) setSeen(s => [...s, e.id]); auto.current = true; keep('essay', null); setL(null); setE(null); scrollTo(0, 0); };
-  if (e) return <Essay key={e.id} app={app} e={e} next={step && !full(step) ? () => other() : null} pass={step ? () => other(true) : null} advance={step && full(step) ? app.advance : null} close={() => { keep('essay', null); setE(null); scrollTo(0, 0); }} />;
   const mix = l?.list.some(isTable), list = !mix || k === 'all' ? l?.list : l.list.filter(x => isTable(x) === (k === 'tables'));
+  const row = useRef(0), shut = () => { keep('essay', null); setE(null); requestAnimationFrame(() => scrollTo({ top: row.current, behavior: 'instant' })); }; useInner(!!e && !step, shut);   // the list comes back where it was
+  const beside = d => { const i = e && list ? list.findIndex(x => x.id === e.id) + d : -1, x = !step && list?.[i]; return x && (() => { setE({ ...x, i }); scrollTo(0, 0); }); };
+  const marked = on => { setE(x => ({ ...x, done: on })); setL(r => r && { ...r, list: r.list.map(x => x.id === e.id ? { ...x, done: on } : x) }); };
+  if (e) return <Essay key={e.id} app={app} e={e} before={beside(-1)} after={beside(1)} onMark={marked} next={step && !full(step) ? () => other() : null} pass={step ? () => other(true) : null} advance={step && full(step) ? app.advance : null} close={shut} />;
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>{TYPED.includes(sub) ? 'مقالي: اكتب أو صوّر' : 'مقالي بالكاميرا'}</h1><p>{TYPED.includes(sub) ? 'اكتب إجابتك هنا، أو حلها في ورقة وصوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.' : k === 'tables' ? 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.' : 'حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.'}</p></div>
     <ExamNote sub={sub} />
     {sub === 'fin' && <p className="mut">الأسئلة مترتبة من الأكتر توقعًا في تقديرنا، فابدأ من فوق.</p>}
     {!l ? <Wait bad={bad} again={load} /> : <>
       {mix && <Seg v={k} set={setK} items={[['all', 'كل الأسئلة'], ['tables', 'جداول'], ['other', 'باقي المقالي']]} />}
-      <div className="row sp wrap"><span className="chip" style={{ fontSize: 14 }}>{TYPED.includes(sub) ? <>إجابات النهارده: فاضلك {num(l.left)} من {num(l.of || 8)}</> : <>صور النهارده: فاضلك {num(l.left)} من {num(l.of || 8)}</>}</span><span className="mut">حليت {list.filter(x => x.tries).length} من {list.length}</span></div>
-      <section className="card" style={{ padding: '4px 20px' }}>{list.map((x, i) => <button key={x.id} onClick={() => { setE({ ...x, i }); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}><strong className="en" style={{ width: 26, color: 'var(--mut)' }}>{i + 1}</strong><span style={{ flex: 1 }}><Html as="span" lang="en" style={{ display: 'block', direction: 'ltr', textAlign: 'left', fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut" lang="ar" style={{ display: 'block', whiteSpace: 'pre-line' }} h={fmt(x.q[1])} /></span><span className="col" style={{ gap: 6, alignItems: 'center', flex: 'none' }}>{isTable(x) && <span className="chip">جداول</span>}<Out on={essayOut(sub, x)} />{x.tries ? <strong className="en" style={{ fontSize: 20, color: color(x.best), whiteSpace: 'nowrap' }}>{mark(x.best)}/10</strong> : <span className="chip">جديد</span>}</span></button>)}</section></>}
+      <div className="row sp wrap"><span className="chip" style={{ fontSize: 14 }}>{TYPED.includes(sub) ? <>إجابات النهارده: فاضلك {num(l.left)} من {num(l.of || 8)}</> : <>صور النهارده: فاضلك {num(l.left)} من {num(l.of || 8)}</>}</span><span className="mut">{`خلصت ${list.filter(isDone).length} من ${list.length}`}</span></div>
+      <section className="card" style={{ padding: '4px 20px' }}>{list.map((x, i) => <button key={x.id} onClick={() => { row.current = scrollY; setE({ ...x, i }); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}><strong className="en" style={{ width: 26, color: 'var(--mut)' }}>{i + 1}</strong><span style={{ flex: 1 }}><Html as="span" lang="en" style={{ display: 'block', direction: 'ltr', textAlign: 'left', fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut" lang="ar" style={{ display: 'block', whiteSpace: 'pre-line' }} h={fmt(x.q[1])} /></span><span className="col" style={{ gap: 6, alignItems: 'center', flex: 'none' }}>{isTable(x) && <span className="chip">جداول</span>}<Out on={essayOut(sub, x)} />{x.tries ? <strong className="en" style={{ fontSize: 20, color: color(x.best), whiteSpace: 'nowrap' }}>{mark(x.best)}/10</strong> : !x.done && <span className="chip">جديد</span>}{isDone(x) && <span className="chip" style={{ color: 'var(--ok)' }}>خلصته</span>}</span></button>)}</section></>}
   </>;
 }
 
@@ -62,7 +67,8 @@ export function CardEssay({ app, t, done }) {
 }
 
 // next: opens the question after this one. pass: another one in its place. onDone: a paper was marked
-export function Essay({ app, e, close, back = 'كل الأسئلة', next, nextName = 'السؤال اللي بعده', pass, advance, onDone }) {
+// before, after: the questions beside it in the list. onMark: "done" was pressed, or taken off
+export function Essay({ app, e, close, back = 'كل الأسئلة', before, after, onMark, next, nextName = 'السؤال اللي بعده', pass, advance, onDone }) {
   const { data, act, setMe } = app, more = TYPED.includes(app.sub), [s, setS] = useState(null), [shots, setShots] = useState([]), [mode, setMode] = useKept('essay.mode', app.hello ? 'type' : 'photo'), [text, setText] = useKept(`essay.a.${e.id}`, ''), typing = more && mode === 'type', [busy, setBusy] = useState(false), [err, setErr] = useState(''), res = useRef(null);
   const load = () => rpc('essay_state', { p_id: e.id }).then(r => { setS(r); return r; });
   useEffect(() => { load().catch(x => setErr(failText(x))); }, []);
@@ -81,10 +87,14 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', next, nextN
     if (cardEssay(app.sub)) subjectState(app.sub).then(x => setMe(m => m?.cards ? { ...m, waiting: x.waiting } : m)).catch(() => {});
     setTimeout(() => res.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
   }, setBusy);
-  const last = s?.tries[0], Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'var(--cur-on, pointer)' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
+  const [own, setOwn] = useState(!!e.done), tick = on => act(async () => { await rpc('essay_mark', { p_id: e.id, p_on: on }); setOwn(on); onMark?.(on); }, setBusy);
+  const last = s?.tries[0], good = e.best >= 5 || s?.tries.some(t => t.score >= 5), Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'var(--cur-on, pointer)' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
+  const Beside = (before || after) && <div className="row sp"><button className="btn gh" disabled={!before || busy} onClick={before}>اللي قبله</button><button className="btn gh" disabled={!after || busy} onClick={after}>اللي بعده</button></div>;
   return <div className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 18 }}>
     <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{back}</button>
     <div className="col"><div className="row sp"><span className="row" style={{ gap: 8 }}><strong>سؤال {e.i + 1}</strong><Out on={essayOut(app.sub, e)} /></span><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820 || !!e.db?.startsWith('T')} /></div>
+    {s && (own || good || onMark) && (own || good ? <div className="row wrap"><span className="chip" style={{ color: 'var(--ok)' }}>خلصته</span>{own && !good && <button disabled={busy} onClick={() => tick(false)} style={{ minHeight: 44, color: 'var(--mut)', textDecoration: 'underline', textUnderlineOffset: 5 }}>شيل العلامة</button>}</div> : <div className="row wrap"><button className="btn gh" disabled={busy} onClick={() => tick(true)}>خلصت السؤال ده</button><span className="mut">لو حليته مع نفسك. النقط بتيجي بالتصحيح بس.</span></div>)}
+    {Beside}
     {pass && !last && <button onClick={pass} disabled={busy} style={{ minHeight: 44, alignSelf: 'flex-start', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>سؤال تاني</button>}
     <section className="card col">
       {more && <Seg v={mode} set={v => { setMode(v); setErr(''); }} items={[['photo', 'صوّر الورقة'], ['type', 'اكتب الإجابة']]} />}
@@ -111,5 +121,6 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', next, nextN
       <p className="mut">التصحيح بالذكاء الاصطناعي وممكن يغلط. قارن بالإجابة النموذجية.</p>
     </section>}
     {s?.tries.length > 1 && <p className="mut">درجاتك قبل كده: {s.tries.slice(1).map(t => mark(t.score)).join('، ')}</p>}
+    {last && Beside}
   </div>;
 }

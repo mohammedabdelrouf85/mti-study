@@ -1,6 +1,8 @@
 // The English of every text in src/, by its Arabic. {0} is the part that changes; a function gets those parts. "file.jsx|text" is for one file only.
 // New Arabic text in a page needs a line here. "npm run english" lists the ones that are missing; until then the page shows them in Arabic.
 export default {
+  // the way back, the question beside this one, and finished written questions
+  'الصفحة اللي قبلها': 'Previous page', 'خلصت {0} من {1}': 'Finished {0} of {1}', 'خلصت السؤال ده': 'I finished this question', 'لو حليته مع نفسك. النقط بتيجي بالتصحيح بس.': 'If you solved it by yourself. Points come only from marking.',
   // ui.jsx: beside the name of the owner
   'الأونر': 'Owner',
   // badges.jsx: what is left
