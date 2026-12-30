@@ -1,8 +1,11 @@
-// Subjects that show their written questions only (asked by Raouf, 2026-12-30). Nothing is deleted: cards, questions, answers, plans and exam-night
-// maps all stay as they are. To bring everything back, take the subject out of this list. Nothing else changes with it.
-export const ONLY_ESSAY = ['fin'];
-export const onlyEssay = sub => ONLY_ESSAY.includes(sub);
-// what still opens there: the subject itself, its written questions, and what a student may already be in the middle of
-// (an open exam closes the written questions until it is handed in, and a challenge has another student waiting in it)
-const STAY = ['subject', 'essay', 'exams', 'duel'];
-export const inside = (sub, page, study) => onlyEssay(sub) && study.includes(page) && !STAY.includes(page) ? 'essay' : page;
+// Subjects without MCQ and true/false (asked by Raouf, 2026-12-30: they will not come in the Finance final). The explanation comes first there, then the
+// cards and the written questions. Nothing is deleted: questions, answers and points stay as they are. To bring everything back, take the subject out of
+// this list. Nothing else changes with it.
+export const NO_MCQ = ['fin'];
+export const noMcq = sub => NO_MCQ.includes(sub);
+// the pages that are closed there. The quiz after 10 cards is not one of them: the database gives no new cards before it.
+// 'exams' stays reachable only for a paper that is already open (it locks the other questions), and 'duel' because another student is waiting in it
+const SHUT = ['mcq', 'tf', 'again', 'weak', 'hard', 'game', 'tables'];
+export const inside = (sub, page) => noMcq(sub) && SHUT.includes(page) ? 'subject' : page;
+// the steps of a study plan that are only made of these questions
+export const shutStep = (sub, k) => noMcq(sub) && ['due', 'mcq', 'tf', 'wrong', 'exam'].includes(k);

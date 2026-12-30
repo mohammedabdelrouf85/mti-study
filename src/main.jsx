@@ -19,14 +19,14 @@ import { Part } from './topic.jsx';
 import { Search, TopSearch, useHot } from './search.jsx';
 import { Look, LookCard, useLook } from './looks.jsx';
 import { Support, Reports, ReportBox } from './support.jsx';
-import { PlanBar, STEP, count, full, nextStep, usePlan, sendPlan } from './plan.jsx';
+import { PlanBar, STEP, count, full, nextStep, usePlan, sendPlan, openPlan } from './plan.jsx';
 import { Clock, useTimer, focused, at } from './timer.jsx';
 import { Night, NightBar, useNight, running, sendNight } from './night.jsx';
 import { Banner, I3 } from './fx.jsx';
 import { spot, place, leave, forget, keepScroll, restore } from './spot.js';
 import { popup, stillHere } from './popups.js';
 import { aim, isOut } from './scope.jsx';
-import { inside, onlyEssay } from './only.js';
+import { inside, noMcq } from './only.js';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Admin, Modal } from './pages.jsx';
 
 // pages that are not needed to start: each one is its own small file, brought when the site is calm or when it is opened
@@ -58,9 +58,9 @@ const Hello = ({ app, page }) => <section className="card row sp wrap" role="sta
 
 function App() {
   // the place this tab was at before a refresh, if it is the same student
-  const [was] = useState(() => { const s = spot(); if (s.id && s.id === savedUser() && PAGES[s.page]) return { ...s, page: inside(s.sub, s.page, STUDY) }; forget(); return {}; }), inSub = STUDY.includes(was.page) && !!was.sub;
+  const [was] = useState(() => { const s = spot(); if (s.id && s.id === savedUser() && PAGES[s.page]) return { ...s, page: inside(s.sub, s.page) }; forget(); return {}; }), inSub = STUDY.includes(was.page) && !!was.sub;
   const [user, setUser] = useState(() => savedUser() || undefined), [me, setMe] = useState(lastHome), [data, setData] = useState(null), [sub, setSub] = useState(inSub ? was.sub : ''), [need, setNeed] = useState(false), [asked0, setPage] = useState(was.page || 'home'), [people, setPeople] = useState({ online: 0, list: [] }), [theme, setTheme] = useState(read('theme', 'dark')), [modal, setModal] = useState(''), [toast, setToast] = useState(''), [lost, setLost] = useState(0), [noCode, setNoCode] = useState(false), [fresh, setFresh] = useState(null);
-  const page = inside(sub, asked0, STUDY), whole = !onlyEssay(sub);   // a page that is closed in this subject opens its written questions
+  const page = inside(sub, asked0);   // a page that is closed in this subject opens the subject itself
   const want = useRef(was.y && ['inbox', 'mine'].includes(was.want) ? '' : was.want || ''), topic = useRef(was.about || ''), first = useRef(was.first || ''), [live, setLive] = useState(false), [back, setBack] = useState(!!was.page), [find, setFind] = useState(false), last = useRef(Date.now()), pageRef = useRef(page); pageRef.current = page; const subRef = useRef(sub), spent = useRef({ k: '', n: 0 }); subRef.current = sub;
   const [look, setLook] = useLook(user, !!me && me.name !== 'no', theme);
   useEffect(() => { document.documentElement.classList.toggle('light', theme === 'light'); write('theme', theme); }, [theme]);
@@ -83,7 +83,7 @@ function App() {
     // the subject that is already here opens at once, and what changed on another device comes after it
     if (k === subRef.current && data?.version === v && me.cards) { setPage(to); subjectState(k).then(s => asked.current === mine && writes.n === n && setMe(m => ({ ...m, ...s }))).catch(() => {}); return; }
     setSub(k); setData(null); setPage(to);
-    try { const [d, s, lessons, parts] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null), rpc('parts', { p_subject: k }).catch(() => [])]);   /* no lessons: they are closed to this student */ if (asked.current !== mine) return; const cards = aim(k, d.cards), qs = aim(k, d.qs), at = {}; cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, sub: k, cards, lessons: lessons && { ...lessons, list: aim(k, lessons.list, l => isOut(k, l.topic)) }, parts, all: qs, qs: qs.filter(q => !q.tf), tf: qs.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { if (asked.current !== mine) return; leave(); setSub(''); setPage('home'); setToast(failText(e)); }
+    try { const [d, s, lessons, parts] = await Promise.all([content(k, v), subjectState(k), rpc('lesson_list', { p_subject: k }).catch(() => null), rpc('parts', { p_subject: k }).catch(() => [])]);   /* no lessons: they are closed to this student */ if (asked.current !== mine) return; const cards = aim(k, d.cards), qs = aim(k, d.qs), at = {}, shut = noMcq(k), show = shut ? [] : qs; cards.forEach((c, i) => { at[c.t] ??= i; }); d.extra.topics = Object.fromEntries(Object.entries(d.extra.topics).sort((x, y) => (at[x[0]] ?? 1e9) - (at[y[0]] ?? 1e9))); setData({ ...d, sub: k, cards, lessons: lessons && { ...lessons, list: aim(k, lessons.list, l => isOut(k, l.topic)) }, parts: shut ? parts.map(p => ({ ...p, qs: [] })) : parts, all: qs, show, qs: show.filter(q => !q.tf), tf: show.filter(q => q.tf) }); setMe(m => ({ ...m, ...s })); } catch (e) { if (asked.current !== mine) return; leave(); setSub(''); setPage('home'); setToast(failText(e)); }
   };
   useEffect(() => { if (user) load(); else { if (user === null) { keepHome(null); forget(); } asked.current++; setMe(null); setData(null); setSub(''); setNeed(false); spent.current = { k: '', n: 0 }; setPage('home'); setModal(''); setPeople({ online: 0, list: [] }); } }, [user, load]);
 
@@ -140,12 +140,13 @@ function App() {
   // a new account: its first question comes at once. Home, and the tour that opens there, wait until the student goes to them
   useEffect(() => { if (fresh && me && live && !data && turn === 0) bring(...fresh); }, [fresh, live]);
   // the running study plan of the open subject, kept on this device and on the account
-  const [plan, putPlan, pullPlan] = usePlan(id && sub && whole ? `plan:${id}:${sub}` : '', read, write);
+  const [plan0, putPlan, pullPlan] = usePlan(id && sub ? `plan:${id}:${sub}` : '', read, write);
+  const plan = openPlan(plan0, sub);
   const setPlan = f => { if (f === null && timer?.sub === sub) setTimer(null);   /* a plan that is closed takes its timer with it */ putPlan(f); };
   const did = (k, d = 1) => { if (k === 'exam') setNight(x => running(x) && x.steps[x.i].k === 'exam' ? { ...x, at: 1 } : x); setPlan(p => p && !p.end && p.steps[p.i].k === k ? { ...p, steps: p.steps.map((s, i) => i === p.i ? { ...s, done: Math.max(0, s.done + d) } : s) } : p); };
   const runPlan = (p, i) => { const s = p.steps[i], left = count(s.k, { me, data }); setPlan({ ...p, i, steps: p.steps.map((x, j) => j === i && !full(x) ? { ...x, n: Math.max(1, Math.min(x.n, x.done + left)) } : x) }); go(STEP[s.k].page); };
   const advance = () => { const i = nextStep(plan, { me, data }); if (i < 0) { setPlan({ ...plan, end: true }); go('subject'); } else runPlan(plan, i); };
-  const [night, setNight, pullNight, nightReady] = useNight(id && sub && whole ? `night:${id}:${sub}` : '', read, write);   // the exam-night map of the open subject
+  const [night, setNight, pullNight, nightReady] = useNight(id && sub ? `night:${id}:${sub}` : '', read, write);   // the exam-night map of the open subject
   useEffect(() => { if (!id) return; if (page === 'night' || page === 'subject') pullNight(); if (page === 'subject') pullPlan(); }, [page]);
   useEffect(() => { if (id) SUBJECTS.forEach(s => { sendNight(`night:${id}:${s[4]}`, read, write); sendPlan(`plan:${id}:${s[4]}`, read, write); }); }, [id]);   // maps and plans still only on this device
   const missed = (q, r) => setNight(x => running(x) && !r.ok ? { ...x, bad: { ...x.bad, [q]: { right: r.right, why: r.why } } } : x);

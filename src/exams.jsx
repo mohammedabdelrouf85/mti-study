@@ -8,7 +8,7 @@ import { EXAM, Out, ExamNote, essayOut } from './scope.jsx';
 import { Asked } from './why.jsx';
 import { Mood } from './mood.jsx';
 import { recall, keep } from './spot.js';
-import { onlyEssay } from './only.js';
+import { noMcq } from './only.js';
 
 const NAME = { full: 'امتحان شامل', top: 'امتحان الأوائل' };
 const clock = s => { const t = Math.max(0, Math.ceil(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -24,8 +24,8 @@ export function Exams({ app }) {
   useEffect(() => { if (x) keep('exam', x.id); }, [x]);
   const load = () => rpc('exam_list', { p_subject: sub }).then(r => { setL(r); setBad(''); }).catch(e => setBad(failText(e)));
   useEffect(() => { if (!x) load(); }, [x]);
-  // where only the written questions are open, this page is just the way back to a paper that was already started
-  const only = onlyEssay(sub); useEffect(() => { if (only && l && !l.open && !x && !coming) go('essay'); }, [l, x, coming]);
+  // where there is no MCQ, this page is just the way back to a paper that was already started
+  const only = noMcq(sub); useEffect(() => { if (only && l && !l.open && !x && !coming) go('subject'); }, [l, x, coming]);
   const start = e => act(async () => { const r = await rpc('start_exam', { p_exam: e.id }); setAsk(null); setX(r); scrollTo(0, 0); }, setBusy), review = id => act(async () => { setX(await rpc('exam_state', { p_try: id })); scrollTo(0, 0); }, setBusy);
   const close = () => { keep('exam', null); setX(null); scrollTo(0, 0); };
   if (x) return x.done ? <Paper app={app} x={x} close={close} /> : x.kind === 'top' ? <Top app={app} x={x} setX={setX} /> : <Full app={app} x={x} setX={setX} />;

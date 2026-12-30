@@ -4,6 +4,7 @@ import { rpc } from './api.js';
 import { Icon, Html, Seg, Wait, failText } from './ui.jsx';
 import { fmt } from './format.js';
 import { EN } from './lang.js';
+import { noMcq } from './only.js';
 
 // What the class misses most in this subject, explained again in an easier way from sources outside the course. What many students missed comes first, with its share of wrong answers. The rest are the hard topics of the subject, with pct null: no number is shown for them.
 export const RATES = [[3, '😍', 'جيد'], [2, '🙂', 'متوسط'], [1, '😕', 'ضعيف']];
@@ -31,7 +32,7 @@ function Topic({ app, x }) {
       <ol>{steps.map((s, i) => <Html as="li" key={i} h={fmt(s)} />)}</ol>
       <pre className="code">{x.data.ex}</pre>
       <p className="note"><strong>خد بالك: </strong><Html as="span" h={fmt(trap)} /></p>
-      <div className="row wrap sp"><button className="btn" onClick={() => app.go('part', '', 'p:' + x.id)}>حل أسئلته</button><a className="mut en" href={x.data.src[1]} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{x.data.src[0]}</a></div>
+      <div className="row wrap sp"><button className="btn" onClick={() => app.go('part', '', 'p:' + x.id)}>{noMcq(app.sub) ? 'ذاكر الموضوع' : 'حل أسئلته'}</button><a className="mut en" href={x.data.src[1]} target="_blank" rel="noopener noreferrer" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{x.data.src[0]}</a></div>
       <Vote app={app} x={x} /></div></details>;
 }
 

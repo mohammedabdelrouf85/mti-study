@@ -35,8 +35,9 @@ import { FriendNotes } from './friends.jsx';
 import { People, Online } from './people.jsx';
 import { stamp } from './stamp.js';
 import { useKept } from './spot.js';
+import { unread } from './read.js';
 import { AUDIO, voiced } from './audio.js';
-import { onlyEssay } from './only.js';
+import { noMcq } from './only.js';
 import { up, Icon, Wait, Avatar, Meter, Seg, num, pts, ago, dur, FAIL, Owner } from './ui.jsx';
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
@@ -52,7 +53,7 @@ export const SUBJECTS = [
 export const at = (d = '') => new Date((d.includes('T') ? d : d + 'T10:00') + ':00+02:00'), when = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', ...(d.includes('T') && { hour: 'numeric', minute: '2-digit' }), timeZone: 'Africa/Cairo' }).format(at(d));
 const days = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} ${n < 11 ? 'أيام' : 'يوم'}`;
 // days in a row, and what is missing for today
-const progress = s => pct(s.known + s.ok, s.cards + s.qs);
+const progress = (s, k) => noMcq(k) ? pct(s.known, s.cards) : pct(s.known + s.ok, s.cards + s.qs);
 
 const MAJORS = [['mis', 'MIS'], ['acc', 'Accounting']];
 // the choice is kept on the device too, so the page opens right before the server answers
@@ -66,13 +67,13 @@ function useMajor() {
 export function Home({ app }) {
   const { go, me, open, setModal } = app, [now, setNow] = useState(Date.now()), [top, setTop] = useState(null), [major, setMajor] = useMajor();
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); rpc('board', { p_span: 'day' }).then(setTop).catch(() => setTop({ rows: [] })); return () => clearInterval(i); }, []);
-  const mine = k => Object.entries(me.subs).reduce((a, [s, x]) => a + (onlyEssay(s) ? 0 : x[k]), 0);
+  const mine = k => Object.entries(me.subs).reduce((a, [s, x]) => a + (k === 'qs' && noMcq(s) ? 0 : x[k]), 0);
   const next = SUBJECTS.find(s => at(s[1]) > now), ready = next && me.subs[next[4]] ? next[4] : SUBJECTS.find(s => me.subs[s[4]])?.[4], ms = next ? at(next[1]) - now : 0, count = [['يوم', Math.floor(ms / 864e5)], ['ساعة', Math.floor(ms / 36e5) % 24], ['دقيقة', Math.floor(ms / 6e4) % 60]];
   return <>
     <section className="board hiboard"><div className="col" style={{ gap: 12 }}><h1>كل مواد الفاينل<br />في مكان واحد</h1><p style={{ fontSize: 17 }}>لطلبة الجامعة الحديثة للتكنولوجيا والمعلومات، MTI.</p>
       <div className="nums">{[[Object.keys(me.subs).length, 'مواد'], [mine('cards'), 'فلاش كارد'], [mine('qs'), 'سؤال بإجابته']].map(([v, t]) => <span key={t}><b>{num(v)}</b>{t}</span>)}</div></div><Scene /></section>
     <section className="col"><h2>التخصص</h2><div className="picks">{MAJORS.map(([k, n]) => <button key={k} className="pic" aria-pressed={major === k} onClick={() => setMajor(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{n}</strong><span className="mut">{k === 'mis' ? 'نظم المعلومات الإدارية' : 'المحاسبة'}</span></span></button>)}</div></section>
-    <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span>{onlyEssay(k) ? <span className="chip">أسئلة مقالي بس</span> : <span className="mut">{progress(s)}%</span>}</span>{!onlyEssay(k) && <Meter p={progress(s)} />}</> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
+    <section className="col"><h2>المواد</h2><div className="subs">{SUBJECTS.filter(x => (x[5] || 'mis') === major).map(([en, d, , , k]) => { const s = me.subs[k]; return <button key={en} className="pic" disabled={!s} onClick={() => open(k)}><img src={pic(k)} alt="" /><span className="in"><strong className="en">{en}</strong>{d && <span className="mut">{when(d)}</span>}{s ? <><span className="row sp"><span style={{ fontWeight: 600 }}>{s.secs ? `ذاكرت ${dur(s.secs)}` : 'لسه ماذاكرتهاش'}</span><span className="mut">{progress(s, k)}%</span></span><Meter p={progress(s, k)} /></> : <span className="row" style={{ gap: 6, fontWeight: 600 }}><Icon n="lock" s={17} />قريب</span>}</span></button>; })}</div></section>
     {app.cards}
     <ClosingCard app={app} />
     <StreakCard s={me.streak} />
@@ -105,24 +106,24 @@ export const Row = ({ p, see }) => <button className="row line" onClick={() => s
 export function Subject({ app }) {
   const { data, me, go } = app, s = me.subs[app.sub], exam = SUBJECTS.find(x => x[4] === app.sub)[1], seen = Object.keys(me.cards).length, known = Object.values(me.cards).filter(v => v).length, ok = data.qs.filter(q => me.qs[q.id]).length, tf = data.tf.filter(q => me.qs[q.id]).length;
   const read = data.lessons?.open, pages = (data.lessons?.list || []).reduce((n, l) => n + l.n, 0);
-  const only = onlyEssay(app.sub), kinds = [...(read || me.admin ? [['book', 'شرح المادة', null, 'السلايد نفسه، وترجمته، والشرح في نقط', null, read ? slides(pages) : 'للأدمن بس', 'lessons']] : []), ['cards', 'فلاش كاردز', data.cards.length, 'كويز بعد كل 10 كروت', pct(known, data.cards.length), `حفظت ${num(known)}، شفت ${num(seen)}`, 'flash'], ...(AUDIO.includes(app.sub) ? [['play', 'اسمع الكروت', voiced(app.sub, data.cards).length, 'ذاكر وانت ماشي: السؤال، وقت تفكر، وبعدين الإجابة', null, 'بيشتغل والشاشة مقفولة', 'listen']] : []), ['list', 'أسئلة MCQ', data.qs.length, 'من الأهم للأقل، والشرح بعد كل سؤال', pct(ok, data.qs.length), `جاوبت ${num(ok)} صح`, 'mcq'], ...(data.tf.length ? [['check', 'صح وغلط', data.tf.length, 'من الأهم للأقل، ومع كل جملة غلط تصحيحها', pct(tf, data.tf.length), `جاوبت ${num(tf)} صح`, 'tf']] : []), ['bolt', 'لعبة الأسرع', '10', '10 أسئلة بالوقت. كل ما تجاوب أسرع نقطك تزيد', null, 'الجوائز قريبًا', 'game'], ['duo', 'تحدي اتنين', '10', 'انت وصاحبك نفس الأسئلة، والأصح والأسرع يكسب', null, 'الجوائز قريبًا', 'duels'], ['paper', 'امتحانات شاملة', 'x10', EXAM[app.sub] ? 'من أجزاء الامتحان بوقت محدد، ومعاهم 5 للأوائل' : 'بتغطي المادة كلها بوقت محدد، ومعاهم 5 للأوائل', null, 'من الأكتر توقعًا للأقل', 'exams'], ['pen', app.sub === 'fin' ? 'مقالي: اكتب أو صوّر' : 'مقالي بالكاميرا', app.sub === 'db1' ? 'x60' : app.sub === 'isa' ? 'x64' : app.sub === 'fin' ? 'x200' : 'x40', app.sub === 'db1' ? 'منهم 20 سؤال جداول. حل في ورقة وصوّرها، وتتصحح من 10' : app.sub === 'fin' ? 'اكتب إجابتك أو صوّر ورقتك، وتتصحح من 10' : 'حل في ورقة وصوّرها، وتتصحح من 10', null, 'تصحيح بالذكاء الاصطناعي', 'essay']];
+  const less = noMcq(app.sub), read1 = less && read ? (data.lessons.list || []).reduce((n, l) => n + l.n - unread(me, l), 0) : 0, kinds = [...(read || me.admin ? [['book', 'شرح المادة', null, 'السلايد نفسه، وترجمته، والشرح في نقط', null, read ? slides(pages) : 'للأدمن بس', 'lessons']] : []), ['cards', 'فلاش كاردز', data.cards.length, 'كويز بعد كل 10 كروت', pct(known, data.cards.length), `حفظت ${num(known)}، شفت ${num(seen)}`, 'flash'], ...(AUDIO.includes(app.sub) ? [['play', 'اسمع الكروت', voiced(app.sub, data.cards).length, 'ذاكر وانت ماشي: السؤال، وقت تفكر، وبعدين الإجابة', null, 'بيشتغل والشاشة مقفولة', 'listen']] : []), ['list', 'أسئلة MCQ', data.qs.length, 'من الأهم للأقل، والشرح بعد كل سؤال', pct(ok, data.qs.length), `جاوبت ${num(ok)} صح`, 'mcq'], ...(data.tf.length ? [['check', 'صح وغلط', data.tf.length, 'من الأهم للأقل، ومع كل جملة غلط تصحيحها', pct(tf, data.tf.length), `جاوبت ${num(tf)} صح`, 'tf']] : []), ['bolt', 'لعبة الأسرع', '10', '10 أسئلة بالوقت. كل ما تجاوب أسرع نقطك تزيد', null, 'الجوائز قريبًا', 'game'], ['duo', 'تحدي اتنين', '10', 'انت وصاحبك نفس الأسئلة، والأصح والأسرع يكسب', null, 'الجوائز قريبًا', 'duels'], ['paper', 'امتحانات شاملة', 'x10', EXAM[app.sub] ? 'من أجزاء الامتحان بوقت محدد، ومعاهم 5 للأوائل' : 'بتغطي المادة كلها بوقت محدد، ومعاهم 5 للأوائل', null, 'من الأكتر توقعًا للأقل', 'exams'], ['pen', app.sub === 'fin' ? 'مقالي: اكتب أو صوّر' : 'مقالي بالكاميرا', app.sub === 'db1' ? 'x60' : app.sub === 'isa' ? 'x64' : app.sub === 'fin' ? 'x200' : 'x40', app.sub === 'db1' ? 'منهم 20 سؤال جداول. حل في ورقة وصوّرها، وتتصحح من 10' : app.sub === 'fin' ? 'اكتب إجابتك أو صوّر ورقتك، وتتصحح من 10' : 'حل في ورقة وصوّرها، وتتصحح من 10', null, 'تصحيح بالذكاء الاصطناعي', 'essay']];
   const tile = ([ic, n, c, d, p, f, to]) => <button key={n} className={`card col ${to ? 'cover' : ''}`} disabled={!to} onClick={() => to === 'duels' ? app.dare() : go(to)} style={{ gap: 10 }}><span className="row sp" style={{ width: '100%', color: 'var(--pri)' }}><Icon n={ic} s={30} />{to ? c !== null && <strong style={{ fontSize: 26, lineHeight: 1.2, color: 'var(--ink)' }}>{c === '10' ? '20 ث' : String(c)[0] === 'x' ? c.slice(1) : num(c)}</strong> : <span className="chip" style={{ color: 'var(--ink)' }}>قريب</span>}</span><strong style={{ fontSize: 18, fontWeight: 600 }}>{n}</strong><span className="mut" style={{ flex: 1 }}>{d}</span>{to && <>{p !== null && <Meter p={p} />}<span className="mut">{f}</span></>}</button>;
-  return <><div className="col" style={{ gap: 8 }}><button onClick={() => go('home')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل المواد</button><div className="row sp wrap"><h1 className="en">{app.name}</h1></div>{exam && <Countdown start={at(exam)} date={when(exam)} />}<p>وقت مذاكرتك هنا: <strong>{dur(s.secs)}</strong>، منهم النهارده <strong>{dur(s.secs_today)}</strong>. <span className="mut">بيتحسب وانت بتستخدم المادة بس، ويقف لو سبتها دقيقة.</span></p>{s.due > 0 && !only && <p>رجعلك <strong>{num(s.due)}</strong> سؤال النهارده. <button onClick={() => { go('again', 'due'); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>حلهم</button></p>}</div>
-    {only ? <div className="kinds">{kinds.filter(k => k[6] === 'essay').map(tile)}</div> : <>
+  return <><div className="col" style={{ gap: 8 }}><button onClick={() => go('home')} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />كل المواد</button><div className="row sp wrap"><h1 className="en">{app.name}</h1></div>{exam && <Countdown start={at(exam)} date={when(exam)} />}<p>وقت مذاكرتك هنا: <strong>{dur(s.secs)}</strong>، منهم النهارده <strong>{dur(s.secs_today)}</strong>. <span className="mut">بيتحسب وانت بتستخدم المادة بس، ويقف لو سبتها دقيقة.</span></p>{s.due > 0 && !less && <p>رجعلك <strong>{num(s.due)}</strong> سؤال النهارده. <button onClick={() => { go('again', 'due'); }} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>حلهم</button></p>}</div>
+    {less && read && <section className="card col" style={{ borderColor: 'var(--pri)', gap: 10 }}><div className="row" style={{ gap: 14 }}><span style={{ color: 'var(--pri)', display: 'flex', flex: 'none' }}><Icon n="book" s={34} /></span><div><h2>ابدأ بالشرح</h2><p className="mut">السلايد نفسه، وترجمته، والشرح في نقط، وفيديوهات بالصوت.</p></div></div><Meter p={pct(read1, pages)} /><p>{`شفت ${num(read1)} من ${slides(pages)}`}</p><button className="btn" onClick={() => go('lessons')} style={{ alignSelf: 'flex-start', minWidth: 200 }}>{read1 ? 'كمّل الشرح' : 'افتح الشرح'}</button></section>}
     {exam && <NightCard app={app} exam={app.exam} />}
-    <RedoCard app={app} />
+    {!less && <RedoCard app={app} />}
     <WheelCard app={app} compact />
-    <Ready key={app.sub} app={app} />
+    {!less && <Ready key={app.sub} app={app} />}
     <Plan key={app.plan ? 'on' : 'off'} app={app} days={exam ? Math.max(1, Math.floor((at(exam) - Date.now()) / 864e5)) : 0} />
     <SearchBar app={app} />
     <h2>أو ادخل على حاجة معينة</h2>
-    <div className="kinds">{kinds.map(tile)}</div>
-    <HardCard key={'hard' + app.sub} app={app} />
+    <div className="kinds">{kinds.filter(k => !less || !['mcq', 'game', 'duels', 'exams', ...(read ? ['lessons'] : [])].includes(k[6])).map(tile)}</div>
+    {!less && <HardCard key={'hard' + app.sub} app={app} />}
     <EasyCard app={app} />
     <MineCard app={app} />
     <MyNotes key={'n' + app.sub} app={app} subject={app.sub} />
     <FriendNotes key={'f' + app.sub} app={app} subject={app.sub} />
-    <Topics app={app} /></>}</>;
+    <Topics app={app} /></>;
 }
 
 export function Board({ app }) {

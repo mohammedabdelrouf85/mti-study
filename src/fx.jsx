@@ -1,4 +1,3 @@
-import { onlyEssay } from './only.js';
 import { useContext, useEffect, useRef } from 'react';
 import { Look } from './looks.jsx';
 import { Glass } from './intro.jsx';
@@ -21,7 +20,7 @@ const TITLES = { board: ['لوحة الشرف', 'نقطك على مذاكرتك 
 const FOCUS = { flash: 'فلاش كاردز', quiz: 'كويز', mcq: 'أسئلة MCQ', tf: 'صح وغلط', again: 'راجع غلطاتك', weak: 'نقط ضعفك', hard: 'أصعب 10 أسئلة', game: 'لعبة السرعة', essay: 'الأسئلة المقالية', tables: 'جداول', listen: 'اسمع الكروت' };
 
 export function Banner({ page, app }) {
-  if (page === 'subject') return <div className="board fxban own"><div><h1 className="en">{app.name}</h1><p>{onlyEssay(app.sub) ? 'الأسئلة المقالي، من الأكتر توقعًا للأقل.' : 'اختار الطريقة اللي تريحك.'}</p></div><img className="bpic" src={pic(app.sub)} alt="" /></div>;
+  if (page === 'subject') return <div className="board fxban own"><div><h1 className="en">{app.name}</h1><p>اختار الطريقة اللي تريحك.</p></div><img className="bpic" src={pic(app.sub)} alt="" /></div>;
   if (FOCUS[page]) return <div className="board fxstrip"><Cup /><strong>{FOCUS[page]}</strong></div>;
   if (!TITLES[page]) return null;
   const [t, s] = TITLES[page];
