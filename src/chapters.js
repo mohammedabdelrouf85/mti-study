@@ -25,7 +25,7 @@ export const nextEssay = (list, t, not = []) => { const free = list.filter(x => 
 // (files under v3/) and the earlier short one, which are the same problem when they share a written question, or when the new id starts with the old one.
 // A problem that has only one of the two shows that one, so a new film takes its place in a plan that is already running. id: the short one's, so it stays the same
 export const full = f => f.path.startsWith('v3/');
-const T_OF = { npv: 'cb' };   // the chapter of a film without a written question
+const T_OF = { npv: 'cb', lawk: 'coc', lawn: 'cb', lawt: 'tvm', lawl: 'lev' };   // the chapter of a film without a written question (law..: the formulas of one chapter side by side)
 // (the database has the same rule: app.film_twins, migration 0098)
 export const same = (a, b) => a.id === b.id || a.essays.some(e => b.essays.includes(e)) || !a.essays.length && !b.essays.length && (a.id.startsWith(b.id) || b.id.startsWith(a.id));
 export const road = l => {
