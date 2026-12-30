@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon, num } from './ui.jsx';
+import { EN } from './lang.js';
 import { unread } from './read.js';
 import { ExamNote, isOut } from './scope.jsx';
 import { carried } from './carry.js';
@@ -7,10 +8,12 @@ import { ROUNDS, SHORT, cost, round, LIMITS, clamp } from './timer.jsx';
 import PlanSurvey from './survey.jsx';
 import { noMcq, shutStep } from './only.js';
 import { CHAPTERS, cardEssay, written } from './chapters.js';
+import { useRoad, wantOld, setOld, filmMins } from './films.jsx';
 
 // The steps of a study session, in the order that they are done. Each one opens its page and counts only what was really done there.
 export const STEP = {
   lesson: { page: 'lessons', name: 'الشرح', how: 'ابدأ بالفهم: السلايد وترجمته وشرحه في نقط. هتكمّل من آخر سلايد وقفت عنده.', unit: 'سلايد' },
+  film: { page: 'films', name: 'الفيديوهات', how: '', unit: 'فيديو' },   // ids: which ones. Only in a plan that goes chapter by chapter
   due: { page: 'again', name: 'أسئلة رجعت في معادها', how: 'حليتها قبل كده ورجعتلك عشان تثبت، ونقطها بتزيد كل مرة.', unit: 'سؤال', opts: [10, 20, 40, 100] },
   learn: { page: 'flash', name: 'راجع كروت لسه بتتعلمها', how: 'ابدأ باللي كان صعب عليك المرة اللي فاتت.', unit: 'كارت', opts: [10, 20, 40] },
   cards: { page: 'flash', name: 'فلاش كاردز جديدة', how: 'جاوب في دماغك الأول وبعدين اقلب الكارت. بعد كل 10 كروت كويز يثبّتهم.', unit: 'كارت', opts: [10, 20, 40, 60, 100] },
@@ -37,7 +40,7 @@ function Stepper({ name, v, k, by, set }) {
 // Up to 24 are marked in a day for the subject whose exam is next, and 8 for the others together (supabase/migrations/0094)
 const WRITE = { opts: [1, 2, 3, 5, 8], start: 2, share: .4 };
 const MORE = { fin: { essay: { opts: [1, 3, 5, 10, 15, 20], start: 5, share: .7, name: 'أسئلة المقالي', how: 'ركّز هنا، الامتحان مقالي. اكتب إجابتك أو صوّر ورقتك، وشوف ناقصك إيه.' } }, money: { essay: WRITE }, cost: { essay: WRITE }, prog: { essay: WRITE } };
-const EARLY = { fin: ['lesson', 'essay'] }, order = sub => [...new Set([...(EARLY[sub] || []), ...Object.keys(STEP)])], called = (sub, k) => MORE[sub]?.[k]?.name || STEP[k].name;
+const EARLY = { fin: ['lesson', 'essay'] }, order = sub => [...new Set([...(EARLY[sub] || []), ...Object.keys(STEP)])].filter(k => k !== 'film'), called = (sub, k) => MORE[sub]?.[k]?.name || STEP[k].name;
 // a step of a chapter carries it as t
 const label = ({ sub, data }, s) => s.t ? `${called(sub, s.k)}: ${data.extra.topics[s.t] || ''}` : called(sub, s.k);
 // how many cards of a chapter are taken: half of it is never less than 20, where the chapter has them
@@ -83,7 +86,8 @@ export function Plan({ app, days }) {
   const left = count('cards', app), qs = count('mcq', app) + count('tf', app), day = x => Math.ceil(x / days);
   if (plan) { const now = plan.end ? -1 : plan.i; return <><section className="card col" style={{ borderColor: 'var(--pri)' }}><div><h2>{plan.end ? 'خلصت خطتك. عاش!' : 'خطتك شغالة'}</h2></div>
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{plan.steps.filter(s => !shutStep(app.sub, s.k)).map((s, i) => <li key={s.k + (s.t || '')} className="row line"><Num on={s === plan.steps[now] || full(s)}>{full(s) ? '✓' : i + 1}</Num><strong style={{ flex: 1, fontWeight: 600 }}>{label(app, s)}</strong><span className="mut">{full(s) ? `${num(s.n)} ${STEP[s.k].unit}` : `${num(s.done)} من ${num(s.n)}`}</span></li>)}</ol>
-    <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}<button className={`btn ${plan.end ? '' : 'gh'}`} onClick={() => setPlan(null)}>خطة جديدة</button></div></section>
+    <div className="row wrap">{!plan.end && <button className="btn" onClick={() => runPlan(plan, plan.i)}>كمّل من مكانك</button>}<button className={`btn ${plan.end ? '' : 'gh'}`} onClick={() => setPlan(null)}>خطة جديدة</button></div>
+    {!plan.end && CHAPTERS[app.sub] && !EN && !plan.steps.some(s => s.k === 'film') && <p className="mut">الخطة الجديدة بتبدأ كل شابتر بفيديوهاته. لو عملتها، اللي ذاكرته محفوظ.</p>}</section>
     {plan.end && plan.steps.some(s => s.done > 0) && <PlanSurvey key={app.sub} app={app} />}</>; }
   const timer = <><strong style={{ fontWeight: 600 }}>تايمر المذاكرة (بومودورو)</strong>
       <div className="seg" role="group" aria-label="تايمر المذاكرة" style={{ flexWrap: 'wrap' }}>{[[0, 'من غير تايمر'], [25, '25 دقيقة + 5 راحة'], [45, '45 دقيقة + 15 راحة'], ['c', 'على مزاجك']].map(([m, name]) => <button key={m} aria-pressed={pick === m} onClick={() => pickLen(m)}>{name}</button>)}</div>
@@ -103,20 +107,26 @@ export function Plan({ app, days }) {
   </section>;
 }
 
-// the plan of a subject that goes chapter by chapter: cards of a chapter, written questions on it, then the next one (asked by Raouf, 2026-12-30)
+// the plan of a subject that goes chapter by chapter: the films of a chapter (since later that day), cards of a chapter, written questions on it, then the next one (asked by Raouf, 2026-12-30)
 function ByChapter({ app, timer, start, pick }) {
-  const { plan, more } = CHAPTERS[app.sub], { data } = app, all = [...plan, ...more], slides = count('lesson', app);
-  const [cards, setCards] = useState('half'), [essays, setEssays] = useState(3), [lesson, setLesson] = useState(Math.min(10, slides)), [on, setOn] = useState(plan);
+  const { plan, more } = CHAPTERS[app.sub], { data } = app, all = [...plan, ...more], slides = count('lesson', app), road = useRoad(app.sub);
+  const [cards, setCards] = useState('half'), [essays, setEssays] = useState(3), [lesson0, setLesson] = useState(null), [on, setOn] = useState(plan), [film, putFilm] = useState(() => wantOld() ? 'old' : 'new');
+  // the slides start only where there are no films (the English site): the films explain first
+  const films = !!road?.length, lesson = lesson0 ?? (films ? 0 : Math.min(10, slides)), setFilm = v => { putFilm(v); if (v) setOld(v === 'old'); }, filmsOf = t => film ? (road || []).filter(x => x.t === t) : [];
   // new cards first. A chapter without new ones goes over the cards that are still being learned
   const cardsOf = t => { const k = count('cards', app, t) ? 'cards' : 'learn', left = count(k, app, t), want = PART[cards]?.(data.cards.filter(c => c.t === t).length) ?? cards; return { k, t, n: Math.min(want, left), done: 0 }; };
-  const of = t => [cardsOf(t), { k: 'essay', t, n: Math.min(essays, written(t)), done: 0 }].filter(s => s.n), steps = [...(lesson ? [{ k: 'lesson', n: lesson, done: 0 }] : []), ...all.filter(t => on.includes(t)).flatMap(of)];
-  const sum = steps.reduce((a, s) => a + s.n * cost(s.k, app.sub), 0), asks = steps.filter(s => s.k === 'essay').reduce((a, s) => a + s.n, 0), hours = Math.floor(sum / 60), rest = Math.round(sum % 60);
+  const of = t => [{ k: 'film', t, ids: filmsOf(t).map(x => x.id), n: filmsOf(t).length, done: 0 }, cardsOf(t), { k: 'essay', t, n: Math.min(essays, written(t)), done: 0 }].filter(s => s.n), road1 = all.filter(t => on.includes(t)).flatMap(of), lead = road1[0]?.k === 'film' ? 1 : 0;
+  // slides that were asked for come after the first films
+  const steps = [...road1.slice(0, lead), ...(lesson ? [{ k: 'lesson', n: lesson, done: 0 }] : []), ...road1.slice(lead)];
+  const sum = steps.reduce((a, s) => a + (s.k === 'film' ? filmMins(filmsOf(s.t), film === 'old') : s.n * cost(s.k, app.sub)), 0), asks = steps.filter(s => s.k === 'essay').reduce((a, s) => a + s.n, 0), hours = Math.floor(sum / 60), rest = Math.round(sum % 60);
   const Row = ({ name, v, set, items }) => <div className="row wrap line" style={{ gap: '8px 14px' }}><strong style={{ flex: '1 1 180px', fontWeight: 600 }}>{name}</strong><div className="row wrap" role="group" aria-label={name} style={{ gap: 6 }}>{items.map(([x, n]) => <button key={x} aria-pressed={v === x} onClick={() => set(x)} style={{ minWidth: 48, minHeight: 44, padding: '4px 12px', textAlign: 'center', borderRadius: 9, fontWeight: 600, border: `1.5px solid ${v === x ? 'var(--pri)' : 'var(--line)'}`, background: v === x ? 'var(--pri)' : 'transparent', color: v === x ? 'var(--onpri)' : 'var(--ink)' }}>{n}</button>)}</div></div>;
-  const chap = t => { const s = of(t), c = s.find(x => x.k !== 'essay')?.n, e = s.find(x => x.k === 'essay')?.n, yes = on.includes(t); return <button key={t} className="row line" role="checkbox" aria-checked={yes} onClick={() => setOn(yes ? on.filter(x => x !== t) : [...on, t])} style={{ width: '100%', gap: 14 }}><Num on={yes}>{yes ? '✓' : ''}</Num><span style={{ flex: 1, opacity: yes ? 1 : .65 }}><strong style={{ display: 'block', fontWeight: 600 }}><bdi className="en">{data.extra.topics[t]}</bdi></strong><span className="mut">{c ? `${num(c)} كارت` : ''}{c && e ? ' + ' : ''}{e ? `${num(e)} مقالي` : ''}{!c && !e ? 'خلصت كروته' : ''}</span></span></button>; };
+  const chap = t => { const s = of(t), c = s.find(x => x.k === 'cards' || x.k === 'learn')?.n, v = s.find(x => x.k === 'film')?.n, e = s.find(x => x.k === 'essay')?.n, yes = on.includes(t); return <button key={t} className="row line" role="checkbox" aria-checked={yes} onClick={() => setOn(yes ? on.filter(x => x !== t) : [...on, t])} style={{ width: '100%', gap: 14 }}><Num on={yes}>{yes ? '✓' : ''}</Num><span style={{ flex: 1, opacity: yes ? 1 : .65 }}><strong style={{ display: 'block', fontWeight: 600 }}><bdi className="en">{data.extra.topics[t]}</bdi></strong><span className="mut">{v ? `${num(v)} فيديو` : ''}{v && (c || e) ? ' + ' : ''}{c ? `${num(c)} كارت` : ''}{c && e ? ' + ' : ''}{e ? `${num(e)} مقالي` : ''}{!c && !e && !v ? 'خلصت كروته' : ''}</span></span></button>; };
   return <section className="card col" style={{ borderColor: 'var(--pri)' }}>
-    <div><h2>خطة شابتر شابتر</h2><p>كروت من الشابتر، وبعدها أسئلة مقالي عليه، وبعدها الشابتر اللي بعده. غيّر الأعداد زي ما تحب.</p></div>
+    <div><h2>خطة شابتر شابتر</h2><p>{films ? 'فيديوهات الشابتر الأول، وبعدها كروته، وبعدها أسئلة مقالي عليه، وبعدها الشابتر اللي بعده. غيّر الأعداد زي ما تحب.' : 'كروت من الشابتر، وبعدها أسئلة مقالي عليه، وبعدها الشابتر اللي بعده. غيّر الأعداد زي ما تحب.'}</p></div>
     <div>
-      {slides > 0 && <Row name="سلايدات شرح في الأول" v={lesson} set={setLesson} items={[[0, 'لأ'], ...[10, 20, 40].filter(x => x < slides).map(x => [x, x]), ...(slides <= 40 ? [[slides, slides]] : [])]} />}
+      {films && <Row name="فيديوهات كل شابتر" v={film} set={setFilm} items={[['new', 'الشرح بالتفصيل'], ['old', 'النسخة القصيرة'], ['', 'لأ']]} />}
+      {films && film === 'new' && road.some(x => !x.now) && <p className="mut">المسألة اللي لسه مالهاش شرح بالتفصيل بتيجي بالنسخة القصيرة.</p>}
+      {slides > 0 && <Row name={films ? 'سلايدات شرح بعد أول فيديوهات' : 'سلايدات شرح في الأول'} v={lesson} set={setLesson} items={[[0, 'لأ'], ...[10, 20, 40].filter(x => x < slides).map(x => [x, x]), ...(slides <= 40 ? [[slides, slides]] : [])]} />}
       <Row name="كروت من كل شابتر" v={cards} set={setCards} items={[[10, 10], [20, 20], ['half', 'نص الشابتر'], ['all', 'كله']]} />
       <Row name="مقالي بعد كروت كل شابتر" v={essays} set={setEssays} items={[[0, 'لأ'], [1, 1], [2, 2], [3, 3], [5, 5]]} />
     </div>
@@ -125,7 +135,7 @@ function ByChapter({ app, timer, start, pick }) {
     <div className="col" style={{ gap: 8 }}>{timer}</div>
     {steps.length > 0 && <p role="status">الخطة كلها حوالي <strong>{hours ? `${hours} س ${rest} د` : minutes(Math.max(1, rest))}</strong>. تقدر تقف وتكمّل من مكانك.</p>}
     {asks > 24 && <p className="mut">التصحيح 24 إجابة في اليوم، فالباقي هيستنى بكرة.</p>}
-    <button className="btn" disabled={!steps.length} onClick={() => start(steps)} style={{ alignSelf: 'flex-start', minWidth: 220 }}>{!steps.length ? 'اختار حاجة واحدة على الأقل' : pick ? `ابدأ الجولة: ${pick} دقيقة` : `ابدأ بـ ${num(steps[0].n)} ${STEP[steps[0].k].unit}`}</button>
+    <button className="btn" disabled={!steps.length || !road} onClick={() => start(steps)} style={{ alignSelf: 'flex-start', minWidth: 220 }}>{!steps.length ? 'اختار حاجة واحدة على الأقل' : pick ? `ابدأ الجولة: ${pick} دقيقة` : `ابدأ بـ ${num(steps[0].n)} ${STEP[steps[0].k].unit}`}</button>
   </section>;
 }
 

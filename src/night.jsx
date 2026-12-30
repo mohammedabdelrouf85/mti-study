@@ -9,25 +9,29 @@ import { Slide } from './lessons.jsx';
 import { Essay, TYPED } from './essay.jsx';
 import { ExamNote, essayOut } from './scope.jsx';
 import { cardEssay } from './chapters.js';
+import { noMcq } from './only.js';
 import { HOURS, NIGHT, map, slides } from './night-maps.js';
+import { Watch, useRoad, filmMins } from './films.jsx';
 
 // The exam night: a timed road through the most important parts of a subject, topic by topic. It opens 24 hours before the exam.
 const DAY = 864e5, MIN = 6e4, say = { 2: 'ساعتين', 3: '3 ساعات', 4: '4 ساعات', 6: '6 ساعات', 8: '8 ساعات', 10: '10 ساعات' };
 export const nightOpen = (exam, now = Date.now()) => now >= exam - DAY && now < exam;
 const mins = n => { const m = Math.max(1, Math.round(n)); return m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : `${m} ${m < 11 ? 'دقايق' : 'دقيقة'}`; };
 const clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(t);
-const NAME = { rest: 'راحة', essay: 'مقالي على ورقة', fix: 'صلّح غلطاتك', mini: 'بروفة بالوقت', exam: 'امتحان شامل كامل', sheet: 'ورقة آخر لحظة', slides: 'الشرح', cards: 'الكروت بالكويز', mcq: 'أسئلة MCQ', tf: 'صح وغلط' };
+const NAME = { rest: 'راحة', essay: 'مقالي على ورقة', fix: 'صلّح غلطاتك', mini: 'بروفة بالوقت', exam: 'امتحان شامل كامل', sheet: 'ورقة آخر لحظة', films: 'الفيديوهات', slides: 'الشرح', cards: 'الكروت بالكويز', mcq: 'أسئلة MCQ', tf: 'صح وغلط' };
 const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : b.k === 'essay' && TYPED.includes(sub) ? 'أسئلة المقالي' : NAME[b.k], items = n => n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالين' : `${n} ${n < 11 ? 'أسئلة' : 'سؤال'}`;
 
 // what this student does at each stop: what went wrong before comes first, then new things by importance, and what is known only fills the gaps
-function build(app, h) {
+// the films of each stop: a film goes to the first stop that has its chapter
+const filmsOf = (sub, road) => noMcq(sub) && road?.length ? NIGHT[sub].stops.map((s, i, a) => road.filter(x => a.findIndex(y => y[1].split(' ').includes(x.t)) === i)) : null, minsOf = l => l?.map(s => s.map(x => filmMins([x])));
+function build(app, h, films) {
   const { sub, data, me } = app, N = NIGHT[sub], used = new Set();
   const take = (list, state, n) => { const rank = x => state[x.id] === 0 ? 0 : state[x.id] === undefined ? 1 : 2, l = list.filter(x => !used.has(x.id)).map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(x => x[2].id); l.forEach(id => used.add(id)); return l; };
-  const steps = [], blocks = map(sub, h), have = new Set((data.lessons?.list || []).map(l => l.id));
+  const steps = [], blocks = map(sub, h, minsOf(films)), have = new Set((data.lessons?.list || []).map(l => l.id));
   blocks.forEach((b, i) => {
     if (b.k !== 'stop') { steps.push({ b: i, k: b.k, mins: b.mins, n: b.n || 0, ids: b.k === 'mini' ? null : [] }); return; }
     const s = N.stops[b.i], t = s[1].split(' '), of = a => a.filter(x => t.includes(x.t)), [l, c, q, f] = b.n;
-    [['slides', slides(sub, s).slice(0, l).filter(x => have.has(x[0])), b.sm ?? l], ['cards', take(of(data.cards), me.cards, c), c], ['mcq', take(of(data.qs), me.qs, q), q * N.q], ['tf', take(of(data.tf), me.qs, f), f / 3]].forEach(([k, ids, m]) => ids.length && steps.push({ b: i, k, ids, mins: m }));
+    [['films', films ? films[b.i].slice(0, b.f || 0).map(x => x.id) : [], b.fm], ['slides', slides(sub, s).slice(0, l).filter(x => have.has(x[0])), b.sm ?? l], ['cards', take(of(data.cards), me.cards, c), c], ['mcq', take(of(data.qs), me.qs, q), q * N.q], ['tf', take(of(data.tf), me.qs, f), f / 3]].forEach(([k, ids, m]) => ids.length && steps.push({ b: i, k, ids, mins: m }));
   });
   // the trial mixes the topics: every third one is true/false
   steps.filter(s => s.k === 'mini').forEach(s => { const per = Array.from({ length: s.n }, (_, i) => { const t = N.stops[i % N.stops.length][1].split(' '); return take((i % 3 === 2 ? data.tf : data.qs).filter(x => t.includes(x.t)), me.qs, 1); }); s.ids = per.flat(); });
@@ -76,16 +80,16 @@ export function Night({ app }) {
 }
 
 function Pick({ app, close, done, note }) {
-  const { sub, exam, name, go, setNight } = app, now = Date.now(), fits = h => now + h * 60 * MIN <= exam, near = nightOpen(exam), bed = h => (exam - 2 * 60 * MIN - now - h * 60 * MIN) / (60 * MIN), left = HOURS.filter(h => !near || fits(h)), [h, setH] = useState(left.includes(3) ? 3 : left.at(-1) || 2);
-  const m = map(sub, h), sleepy = near && bed(h) < 6, better = [...left].reverse().find(x => x < h && bed(x) >= 6); let t = now;
+  const road = useRoad(app.sub), films = filmsOf(app.sub, road), { sub, exam, name, go, setNight } = app, now = Date.now(), fits = h => now + h * 60 * MIN <= exam, near = nightOpen(exam), bed = h => (exam - 2 * 60 * MIN - now - h * 60 * MIN) / (60 * MIN), left = HOURS.filter(h => !near || fits(h)), [h, setH] = useState(left.includes(3) ? 3 : left.at(-1) || 2);
+  const m = map(sub, h, minsOf(films)), sleepy = near && bed(h) < 6, better = [...left].reverse().find(x => x < h && bed(x) >= 6); let t = now;
   return <div className="col" style={{ gap: 24, maxWidth: 820, width: '100%', margin: '0 auto' }}><Back go={close ? close : go}><span className="en">{name}</span></Back>
     <ExamNote sub={sub}>الخريطة كلها من الشباتر دي بس.</ExamNote>
     <section className="board col" style={{ padding: '22px 22px', gap: 16 }}><h1 className="ruq" style={{ fontSize: 42, color: 'var(--hi)' }}>مراجعة ليلة الامتحان</h1>{note && <p>{note}</p>}<p>معاك كام ساعة مذاكرة؟</p>
       <div role="group" aria-label="معاك كام ساعة" style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: 8 }}>{HOURS.map(x => <button key={x} aria-pressed={h === x} disabled={!left.includes(x)} onClick={() => setH(x)} style={{ minHeight: 60, textAlign: 'center', fontSize: 24, fontWeight: 700, lineHeight: 1.1, borderRadius: 10, border: '1.5px solid var(--hline)', ...(h === x && { background: 'var(--hb)', borderColor: 'var(--hb)', color: 'var(--onhb)' }) }}>{x}<span style={{ display: 'block', fontSize: 13, fontWeight: 400 }}>{x === 2 ? 'ساعة' : 'ساعات'}</span></button>)}</div>
       {!left.length ? <p><strong>الامتحان قرب.</strong> فاضل أقل من ساعتين، فابدأ بأول محطة ووقف وقت ما تحب.</p> : <p>لو بدأت دلوقتي هتخلص الساعة <strong>{clock(now + h * 60 * MIN)}</strong>.</p>}
       {sleepy && left.length > 0 && <p role="status" style={{ background: '#0f201d', borderRadius: 8, padding: '10px 14px' }}>المدة دي هتسيبلك أقل من 6 ساعات نوم. {better ? `الأحسن تختار ${say[better]} وتنام.` : 'خد أقصر مدة ونام اللي تقدر عليه.'}</p>}
-      <button className="btn" onClick={() => { setNight(build(app, h)); done(); scrollTo(0, 0); }} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start', minWidth: 200 }}>ابدأ {say[h]}</button></section>
-    <section><h2>خريطة {say[h]}</h2><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{m.map((b, i) => { const at = t; t += b.mins * MIN; const n = b.n; return <li key={i} className="row line" style={{ alignItems: 'flex-start' }}><span style={{ width: 84, flex: 'none' }}><strong style={{ display: 'block', whiteSpace: 'nowrap' }}>{clock(at)}</strong><span className="mut">{mins(b.mins)}</span></span><span style={{ flex: 1 }}><strong style={{ fontWeight: b.k === 'rest' ? 400 : 600 }}>{title(sub, b)}</strong>{b.k === 'stop' && <span className="mut" style={{ display: 'block' }}>{n[0]} سلايد{n[1] ? `، ${n[1]} كارت` : ''}{n[2] > 0 && <>، {n[2]} MCQ، {n[3]} صح وغلط</>}</span>}{(b.k === 'essay' || b.k === 'mini') && <span className="mut" style={{ display: 'block' }}>{items(n)}</span>}</span></li>; })}</ol></section></div>;
+      <button className="btn" disabled={noMcq(sub) && !road} onClick={() => { setNight(build(app, h, films)); done(); scrollTo(0, 0); }} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start', minWidth: 200 }}>ابدأ {say[h]}</button></section>
+    <section><h2>خريطة {say[h]}</h2><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{m.map((b, i) => { const at = t; t += b.mins * MIN; const n = b.n; return <li key={i} className="row line" style={{ alignItems: 'flex-start' }}><span style={{ width: 84, flex: 'none' }}><strong style={{ display: 'block', whiteSpace: 'nowrap' }}>{clock(at)}</strong><span className="mut">{mins(b.mins)}</span></span><span style={{ flex: 1 }}><strong style={{ fontWeight: b.k === 'rest' ? 400 : 600 }}>{title(sub, b)}</strong>{b.k === 'stop' && <span className="mut" style={{ display: 'block' }}>{b.f > 0 && <>{num(b.f)} فيديو، </>}{n[0]} سلايد{n[1] ? `، ${n[1]} كارت` : ''}{n[2] > 0 && <>، {n[2]} MCQ، {n[3]} صح وغلط</>}</span>}{(b.k === 'essay' || b.k === 'mini') && <span className="mut" style={{ display: 'block' }}>{items(n)}</span>}</span></li>; })}</ol></section></div>;
 }
 
 function Run({ app, sheet, again }) {
@@ -95,7 +99,7 @@ function Run({ app, sheet, again }) {
   const at = n => setNight(x => ({ ...x, at: n }));
   const jump = () => { setNight(x => { const j = x.steps.findIndex((y, i) => i > x.i && y.b !== s.b && y.k !== 'rest'); return j < 0 ? { ...x, end: Date.now() } : { ...x, i: j, at: 0, in: Date.now() }; }); scrollTo(0, 0); };
   const l = Math.round(late(r, now)), all = r.steps.reduce((a, x) => a + x.mins, 0), P = { app, s, r, at, next, now, sheet, key: r.i }, mine = r.steps.filter(x => x.b === s.b), after = r.blocks.slice(s.b + 1).find(x => x.k !== 'rest');
-  const Step = { slides: Slides, cards: Cards, mcq: Ask, tf: Ask, mini: Ask, fix: Fix, essay: Write, rest: Rest, exam: Full, sheet: Last }[s.k];
+  const Step = { films: Videos, slides: Slides, cards: Cards, mcq: Ask, tf: Ask, mini: Ask, fix: Fix, essay: Write, rest: Rest, exam: Full, sheet: Last }[s.k];
   return <><section className="card col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 10, borderColor: 'var(--pri)', padding: '14px 18px' }}>
     <div className="row sp wrap" style={{ gap: '4px 14px' }}><strong style={{ fontSize: 18 }}>{title(sub, b)}</strong><span className="mut" role="status">{l > 4 ? `متأخر ${mins(l)}` : l < -4 ? `سابق بـ ${mins(-l)}` : 'ماشي على الوقت'}، وهتخلص حوالي {clock(now + Math.max(0, all - planned(r)) * MIN)}</span></div>
     <Meter p={Math.min(100, 100 * planned(r) / all)} />
@@ -103,12 +107,14 @@ function Run({ app, sheet, again }) {
     {l > 10 && after && b.k === 'stop' && <div className="row wrap sp"><span>عشان تلحق الأهم، ممكن تعدّي لـ <strong>{title(sub, after)}</strong>.</span><button className="btn gh" onClick={jump}>عدّي للي بعده</button></div>}
     <div className="row wrap" style={{ gap: '0 18px' }}><button onClick={next} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>عدّي الخطوة دي</button><button aria-expanded={list} onClick={() => setList(!list)} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>الخريطة كلها</button><button onClick={sheet} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>ورقة آخر لحظة</button><button onClick={() => go('subject')} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>اخرج</button></div>
     {list && <><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{r.blocks.map((x, i) => <li key={i} className="row line" style={{ padding: '6px 0' }}><button onClick={() => { const j = r.steps.findIndex(y => y.b === i); if (j >= 0) { setNight(o => ({ ...o, i: j, at: 0, in: Date.now() })); setList(false); } }} aria-current={i === s.b ? 'step' : undefined} style={{ flex: 1, minHeight: 44, fontWeight: i === s.b ? 700 : 400 }}>{i < s.b ? '✓ ' : ''}{title(sub, x)}</button><span className="mut">{mins(x.mins)}</span></li>)}</ol><button className="btn gh" onClick={again} style={{ alignSelf: 'flex-start' }}>غيّر عدد الساعات</button></>}
+    {!EN && noMcq(sub) && !r.steps.some(x => x.k === 'films') && <p className="mut">الخريطة الجديدة بتبدأ كل محطة بفيديوهاتها. لو عايزها، افتح الخريطة كلها ودوس "غيّر عدد الساعات". اللي حليته محفوظ.</p>}
   </section><Step {...P} /></>;
 }
 
 const Center = ({ children }) => <div className="card col" style={{ maxWidth: 720, width: '100%', margin: '0 auto', alignItems: 'center', textAlign: 'center', padding: '32px 20px' }}>{children}</div>;
 const getLesson = {}, lesson = id => getLesson[id] ??= rpc('lesson', { p_id: id }).catch(e => { delete getLesson[id]; throw e; });
 
+const Videos = ({ app, s, r, at, next }) => <Watch sub={app.sub} ids={s.ids} at={Math.min(r.at, s.ids.length - 1)} onAt={n => n >= s.ids.length ? next() : at(n)} last="خلصت الفيديوهات" />;
 function Slides({ s, r, at, next }) {
   const [p, setP] = useState(null), [bad, setBad] = useState(''), [again, setAgain] = useState(0), n = Math.min(r.at, s.ids.length - 1), [id, i] = s.ids[n];
   useEffect(() => { let on = true; setP(null); setBad(''); lesson(id).then(d => on && setP(d.pages[i])).catch(e => on && setBad(failText(e))); if (s.ids[n + 1]) lesson(s.ids[n + 1][0]).catch(() => {}); return () => { on = false; }; }, [id, i, again]);
