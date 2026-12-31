@@ -19,7 +19,7 @@ export const nightOpen = (exam, now = Date.now()) => now >= exam - DAY && now < 
 const mins = n => { const m = Math.max(1, Math.round(n)); return m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : `${m} ${m < 11 ? 'دقايق' : 'دقيقة'}`; };
 const clock = t => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(t);
 const NAME = { rest: 'راحة', essay: 'مقالي على ورقة', fix: 'صلّح غلطاتك', mini: 'بروفة بالوقت', exam: 'امتحان شامل كامل', sheet: 'ورقة آخر لحظة', films: 'الفيديوهات', slides: 'الشرح', cards: 'الكروت بالكويز', mcq: 'أسئلة MCQ', tf: 'صح وغلط' };
-const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : b.k === 'films' ? 'فيديوهات القوانين وأكتر 3 مسائل متوقعة' : b.lead ? 'أكتر 3 مسائل متوقعة' : b.k === 'essay' && TYPED.includes(sub) ? 'أسئلة المقالي' : NAME[b.k], items = n => n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالين' : `${n} ${n < 11 ? 'أسئلة' : 'سؤال'}`;
+const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : b.k === 'films' ? NIGHT[sub].first?.names?.[0] || 'فيديوهات القوانين وأكتر 3 مسائل متوقعة' : b.lead ? NIGHT[sub].first.names?.[1] || 'أكتر 3 مسائل متوقعة' : b.k === 'essay' && TYPED.includes(sub) ? 'أسئلة المقالي' : NAME[b.k], items = n => n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالين' : `${n} ${n < 11 ? 'أسئلة' : 'سؤال'}`;
 
 // what this student does at each stop: what went wrong before comes first, then new things by importance, and what is known only fills the gaps
 // the films of each stop: a film goes to the first stop that has its chapter

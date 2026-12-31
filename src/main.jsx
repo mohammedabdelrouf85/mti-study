@@ -55,7 +55,7 @@ function AskGender({ app }) {
 }
 
 // where a new account starts: a question of the subject whose exam is next. START: a subject that opens on another page than its questions
-const START = { fin: 'essay' }, firstStop = m => { const s = !read('join', '') && SUBJECTS.find(s => examAt(s[1]) > Date.now() && m.subs[s[4]]?.version); return s ? [s[4], START[s[4]] || 'mcq'] : null; };
+const START = { fin: 'essay', money: 'essay' }, firstStop = m => { const s = !read('join', '') && SUBJECTS.find(s => examAt(s[1]) > Date.now() && m.subs[s[4]]?.version); return s ? [s[4], START[s[4]] || 'mcq'] : null; };
 const Hello = ({ app, page }) => <section className="card row sp wrap" role="status" style={{ gap: '0 16px', padding: '12px 16px' }}><p style={{ flex: '1 1 260px' }}><strong>أهلًا. ده أول سؤال ليك في <bdi className="en">{app.name}</bdi>، أقرب امتحان.</strong><br />{page === 'essay' ? 'اكتب إجابتك، وهتتصحح من 10 وتعرف ناقصك إيه.' : 'اختار إجابة، وهتعرف على طول صح ولا غلط وليه.'}</p><button onClick={() => app.go('home')} style={{ minHeight: 44, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>شوف كل المواد</button></section>;
 
 function App() {
