@@ -103,7 +103,7 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
     <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{back}</button>
     <div className="col"><div className="row sp"><span className="row" style={{ gap: 8 }}><strong>سؤال {e.i + 1}</strong><Out on={essayOut(app.sub, e)} /></span><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820 || !!e.db?.startsWith('T')} /></div>
     {s && (own || good || onMark) && (own || good ? <div className="row wrap"><span className="chip" style={{ color: 'var(--ok)' }}>خلصته</span>{own && !good && <button disabled={busy} onClick={() => tick(false)} style={{ minHeight: 44, color: 'var(--mut)', textDecoration: 'underline', textUnderlineOffset: 5 }}>شيل العلامة</button>}</div> : <div className="row wrap"><button className="btn gh" disabled={busy} onClick={() => tick(true)}>خلصت السؤال ده</button><span className="mut">لو حليته مع نفسك. النقط بتيجي بالتصحيح بس.</span></div>)}
-    {own && !last && Onward}
+    {own && !last && !Beside && Onward}
     {Beside}
     {pass && !last && !own && <button onClick={pass} disabled={busy} style={{ minHeight: 44, alignSelf: 'flex-start', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>سؤال تاني</button>}
     <section className="card col">
@@ -122,7 +122,6 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
       <div className="row sp wrap"><h2>{s.tries.length > 1 ? 'آخر تصحيح' : 'التصحيح'}</h2><strong className="en" style={{ fontSize: 44, lineHeight: 1.1, color: color(last.score) }}>{mark(last.score)}/10</strong></div>
       {last.paid > 0 && <p>كسبت {pts(last.paid)}.</p>}{last.result.cards > 0 && <p>واتثبتت نقط كروتك: {pts(last.result.cards)}.</p>}
       <Kinds l={last.result.points} />
-      {Onward}
       <div>{last.result.points.map((p, i) => <div key={i} className="row line" style={{ alignItems: 'flex-start' }}><span className="chip" style={{ color: MARK[p.g][2], minWidth: 66, justifyContent: 'center', flex: 'none' }}>{p.of ? <span className="en" dir="ltr">{mark(p.got)}/{mark(p.of)}</span> : MARK[p.g][1]}</span><div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{KIND[p.k] && p.k !== 'idea' && <span className="mut" style={{ display: 'block' }}>{KIND[p.k]}</span>}<strong dir="auto" style={{ display: 'block', fontWeight: 600 }}>{p.p}</strong><span dir="auto" style={{ display: 'block' }}>{p.w}</span></div></div>)}</div>
       {last.result.mistakes.length > 0 && <div><h3>{last.result.typed ? 'غلطات في إجابتك' : 'غلطات في الورقة'}</h3><ul style={{ paddingInlineStart: 22, margin: 0 }}>{last.result.mistakes.map((m, i) => <li key={i} dir="auto">{m}</li>)}</ul></div>}
       {last.result.advice && <p dir="auto"><strong>ذاكر:</strong> {last.result.advice}</p>}
@@ -133,6 +132,6 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
       {Onward}
     </section>}
     {s?.tries.length > 1 && <p className="mut">درجاتك قبل كده: {s.tries.slice(1).map(t => mark(t.score)).join('، ')}</p>}
-    {last && Beside}
+    {last && !onward && Beside}
   </div>;
 }
