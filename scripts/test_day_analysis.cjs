@@ -24,7 +24,7 @@ const { Client } = require('pg'), assert = require('assert');
   // a student: own days only, and none of the admin pages
   const mine = await as(u, 'my_days'); assert.deepEqual(mine.days.map(x => [x.day, x.pts]), [[day(0), 10], [day(1), 0], [day(2), 5], [day(3), 100]]);
   assert.deepEqual((await as(v, 'my_days')).days.map(x => x.pts), [0, 0, 40]);
-  assert.equal((await as(u, 'site_stats')).spans.d3.came, 1);
+  assert.equal((await as(adm, 'site_stats')).spans.d3.came, 1);
   for (const [f, x] of [['admin_totals', [false, day(0)]], ['admin_people', [day(0), false]], ['admin_times', [null, false, day(0)]], ['admin_days', [366, false]]]) { await assert.rejects(as(u, f, x), /not_admin/); await assert.rejects(as(null, f, x, 'anon'), /permission denied/); }
   await assert.rejects(as(null, 'my_days', [], 'anon'), /permission denied/);
   console.log('ALL OK'); await a.end();
