@@ -5,7 +5,7 @@ import { Wait, Icon, Seg, num, dur, failText } from './ui.jsx';
 import { Line } from './chart.jsx';
 import { DayList } from './daylist.jsx';
 
-// "تحليل": the numbers of the whole site, for every student. The server sends totals only, never a name.
+// The numbers of the whole site: totals only, never a name. For the admin only since 2026-12-31 (0102).
 const cairo = (t, o) => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { ...o, timeZone: 'Africa/Cairo' }).format(new Date(t));
 const day = (d, o) => cairo(d + 'T12:00:00Z', o);
 const hour = t => cairo(t, { hour: 'numeric', minute: '2-digit' });

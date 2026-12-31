@@ -23,8 +23,8 @@ import { SupportSeen } from './donated.jsx';
 import { Invites } from './invite.jsx';
 import { BySubject } from './bysubject.jsx';
 
-// the students' page, shown here as a tab. It stays in its own file
-const Numbers = later(() => import('./numbers.jsx'), 'Numbers');
+// the numbers of the whole site in one look. It was a page of the students until 2026-12-31 (Raouf: nothing of the analysis is for them)
+const Numbers = later(() => import('./numbers.jsx'), 'Numbers', 1);
 
 // The analysis page. The server refuses it to anyone who is not an admin.
 export const pct = (a, b) => b ? Math.round(100 * a / b) : 0, times = n => `${num(n)} ${n > 2 && n < 11 ? 'مرات' : 'مرة'}`;
@@ -44,7 +44,7 @@ export function Stats({ app }) {
   const [tab, setTab] = useKept('stats.tab', 'now'), [admins, setAdmins] = useKept('stats.admins', false);
   return <><div className="row sp wrap"><h1>تحليل الموقع</h1><span className="chip" style={{ fontSize: 14 }}><Icon n="lock" s={16} />بيظهر للأدمن بس</span></div>
     <Find app={app} where="stats" />
-    <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg wrap v={tab} set={setTab} items={[['now', 'الملخص'], ['subject', 'كل مادة'], ['site', 'اللي الطلاب شايفينه'], ['sums', 'الإجماليات'], ['confused', 'مش فاهم'], ['opinions', 'رأي الطلاب'], ['people', 'كل طالب'], ['days', 'كل يوم'], ['study', 'أيام المذاكرة'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه'], ['grades', 'الدرجات'], ['invite', 'الدعوات'], ['support', 'بوب أب الدعم']]} /></div>
+    <div className="row wrap"><div style={{ flex: '1 1 300px' }}><Seg wrap v={tab} set={setTab} items={[['now', 'الملخص'], ['subject', 'كل مادة'], ['site', 'أرقام الموقع'], ['sums', 'الإجماليات'], ['confused', 'مش فاهم'], ['opinions', 'رأي الطلاب'], ['people', 'كل طالب'], ['days', 'كل يوم'], ['study', 'أيام المذاكرة'], ['times', 'مين ذاكر أكتر'], ['wrong', 'بيقعوا في إيه'], ['grades', 'الدرجات'], ['invite', 'الدعوات'], ['support', 'بوب أب الدعم']]} /></div>
       {!['now', 'site', 'grades', 'invite', 'support'].includes(tab) && <label className="row" style={{ gap: 8, minHeight: 44, cursor: 'var(--cur-on, pointer)' }}><input type="checkbox" checked={admins} onChange={e => setAdmins(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--pri)' }} />احسب الأدمن معاهم</label>}</div>
     {tab === 'now' ? <Overview app={app} /> : tab === 'subject' ? <BySubject admins={admins} /> : tab === 'site' ? <Suspense fallback={<Wait />}><Numbers inside /></Suspense> : tab === 'grades' ? <ResultsAdmin numbers /> : tab === 'invite' ? <Invites /> : tab === 'support' ? <SupportSeen /> : tab === 'confused' ? <Confused admins={admins} /> : tab === 'opinions' ? <><Opinions admins={admins} /><Ratings /><AfterAnswers /><HourAnswers numbers /></> : tab === 'sums' ? <Totals admins={admins} /> : tab === 'people' ? <Everyone admins={admins} /> : tab === 'days' ? <Days admins={admins} /> : tab === 'study' ? <StudyDays admins={admins} /> : tab === 'times' ? <Times admins={admins} /> : <Wrong admins={admins} />}</>;
 }
