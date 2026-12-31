@@ -10,7 +10,11 @@ import { Flag } from './support.jsx';
 import { Out, ExamNote, aim, essayOut } from './scope.jsx';
 import { FilmOf } from './films.jsx';
 
-const mark = n => String(Math.round(n)), color = n => n >= 7 ? 'var(--ok)' : n >= 5 ? 'var(--pri)' : 'var(--red)', MARK = [['none', 'ناقصة', 'var(--red)'], ['half', 'نصها', 'var(--pri)'], ['full', 'كاملة', 'var(--ok)']];
+const mark = n => String(Math.round(n * 2) / 2), color = n => n >= 7 ? 'var(--ok)' : n >= 5 ? 'var(--pri)' : 'var(--red)', MARK = [['none', 'ناقصة', 'var(--red)'], ['half', 'نصها', 'var(--pri)'], ['full', 'كاملة', 'var(--ok)']];
+
+// the kinds of marks of a detailed marking (supabase/functions/grade/parts.ts), and what the student got of each
+const KIND = { formula: 'القانون', numbers: 'الأرقام والتعويض', result: 'الناتج', idea: 'الفكرة' };
+const Kinds = ({ l }) => { const k = Object.keys(KIND).filter(x => l.some(p => p.k === x)), sum = (x, f) => mark(l.filter(p => p.k === x).reduce((n, p) => n + p[f], 0)); return k.length > 1 && <div className="row wrap" style={{ gap: 8 }}>{k.map(x => <span key={x} className="chip" style={{ fontSize: 14 }}>{KIND[x]} <strong className="en" dir="ltr">{sum(x, 'got')}/{sum(x, 'of')}</strong></span>)}</div>; };
 
 // finished: marked 5 or more, or the student pressed "done" on it
 const isDone = x => !!x.done || x.best >= 5;
@@ -114,8 +118,9 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
     {last && <section ref={res} className="card col" style={{ scrollMarginTop: 12 }}>
       <div className="row sp wrap"><h2>{s.tries.length > 1 ? 'آخر تصحيح' : 'التصحيح'}</h2><strong className="en" style={{ fontSize: 44, lineHeight: 1.1, color: color(last.score) }}>{mark(last.score)}/10</strong></div>
       {last.paid > 0 && <p>كسبت {pts(last.paid)}.</p>}{last.result.cards > 0 && <p>واتثبتت نقط كروتك: {pts(last.result.cards)}.</p>}
+      <Kinds l={last.result.points} />
       {Onward}
-      <div>{last.result.points.map((p, i) => <div key={i} className="row line" style={{ alignItems: 'flex-start' }}><span className="chip" style={{ color: MARK[p.g][2], minWidth: 66, justifyContent: 'center' }}>{MARK[p.g][1]}</span><div style={{ flex: 1, overflowWrap: 'anywhere' }}><strong dir="auto" style={{ display: 'block', fontWeight: 600 }}>{p.p}</strong><span dir="auto" style={{ display: 'block' }}>{p.w}</span></div></div>)}</div>
+      <div>{last.result.points.map((p, i) => <div key={i} className="row line" style={{ alignItems: 'flex-start' }}><span className="chip" style={{ color: MARK[p.g][2], minWidth: 66, justifyContent: 'center', flex: 'none' }}>{p.of ? <span className="en" dir="ltr">{mark(p.got)}/{mark(p.of)}</span> : MARK[p.g][1]}</span><div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{KIND[p.k] && p.k !== 'idea' && <span className="mut" style={{ display: 'block' }}>{KIND[p.k]}</span>}<strong dir="auto" style={{ display: 'block', fontWeight: 600 }}>{p.p}</strong><span dir="auto" style={{ display: 'block' }}>{p.w}</span></div></div>)}</div>
       {last.result.mistakes.length > 0 && <div><h3>{last.result.typed ? 'غلطات في إجابتك' : 'غلطات في الورقة'}</h3><ul style={{ paddingInlineStart: 22, margin: 0 }}>{last.result.mistakes.map((m, i) => <li key={i} dir="auto">{m}</li>)}</ul></div>}
       {last.result.advice && <p dir="auto"><strong>ذاكر:</strong> {last.result.advice}</p>}
       <FilmOf app={app} id={e.id} />
