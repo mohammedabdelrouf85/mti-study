@@ -17,8 +17,10 @@ const order = by => (a, b) => { const [p, q] = [by(a), by(b)], i = p.findIndex((
 const RANKS = [
   ['أكتر واحد ذاكر', 'الأكتر مذاكرة', 'وقت المذاكرة جوه المادة. وقت الفيديو من غير لمس الشاشة مابيتحسبش بعد دقيقة.', x => [x.secs], x => dur(x.secs), x => x.days > 1 && (x.days === 2 ? 'في يومين' : `في ${num(x.days)} ${x.days < 11 ? 'أيام' : 'يوم'}`)],
   ['أكتر واحد حل', 'الأكتر حل', 'MCQ وصح وغلط بالإعادة، ومعاهم المقالي اللي اتصحح أو الطالب علّم إنه خلصه.', x => [x.asks + x.essays + x.own, x.ok], x => asked(x.asks + x.essays + x.own), x => facts([x.qs > 0 && `${pct(x.ok, x.qs)}% صح من أول مرة`, x.still > 0 && `${num(x.still)} لسه غلط`, x.essays > 0 && `${essays(x.essays)} بمتوسط ${x.avg} من 10`, x.exams > 0 && `أحسن امتحان ${x.best}%`])],
-  ['أكتر واحد سمع شرح', 'الأكتر سماع للشرح', '', x => [x.watched, x.films, x.slides], x => x.films ? films(x.films) : slides(x.slides), x => facts([x.films > 0 && `شاف ${num(x.watched)} منهم لآخرهم`, x.films > 0 && x.slides > 0 && slides(x.slides)])],
+  ['أكتر واحد سمع شرح', 'الأكتر سماع للشرح', '', x => [x.films + x.watched, x.slides, x.fsecs], x => x.films ? films(x.films) : slides(x.slides), x => facts([x.films > 0 && `شاف ${num(x.watched)} منهم لآخرهم`, x.films > 0 && x.slides > 0 && slides(x.slides)])],
   ['أكتر واحد حل كروت', 'الأكتر حل على الكروت', 'عدد الكروت المختلفة اللي قلبها وقيّم نفسه فيها.', x => [x.cards, x.known], x => cards(x.cards), x => `عارف ${num(x.known)} منهم`]];
+// whoever is level with the first one
+const firsts = (list, by) => { const l = ranked(list, by); return l.filter(x => by(x).every((n, i) => n === by(l[0])[i])).slice(0, 3); };
 const ranked = (list, by) => list.filter(x => by(x).some(n => n > 0)).sort(order(by));
 
 function Rank({ list, r: [, title, note, by, main, more], said }) {
@@ -52,11 +54,11 @@ export function BySubject({ admins }) {
   // it opens on the subject of the next exam
   const [sub, setSub] = useKept('stats.subject', () => [...SUBJECTS].filter(s => at(s[1]) > Date.now() - 864e5 / 2).sort((a, b) => at(a[1]) - at(b[1]))[0]?.[4] || SUBJECTS[0][4]);
   const [v, wait] = useAsk('admin_subject', { p_subject: sub, p_admins: admins }), l = v?.list || [], sum = f => l.reduce((a, x) => a + x[f], 0), best = l.filter(x => x.ev > 1).sort((a, b) => b.mark - a.mark)[0];
-  const said = v && (v.films ? 'الفيديوهات اللي فتحها (التسجيل بدأ 30 ديسمبر)، والسلايدات من صفحة الشرح ومن خريطة ليلة الامتحان.' : 'السلايدات اللي عدّاها في خريطة ليلة الامتحان بس. الشرح اللي اتفتح من صفحته في المادة دي مش متسجل.');
+  const said = v && (v.films ? 'الفيديوهات اللي فتحها (التسجيل بدأ 30 ديسمبر)، واللي شافه لآخره محسوب مرتين في الترتيب. ومعاها السلايدات من صفحة الشرح ومن خريطة ليلة الامتحان.' : 'السلايدات اللي عدّاها في خريطة ليلة الامتحان بس. الشرح اللي اتفتح من صفحته في المادة دي مش متسجل.');
   return <><select aria-label="المادة" value={sub} onChange={e => setSub(e.target.value)}>{SUBJECTS.map(s => <option key={s[4]} value={s[4]}>{s[0]}</option>)}</select>
     {!v ? wait : !l.length ? <p className="card">لسه محدش ذاكر المادة دي.</p> : <div key={sub} className="col" style={{ gap: 'inherit' }}>
       {v.ended && <p className="mut">امتحان المادة دي خلص. الأرقام للقراية بس.</p>}
-      <section className="card"><h2>الأول في كل حاجة</h2>{[...RANKS.map(r => { const x = ranked(l, r[3])[0]; return [r[0], x, x && r[4](x)]; }), ['أعلى درجة متوقعة', best, best && `${range(best)[0]} إلى ${range(best)[1]}`]].map(([t, x, s]) => <div key={t} className="line row sp wrap" style={{ gap: '2px 14px' }}><span className="mut">{t}</span>{x ? <span className="row wrap" style={{ gap: '2px 12px' }}><Name x={x} /><span style={{ whiteSpace: 'nowrap' }}>{s}</span></span> : <span className="mut">لسه محدش</span>}</div>)}</section>
+      <section className="card"><h2>الأول في كل حاجة</h2>{[...RANKS.map(r => { const x = firsts(l, r[3]); return [r[0], x, x[0] && r[4](x[0])]; }), ['أعلى درجة متوقعة', best ? [best] : [], best && `${range(best)[0]} إلى ${range(best)[1]}`]].map(([t, x, s]) => <div key={t} className="line row sp wrap" style={{ gap: '2px 14px' }}><span className="mut">{t}</span>{x.length ? <span className="row wrap" style={{ gap: '2px 12px' }}>{x.map((y, i) => <Name key={y.u + i} x={y} />)}<span style={{ whiteSpace: 'nowrap' }}>{s}</span></span> : <span className="mut">لسه محدش</span>}</div>)}</section>
       <Boxes list={[['فتحوا المادة', num(l.length), `${people(l.filter(x => x.secs >= 600).length)} ذاكروا 10 دقايق أو أكتر`], ['وقت المذاكرة', dur(sum('secs'))], ['أسئلة اتحلت', num(sum('asks')), sum('qs') > 0 && `${pct(sum('ok'), sum('qs'))}% صح من أول مرة`], ['مقالي اتصحح', num(sum('essays'))], ['كروت', num(sum('cards'))]]} />
       <Marks v={v} />
       <div className="g2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(440px,100%),1fr))' }}>{RANKS.map(r => <Rank key={r[0]} list={l} r={r} said={said} />)}</div>

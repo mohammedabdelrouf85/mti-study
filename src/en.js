@@ -50,7 +50,7 @@ export default {
   "أحسن امتحان": "Best exam",
   "فيديوهات": "Videos",
   "عارفهم": "Known",
-  "الفيديوهات اللي فتحها (التسجيل بدأ 30 ديسمبر)، والسلايدات من صفحة الشرح ومن خريطة ليلة الامتحان.": "Videos opened (recorded since 30 December), and slides from the explanation page and the exam-night map.",
+  "الفيديوهات اللي فتحها (التسجيل بدأ 30 ديسمبر)، واللي شافه لآخره محسوب مرتين في الترتيب. ومعاها السلايدات من صفحة الشرح ومن خريطة ليلة الامتحان.": "Videos opened (recorded since 30 December); one watched to the end counts twice in the order. With them, slides from the explanation page and the exam-night map.",
   "السلايدات اللي عدّاها في خريطة ليلة الامتحان بس. الشرح اللي اتفتح من صفحته في المادة دي مش متسجل.": "Only slides passed in the exam-night map. Explanation opened from its own page is not recorded for this subject.",
   "لسه محدش ذاكر المادة دي.": "Nobody has studied this subject yet.",
   "امتحان المادة دي خلص. الأرقام للقراية بس.": "This subject's exam is over. The numbers are read only.",
