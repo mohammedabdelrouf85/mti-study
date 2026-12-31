@@ -17,7 +17,7 @@ const isDone = x => !!x.done || x.best >= 5;
 // the questions that give the tables and ask for the commands: their table sets start with T. They are a part of the essays, and older links open on them
 const isTable = x => !!x.db?.startsWith('T');
 // subjects where the answer can also be typed, and a paper can be several pages (the same list is in the grade function)
-export const TYPED = ['fin'];
+export const TYPED = ['fin', 'money'];
 const PAGES = 3, LONG = 4000;
 export const TableEssays = ({ app }) => <Essays app={app} tables />;
 
@@ -41,7 +41,7 @@ export function Essays({ app, tables }) {
   if (e) return <Essay key={e.id} app={app} e={e} before={beside(-1)} after={beside(1)} onMark={marked} next={step && !full(step) ? () => other() : null} pass={step ? () => other(true) : null} advance={step && full(step) ? app.advance : null} close={shut} />;
   return <><div className="col" style={{ gap: 6 }}><Back go={go}><span className="en">{name}</span></Back><h1>{TYPED.includes(sub) ? 'مقالي: اكتب أو صوّر' : 'مقالي بالكاميرا'}</h1><p>{TYPED.includes(sub) ? 'اكتب إجابتك هنا، أو حلها في ورقة وصوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.' : k === 'tables' ? 'قدامك الجدول، اكتب أوامر SQL المطلوبة في ورقة وصوّرها، وهتتصحح من 10.' : 'حل السؤال في ورقة، صوّرها، والذكاء الاصطناعي يصححها من 10 ويقولك ناقصك إيه.'}</p></div>
     <ExamNote sub={sub} />
-    {sub === 'fin' && <p className="mut">الأسئلة مترتبة من الأكتر توقعًا في تقديرنا، فابدأ من فوق.</p>}
+    {TYPED.includes(sub) && <p className="mut">الأسئلة مترتبة من الأكتر توقعًا في تقديرنا، فابدأ من فوق.</p>}
     {!l ? <Wait bad={bad} again={load} /> : <>
       {mix && <Seg v={k} set={setK} items={[['all', 'كل الأسئلة'], ['tables', 'جداول'], ['other', 'باقي المقالي']]} />}
       <div className="row sp wrap"><span className="chip" style={{ fontSize: 14 }}>{TYPED.includes(sub) ? <>إجابات النهارده: فاضلك {num(l.left)} من {num(l.of || 8)}</> : <>صور النهارده: فاضلك {num(l.left)} من {num(l.of || 8)}</>}</span><span className="mut">{`خلصت ${list.filter(isDone).length} من ${list.length}`}</span></div>

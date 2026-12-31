@@ -39,8 +39,9 @@ function Stepper({ name, v, k, by, set }) {
 // also some inside a timed round (share: the most of its study time). Finance most of all: there they come right after the explanation.
 // Up to 24 are marked in a day for the subject whose exam is next, and 8 for the others together (supabase/migrations/0094)
 const WRITE = { opts: [1, 2, 3, 5, 8], start: 2, share: .4 };
-const MORE = { fin: { essay: { opts: [1, 3, 5, 10, 15, 20], start: 5, share: .7, name: 'أسئلة المقالي', how: 'ركّز هنا، الامتحان مقالي. اكتب إجابتك أو صوّر ورقتك، وشوف ناقصك إيه.' } }, money: { essay: WRITE }, cost: { essay: WRITE }, prog: { essay: WRITE } };
-const EARLY = { fin: ['lesson', 'essay'] }, order = sub => [...new Set([...(EARLY[sub] || []), ...Object.keys(STEP)])].filter(k => k !== 'film'), called = (sub, k) => MORE[sub]?.[k]?.name || STEP[k].name;
+const WRITTEN = { essay: { opts: [1, 3, 5, 10, 15, 20], start: 5, share: .7, name: 'أسئلة المقالي', how: 'ركّز هنا، الامتحان مقالي. اكتب إجابتك أو صوّر ورقتك، وشوف ناقصك إيه.' } };
+const MORE = { fin: WRITTEN, money: WRITTEN, cost: { essay: WRITE }, prog: { essay: WRITE } };
+const EARLY = { fin: ['lesson', 'essay'], money: ['lesson', 'essay'] }, order = sub => [...new Set([...(EARLY[sub] || []), ...Object.keys(STEP)])].filter(k => k !== 'film'), called = (sub, k) => MORE[sub]?.[k]?.name || STEP[k].name;
 // a step of a chapter carries it as t
 const label = ({ sub, data }, s) => s.t ? `${called(sub, s.k)}: ${data.extra.topics[s.t] || ''}` : called(sub, s.k);
 // how many cards of a chapter are taken: half of it is never less than 20, where the chapter has them
@@ -115,7 +116,7 @@ function ByChapter({ app, timer, start, pick }) {
   const films = !!road?.length, lesson = lesson0 ?? (films ? 0 : Math.min(10, slides)), setFilm = v => { putFilm(v); if (v) setOld(v === 'old'); }, filmsOf = t => film ? (road || []).filter(x => x.t === t && !isDone(x)) : [];   // like the cards: only what is not done yet
   // new cards first. A chapter without new ones goes over the cards that are still being learned
   const cardsOf = t => { const k = count('cards', app, t) ? 'cards' : 'learn', left = count(k, app, t), want = PART[cards]?.(data.cards.filter(c => c.t === t).length) ?? cards; return { k, t, n: Math.min(want, left), done: 0 }; };
-  const of = t => [{ k: 'film', t, ids: filmsOf(t).map(x => x.id), n: filmsOf(t).length, done: 0 }, cardsOf(t), { k: 'essay', t, n: Math.min(essays, written(t)), done: 0 }].filter(s => s.n), road1 = all.filter(t => on.includes(t)).flatMap(of), lead = road1[0]?.k === 'film' ? 1 : 0;
+  const of = t => [{ k: 'film', t, ids: filmsOf(t).map(x => x.id), n: filmsOf(t).length, done: 0 }, cardsOf(t), { k: 'essay', t, n: Math.min(essays, written(app.sub, t)), done: 0 }].filter(s => s.n), road1 = all.filter(t => on.includes(t)).flatMap(of), lead = road1[0]?.k === 'film' ? 1 : 0;
   // slides that were asked for come after the first films
   const steps = [...road1.slice(0, lead), ...(lesson ? [{ k: 'lesson', n: lesson, done: 0 }] : []), ...road1.slice(lead)];
   const sum = steps.reduce((a, s) => a + (s.k === 'film' ? filmMins(filmsOf(s.t), film === 'old') : s.n * cost(s.k, app.sub)), 0), asks = steps.filter(s => s.k === 'essay').reduce((a, s) => a + s.n, 0), hours = Math.floor(sum / 60), rest = Math.round(sum % 60);

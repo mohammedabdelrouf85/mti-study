@@ -27,13 +27,15 @@ export const NIGHT = {
     ['Cash Budget وخطط التمويل', 'wc', 14, 'wc_cash:1,2,3,6,7,8,9,10,4,5 wc_policies:6,7,5'],
     ['Capital Budgeting وCash Flow', 'cb cf', 23, 'cb_methods:3,5,7,8,9,6 cb_options:3,4,5 cf_solved:4,5,6,7,11,12,13,14,8,9,10 cb_methods:4,10 cf_solved:1,2,3 cb_options:6,7,8,2,1 cb_methods:1,2'],
     ['باقي المادة (مش في ملف المراجعة)', 'ov div hyb wc', 5, 'wc_policies:1,2,4 ov_goal:4,2 ov_forms:4,1 wc_policies:3 ov_forms:3,2 ov_goal:3,7 div_policy:5,4 hyb_types:4,6']] },
+  // money is a written exam too (Raouf, 2026-12-31): the chapters of the question bank by importance, and what is not in it last. rev 1: the map without MCQ and true/false
+  money: { q: .75, e: 8, rev: 1, first: { films: ['lawms', 'lawmc', 'ms1', 'mc1'], essays: ['money:7ecb6c52c352', 'money:f0151180be51', 'money:fda737663524'], names: ['فيديوهات القوانين وأهم مسألتين', 'أهم 3 أسئلة'] }, stops: [
+    ['Money Supply', 'ms', 22, 'ms_measures:3,4,5 ms_solved:7,8,9 ms_measures:1,2 ms_solved:1,2,3,4,5,6'],
+    ['Money Creation', 'mc', 21, 'mc_theory:5,3,4 mc_solved:8,2,3 mc_theory:7,8,10 mc_solved:1,6,7,9 mc_theory:2,6,11,9,1 mc_solved:4,5,10'],
+    ['Central Bank والسياسة النقدية', 'cb', 18, 'cb_functions:2,1 cb_policy:5,2,3,4,8 cb_functions:4,6 cb_policy:1,6 cb_functions:3,5 cb_policy:7 cb_functions:7'],
+    ['Commercial Banks', 'comm', 18, 'comm_functions:4,5,6,3,9,10,11,8,1,7,2'],
+    ['Electronic Money وPublic Debt', 'em debt', 13, 'em_digital:2,1 debt_public:1,2 em_digital:3 debt_public:3,4,5'],
+    ['باقي المادة (مش في ملف المراجعة)', 'nat dem fin egy', 8, 'nat_functions:5,4 nat_systems:4,2 nat_functions:2 nat_systems:3 dem_classical:2,4 dem_keynes:1,3 nat_functions:3 nat_systems:5,6 dem_keynes:4,6']] },
   // write: how many written questions by hours, about twice those of FRAME, for the exams that were still to come on 2026-12-30 (asked by Raouf)
-  money: { q: .75, e: 6, write: { 2: 2, 3: 4, 4: 6, 6: 8, 8: 8, 10: 10 }, stops: [
-    ['Electronic Money وPublic Debt وطبيعة النقود', 'em debt nat dem fin egy', 24, 'em_digital:2,1 debt_public:1 nat_functions:5,4 debt_public:2 nat_systems:4,2 nat_functions:2 em_digital:3 debt_public:3,4,5 nat_systems:3 dem_classical:2,4 dem_keynes:1,3 nat_functions:3 nat_systems:5,6 dem_keynes:4,6'],
-    ['Commercial Banks', 'comm', 21, 'comm_functions:4,5,6,3,9,10,11,8,1,7,2'],
-    ['Money Supply', 'ms', 20, 'ms_measures:3,4,5 ms_solved:1,2,3 ms_measures:1,2 ms_solved:7,8,9,4,5,6'],
-    ['Central Bank والسياسة النقدية', 'cb', 19, 'cb_functions:2,1 cb_policy:5,2,3,4,8 cb_functions:4,6 cb_policy:1,6 cb_functions:3,5 cb_policy:7 cb_functions:7'],
-    ['Money Creation', 'mc', 16, 'mc_theory:5,3,4 mc_solved:8,2,3 mc_theory:7,8,10 mc_solved:1,6,7,9 mc_theory:2,6,11,9,1 mc_solved:4,5,10']] },
   cost: { q: 1.5, e: 10, write: { 2: 2, 3: 4, 4: 6, 6: 8, 8: 8, 10: 10 }, stops: [
     ['تدفق التكاليف وتصنيفها', 'stmt class basic', 38, 'stmt_flow:1,5 class_costs:5,6 class_behavior:4 stmt_flow:3,4,6,7 class_costs:1,4 basic_concepts:1 stmt_flow:8,9 class_behavior:6,7,2,3 class_costs:8,2,3,9 stmt_flow:2,10 basic_concepts:4,5 class_behavior:5,8 class_costs:7 basic_concepts:2,3'],
     ['تقييم المخزون وEOQ', 'inv eoq', 18, 'inv_methods:1,2,3,4,5 eoq_model:3,4 inv_ias:5,1,2 eoq_model:2 inv_ias:6,3,4 inv_methods:6 eoq_model:5,1'],

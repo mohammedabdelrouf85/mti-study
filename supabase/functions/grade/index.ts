@@ -4,7 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];   // the second has its own free daily share
-const TYPED = ["fin"];   // the same list is in src/essay.jsx
+const TYPED = ["fin", "money"];   // the same list is in src/essay.jsx
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const say = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: cors });
 const str = { type: "string" };
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   const image = typed ? "" : String(b?.image ?? ""); if (!typed && !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(image)) return say({ error: "photo" });   // a JPEG and nothing else
   const s = await db.rpc("essay_begin", { p_user: me.data.user.id, p_id: id }); if (s.error) { console.error(s.error.message); return say({ error: "server" }, 500); }
   if (s.data.error) return say({ error: s.data.error });
-  const o = await ask(key, image, answer, s.data.w, s.data.tables, b?.lang === "en", subject === "fin"), end = async (state: string, score: number | null, result: unknown) => { const r = await db.rpc("essay_end", { p_try: s.data.try, p_state: state, p_score: score, p_result: result }); if (r.error) console.error(r.error.message); return !r.error; };
+  const o = await ask(key, image, answer, s.data.w, s.data.tables, b?.lang === "en", TYPED.includes(subject)), end = async (state: string, score: number | null, result: unknown) => { const r = await db.rpc("essay_end", { p_try: s.data.try, p_state: state, p_score: score, p_result: result }); if (r.error) console.error(r.error.message); return !r.error; };
   if (!o || (typed && !o.points.length)) { await end("failed", null, null); return say({ error: "essay_busy" }); }
   if (!o.readable && !typed) { await end("unread", null, null); return say({ error: "essay_unread" }); }
   const points = o.points.slice(0, 10).map((p) => ({ p: cut(p.point, 300), w: cut(p.why, 400), g: p.got === "full" ? 2 : p.got === "half" ? 1 : 0 }));

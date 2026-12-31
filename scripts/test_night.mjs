@@ -1,5 +1,5 @@
 // The maps of the exam night. Usage: node scripts/test_night.mjs [folder with <key>.lessons.json] [folder with <key>.json and <key>.tf.json]
-import fs from 'fs'; import assert from 'assert'; import { HOURS, NIGHT, map, slides } from '../src/night-maps.js'; import { noMcq } from '../src/only.js'; import { road } from '../src/chapters.js';
+import fs from 'fs'; import assert from 'assert'; import { HOURS, NIGHT, map, slides } from '../src/night-maps.js'; import { noMcq } from '../src/only.js'; import { road, chapter, written } from '../src/chapters.js';
 const [, , L, S] = process.argv, json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 for (const [k, N] of Object.entries(NIGHT)) {
   const les = L && json(`${L}/${k}.lessons.json`), D = S && json(`${S}/${k}.json`), T = S && json(`${S}/${k}.tf.json`), pages = les && Object.fromEntries((les.lessons || les).map(x => [x.id, x.data.pages.length]));
@@ -17,4 +17,7 @@ for (const h of HOURS) { const films = [[3, 1.2, 1.1], [2.5, 1.2, 1.2, 1.1], [1.
   assert.deepEqual(r([a, o, n]), ['foust,coc,,foust', 'lev4,lev,,lev4', 'npv,cb,,npv']); assert.deepEqual(r([a2, n2, a, o, n]), ['foust,coc,foust2,foust', 'npv,cb,npv2,npv', 'lev4,lev,,lev4']); assert.deepEqual(r([a, o, n, n2, a2]), ['foust,coc,foust2,foust', 'lev4,lev,,lev4', 'npv,cb,npv2,npv']); assert.deepEqual(r([a2]), ['foust2,coc,foust2,']); }
 // the opening: films of the formulas and of the three most expected questions, then these questions. The minutes and the number of written questions stay
 for (const h of HOURS) for (const open of [13, 5, 0]) { const films = [[2.7, 2.7], [2.4, 2.4], [2, 2.5, 2], [2.4, 2.6, 2.4], [2.4, 2.6], []], m = map('fin', h, films, open), n = l => l.filter(b => b.k === 'essay').reduce((a, b) => a + b.n, 0); assert.equal(m.reduce((a, b) => a + b.mins, 0), h * 60); assert.equal(n(m), n(map('fin', h, films))); assert.deepEqual(m.slice(0, 2).map(b => b.k), open ? ['films', 'essay'] : ['essay', 'stop']); m.forEach(b => assert(b.mins > 0 && b.n !== 0 && !(b.sm < 3 - 1e-9), `${h} ${open} ${b.k}`)); console.log('opening', h, m.map(b => b.k === 'stop' ? `${b.f || 0}+${b.n[0]}+${b.n[1]}` : `${b.k} ${b.n || ''} ${b.mins}`).join(' | ')); }
+// Money opens the same way, and each of its written questions has a chapter of the map
+for (const h of HOURS) { const m = map('money', h, [[2.7], [2.9], [2.4], [2.4], [2, 2], []], 9); assert.equal(m.reduce((a, b) => a + b.mins, 0), h * 60); assert.deepEqual(m.slice(0, 2).map(b => b.k), ['films', 'essay']); m.forEach(b => assert(b.mins > 0 && b.n !== 0 && !(b.sm < 3 - 1e-9), `${h} ${b.k}`)); }
+NIGHT.money.first.essays.concat(NIGHT.fin.first.essays).forEach(id => assert(chapter(id), id)); assert.equal(written('money', 'ms') + written('money', 'mc') + written('money', 'cb') + written('money', 'comm') + written('money', 'em') + written('money', 'debt') + written('money', 'nat'), 97); assert.equal(written('fin', 'coc') > 20, true);
 console.log('ALL OK');
