@@ -90,12 +90,15 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
   const [own, setOwn] = useState(!!e.done), tick = on => act(async () => { await rpc('essay_mark', { p_id: e.id, p_on: on }); setOwn(on); onMark?.(on); }, setBusy);
   const last = s?.tries[0], good = e.best >= 5 || s?.tries.some(t => t.score >= 5), Pick = ({ cam, cls, children }) => <label className={`btn ${cls}`} style={{ cursor: 'var(--cur-on, pointer)' }}><Icon n="camera" />{children}<input type="file" accept="image/*" {...(cam ? { capture: 'environment' } : {})} onChange={take} disabled={busy} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} /></label>;
   const Beside = (before || after) && <div className="row sp"><button className="btn gh" disabled={!before || busy} onClick={before}>اللي قبله</button><button className="btn gh" disabled={!after || busy} onClick={after}>اللي بعده</button></div>;
+  // the way on after an answer was marked, or after "done" was pressed: the next step of a plan, the next question of a step, or the one after it in the list
+  const onward = advance || next || after, Onward = onward && <button className="btn" disabled={busy} onClick={onward} style={{ alignSelf: 'flex-start' }}>{advance ? 'الخطوة الجاية' : next ? nextName : 'السؤال اللي بعده'}</button>;
   return <div className="col" style={{ maxWidth: 820, width: '100%', margin: '0 auto', gap: 18 }}>
     <button onClick={close} className="row" style={{ gap: 6, minHeight: 44, color: 'var(--mut)' }}><Icon n="back" s={18} />{back}</button>
     <div className="col"><div className="row sp"><span className="row" style={{ gap: 8 }}><strong>سؤال {e.i + 1}</strong><Out on={essayOut(app.sub, e)} /></span><Flag k="essay" id={e.id} /></div><Html className="q" lang="en" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[0], 1)} /><Html lang="ar" style={{ whiteSpace: 'pre-line' }} h={fmt(e.q[1])} /><Tables t={data.extra.tables?.[e.db]} open={innerWidth > 820 || !!e.db?.startsWith('T')} /></div>
     {s && (own || good || onMark) && (own || good ? <div className="row wrap"><span className="chip" style={{ color: 'var(--ok)' }}>خلصته</span>{own && !good && <button disabled={busy} onClick={() => tick(false)} style={{ minHeight: 44, color: 'var(--mut)', textDecoration: 'underline', textUnderlineOffset: 5 }}>شيل العلامة</button>}</div> : <div className="row wrap"><button className="btn gh" disabled={busy} onClick={() => tick(true)}>خلصت السؤال ده</button><span className="mut">لو حليته مع نفسك. النقط بتيجي بالتصحيح بس.</span></div>)}
+    {own && !last && Onward}
     {Beside}
-    {pass && !last && <button onClick={pass} disabled={busy} style={{ minHeight: 44, alignSelf: 'flex-start', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>سؤال تاني</button>}
+    {pass && !last && !own && <button onClick={pass} disabled={busy} style={{ minHeight: 44, alignSelf: 'flex-start', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 5 }}>سؤال تاني</button>}
     <section className="card col">
       {more && <Seg v={mode} set={v => { setMode(v); setErr(''); }} items={[['photo', 'صوّر الورقة'], ['type', 'اكتب الإجابة']]} />}
       {typing ? <><h2>{last ? 'حلها تاني' : 'اكتب إجابتك'}</h2>
@@ -111,7 +114,7 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
     {last && <section ref={res} className="card col" style={{ scrollMarginTop: 12 }}>
       <div className="row sp wrap"><h2>{s.tries.length > 1 ? 'آخر تصحيح' : 'التصحيح'}</h2><strong className="en" style={{ fontSize: 44, lineHeight: 1.1, color: color(last.score) }}>{mark(last.score)}/10</strong></div>
       {last.paid > 0 && <p>كسبت {pts(last.paid)}.</p>}{last.result.cards > 0 && <p>واتثبتت نقط كروتك: {pts(last.result.cards)}.</p>}
-      {(next || advance) && <button className="btn" onClick={advance || next} style={{ alignSelf: 'flex-start' }}>{advance ? 'الخطوة الجاية' : nextName}</button>}
+      {Onward}
       <div>{last.result.points.map((p, i) => <div key={i} className="row line" style={{ alignItems: 'flex-start' }}><span className="chip" style={{ color: MARK[p.g][2], minWidth: 66, justifyContent: 'center' }}>{MARK[p.g][1]}</span><div style={{ flex: 1, overflowWrap: 'anywhere' }}><strong dir="auto" style={{ display: 'block', fontWeight: 600 }}>{p.p}</strong><span dir="auto" style={{ display: 'block' }}>{p.w}</span></div></div>)}</div>
       {last.result.mistakes.length > 0 && <div><h3>{last.result.typed ? 'غلطات في إجابتك' : 'غلطات في الورقة'}</h3><ul style={{ paddingInlineStart: 22, margin: 0 }}>{last.result.mistakes.map((m, i) => <li key={i} dir="auto">{m}</li>)}</ul></div>}
       {last.result.advice && <p dir="auto"><strong>ذاكر:</strong> {last.result.advice}</p>}
@@ -119,6 +122,7 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
       <details><summary>الإجابة النموذجية</summary>{s.model.s ? <pre className="code">{s.model.s}</pre> : <div className="col"><Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(s.model.a[0], 1)} /><Html lang="ar" h={body(s.model.a[1])} /></div>}</details>
       <details><summary>{last.result.typed ? 'إجابتك اللي كتبتها' : 'اللي اتقرا من ورقتك'}</summary><p dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{last.result.text}</p></details>
       <p className="mut">التصحيح بالذكاء الاصطناعي وممكن يغلط. قارن بالإجابة النموذجية.</p>
+      {Onward}
     </section>}
     {s?.tries.length > 1 && <p className="mut">درجاتك قبل كده: {s.tries.slice(1).map(t => mark(t.score)).join('، ')}</p>}
     {last && Beside}
