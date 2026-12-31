@@ -573,6 +573,7 @@ export default {
   'لما تخلص دوس خلصت. لو اتفرجت عليه للآخر هتاخد {0}.': 'Press Finish when you finish. Watch it to the end and you get {0}.',
   'Electronic Money وPublic Debt': 'Electronic Money and Public Debt', 'فيديوهات القوانين وأهم مسألتين': 'Films of the formulas and the 2 main exercises', 'أهم 3 أسئلة': 'The 3 main questions',
   'فيديوهات القوانين وأكتر 3 مسائل متوقعة': 'Films of the formulas and the 3 most expected questions', 'أكتر 3 مسائل متوقعة': 'The 3 most expected questions',
+  'القانون': 'Formula', 'الأرقام والتعويض': 'Numbers', 'الناتج': 'Result', 'الفكرة': 'Idea',
   'lessons.jsx|خلصت': 'Finished', 'جزء في الشرح': 'parts of the explanation',
   '، سلايد': ', slide',
   'شيل العلامة': 'Remove the mark',
