@@ -66,7 +66,7 @@ export const openPlan = (p, sub) => { if (!p || p.end || !p.steps.some(s => shut
 export const nextStep = (p, app, from = p.i + 1) => p.steps.findIndex((s, i) => i >= from && !full(s) && count(s.k, app, s.t) > 0);
 const Num = ({ children, on }) => <span className="en" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', fontWeight: 700, background: on ? 'var(--pri)' : 'var(--soft)', color: on ? 'var(--onpri)' : 'var(--ink)' }}>{children}</span>;
 
-export function Plan({ app, days }) {
+export function Plan({ app, days, second }) {
   const { plan, setPlan, runPlan } = app, kinds = order(app.sub).filter(k => !shutStep(app.sub, k)).filter(k => k !== 'lesson' && k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0);
   // the explanation goes up by 10 to the last slide of the subject, the other steps have their own short lists. With a timer only what fits in its study time
   const [pick, setPick] = useState(mode), [mine, setMine] = useState(own);
@@ -98,7 +98,7 @@ export function Plan({ app, days }) {
   if (CHAPTERS[app.sub]) return <ByChapter app={app} timer={timer} start={start} pick={pick === 'c' ? mine.len : pick} />;
   return <section className="card col" style={{ borderColor: 'var(--pri)' }}>
     <ExamNote sub={app.sub}>الخطة بتختار من الشباتر دي بس.</ExamNote>
-    <div><h2>تبدأ منين؟</h2><p>اختار العدد ودوس ابدأ، وهتدخل خطوة ورا خطوة بالترتيب ده. الأهم والمتوقع بييجي الأول.</p>{days > 0 && left + qs > 0 && <p className="mut">{days > 1 ? `فاضل ${days} ${days > 10 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'} على الامتحان. `.replace('2 يومين', 'يومين') : 'الامتحان قرب جدًا. '}عشان تلحق المادة كلها محتاج {num(day(left))} {noMcq(app.sub) ? 'كارت في اليوم.' : <>كارت و{num(day(qs))} سؤال في اليوم.</>}</p>}</div>
+    <div><h2>{second ? 'أو اعمل خطة مذاكرة' : 'تبدأ منين؟'}</h2><p>اختار العدد ودوس ابدأ، وهتدخل خطوة ورا خطوة بالترتيب ده. الأهم والمتوقع بييجي الأول.</p>{days > 0 && left + qs > 0 && <p className="mut">{days > 1 ? `فاضل ${days} ${days > 10 ? 'يوم' : days === 2 ? 'يومين' : 'أيام'} على الامتحان. `.replace('2 يومين', 'يومين') : 'الامتحان قرب جدًا. '}عشان تلحق المادة كلها محتاج {num(day(left))} {noMcq(app.sub) ? 'كارت في اليوم.' : <>كارت و{num(day(qs))} سؤال في اليوم.</>}</p>}</div>
     <div className="col" style={{ gap: 8 }}>{timer}
       {len > 0 && <><p className="mut">ولما الجولة تبدأ، زرار فوكس مود في التايمر بيخفي الإشعارات والأونلاين لحد ما وقت المذاكرة يخلص.</p><p className="mut">اختار اللي يكفي الجولة. اللي مايدخلش في الوقت الفاضل مش هتقدر تختاره.</p><p role="status">اخترت حوالي <strong>{minutes(mins(used))}</strong> من {len}، وفاضل <strong>{minutes(len - mins(used))}</strong>.</p><span className="meter" style={{ display: 'block' }}><i style={{ '--p': Math.min(100, 100 * used / len) }} /></span></>}
     </div>

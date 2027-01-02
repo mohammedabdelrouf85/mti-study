@@ -29,6 +29,7 @@ import { spot, place, leave, forget, keepScroll, restore, track, canBack, before
 import { popup, stillHere } from './popups.js';
 import { aim, isOut } from './scope.jsx';
 import { inside, noMcq } from './only.js';
+import { visit } from './start.jsx';
 import { SUBJECTS, at as examAt, Home, Subject, Board, Admin, Modal } from './pages.jsx';
 
 // pages that are not needed to start: each one is its own small file, brought when the site is calm or when it is opened
@@ -137,6 +138,7 @@ function App() {
     leave(); want.current = ok && p.want || ''; topic.current = ok && p.about || ''; first.current = ok && p.first || ''; setTurn(n => n + 1); scrollTo(0, 0); if (!ok) return setPage('home');
     setWho(p.who || ''); setDuel(p.duel || ''); setFrom(p.from || null); if (study) bring(p.sub, inside(p.sub, p.page)); else { asked.current++; setPage(p.page); } restore(p.k, p.y);
   };
+  useEffect(() => { if (id && sub) visit(me, sub, page); }, [page, sub]);   // for the "start from here" button
   // where this tab is, for the next refresh
   useEffect(() => { if (user) place({ id: user, page, sub, about: topic.current, first: first.current, want: want.current, who, duel, from }); }, [user, page, sub, turn, who, duel, from]);
   // back after a refresh: a page inside a subject needs the subject again. It waits for the fresh answer of the server (new content has a new version); with the net down it waits on the same page
