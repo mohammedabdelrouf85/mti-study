@@ -3,7 +3,8 @@ import { shows, show } from './api.js';
 import { Icon, failText } from './ui.jsx';
 import './show.css';
 
-const RATES = [1, 1.25, 1.5], clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const RATES = [1, 1.25, 1.5], SLOWER = ['money', 'cost', 'prog'], clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+// 0.75 is only for the subjects whose exam was still ahead when it was added: a finished subject stays as it was
 // a moment of silence, played inside the tap: phones then let the same player start later, when the voice has arrived
 const HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 
@@ -32,7 +33,7 @@ export function Show({ id, label = 'اسمع الشرح بالصوت والحر�
       const s = d.scene; stage.current.replaceChildren(); sc.current = new Scene(stage.current, s, s.time); sc.current.below = say.current; sc.current.ci = -1; draw(); setSt('wait'); a.play().catch(() => {});   // refused: the play button is there
     } catch (e) { if (alive.current) { setSt('off'); setBad(failText(e)); } }
   };
-  const toggle = () => st === 'on' ? au.current.pause() : au.current.play().catch(() => {}), speed = () => { const r = RATES[(RATES.indexOf(rate) + 1) % RATES.length]; setRate(r); au.current.playbackRate = r; };
+  const toggle = () => st === 'on' ? au.current.pause() : au.current.play().catch(() => {}), speed = () => { const all = SLOWER.includes(id.split('_')[0]) ? [...RATES, 0.75] : RATES, r = all[(all.indexOf(rate) + 1) % all.length]; setRate(r); au.current.playbackRate = r; };
   if (!info) return null;
   return <section ref={root} className={`show ${full ? 'full' : ''} ${small ? 'small' : ''}`} aria-label="شرح بالصوت والحركة">
     {!open && <button className="btn" disabled={st === 'load'} onClick={start} style={{ width: '100%' }}><Icon n="play" />{st === 'load' ? 'الشرح بينزل...' : <>{label} <bdi>{clock(info[1])}</bdi></>}</button>}
