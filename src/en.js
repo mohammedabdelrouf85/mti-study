@@ -675,4 +675,5 @@ export default {
   'بعد المقالي': 'after a written question',
   'مستنية سؤال مقالي:': 'Waiting for a written question:',
   'سؤال مقالي دلوقتي': 'Written question now',
+  'أو اعمل خطة مذاكرة': 'Or make a study plan', 'الشرح: السلايد وترجمته وشرحه في نقط. فاضلك {0} سلايد.': 'Lessons: each slide with what it says and the idea in points. Slides left: {0}.', 'فلاش كاردز: فاضلك {0} كارت جديد.': 'Flashcards. New cards left: {0}.', 'أسئلة MCQ: فاضلك {0} سؤال.': 'Multiple choice. Questions left: {0}.', 'صح وغلط: فاضلك {0} سؤال.': 'True or false. Questions left: {0}.', 'أسئلة المقالي: اكتب إجابتك أو صوّر ورقتك، وتتصحح من 10.': 'Written questions: type your answer or photograph your paper. It is marked out of 10.', 'غلطاتك: {0} سؤال تحلهم تاني.': 'Your mistakes. Questions to solve again: {0}.', 'كروت لسه بتتعلمها: راجعها تاني.': 'Cards you are still learning: go over them again.', 'امتحان شامل: خلصت الجديد، جرّب نفسك بالوقت.': 'Full exam: nothing new is left, so test yourself against the clock.', 'خطتك شغالة: {0}.': 'Your plan is running: {0}.', 'كمّل من هنا': 'Continue from here', 'ابدأ من هنا': 'Start here',
 };
