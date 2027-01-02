@@ -24,7 +24,7 @@ function build(app, h) {
   const take = (list, state, n) => { const rank = x => state[x.id] === 0 ? 0 : state[x.id] === undefined ? 1 : 2, l = list.filter(x => !used.has(x.id)).map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(x => x[2].id); l.forEach(id => used.add(id)); return l; };
   const steps = [], blocks = map(sub, h), have = new Set((data.lessons?.list || []).map(l => l.id));
   blocks.forEach((b, i) => {
-    if (b.k !== 'stop') { steps.push({ b: i, k: b.k, mins: b.mins, n: b.n || 0, ids: b.k === 'mini' ? null : [] }); return; }
+    if (b.k !== 'stop') { steps.push({ b: i, k: b.k, mins: b.mins, n: b.n || 0, ...(b.from && { from: b.from }), ids: b.k === 'mini' ? null : [] }); return; }
     const s = N.stops[b.i], t = s[1].split(' '), of = a => a.filter(x => t.includes(x.t)), [l, c, q, f] = b.n;
     [['slides', slides(sub, s).slice(0, l).filter(x => have.has(x[0])), l], ['cards', take(of(data.cards), me.cards, c), c], ['mcq', take(of(data.qs), me.qs, q), q * N.q], ['tf', take(of(data.tf), me.qs, f), f / 3]].forEach(([k, ids, m]) => ids.length && steps.push({ b: i, k, ids, mins: m }));
   });
@@ -127,7 +127,7 @@ function Fix({ app, s, r, at, next }) {
 function Write({ app, s, r, at, next }) {
   const { sub } = app, [l, setL] = useState(null), [bad, setBad] = useState(''), [e, setE] = useState(null), load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(setL).catch(x => setBad(failText(x))); };
   useEffect(() => { if (!e) load(); }, [e]);
-  useEffect(() => { if (!l || s.ids.length) return; const list = l.list.filter(x => !essayOut(sub, x)), first = NIGHT[sub].essays || [], ids = [...first.filter(id => list.some(x => x.id === id)), ...list.filter(x => !first.includes(x.id)).sort((a, b) => (a.tries > 0) - (b.tries > 0)).map(x => x.id)].slice(0, s.n); app.setNight(x => ({ ...x, steps: x.steps.map((y, i) => i === x.i ? { ...y, ids } : y) })); }, [l]);
+  useEffect(() => { if (!l || s.ids.length) return; const list = l.list.filter(x => !essayOut(sub, x)), first = NIGHT[sub].essays || [], ids = [...first.filter(id => list.some(x => x.id === id)), ...list.filter(x => !first.includes(x.id)).sort((a, b) => (a.tries > 0) - (b.tries > 0)).map(x => x.id)].slice(s.from || 0, (s.from || 0) + s.n); app.setNight(x => ({ ...x, steps: x.steps.map((y, i) => i === x.i ? { ...y, ids } : y) })); }, [l]);
   const q = l?.list.find(x => x.id === s.ids[r.at]);
   if (e) return <Essay app={app} e={e} close={() => { setE(null); scrollTo(0, 0); }} back="ارجع للمراجعة" />;
   if (!q) return l && s.ids.length ? <Center><h2>خلصت المقالي</h2><button className="btn" onClick={next}>كمّل</button></Center> : <div className="col"><Wait bad={bad} again={load} /></div>;

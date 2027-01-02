@@ -31,7 +31,7 @@ function Stepper({ name, v, k, by, set }) {
     {side(Math.floor(v / by) * by + by, `زوّد: ${name}`, '+')}</span></div>;
 }
 // finance has many more written questions, so its plan offers more of them
-const MORE = { fin: { essay: { opts: [1, 3, 5, 10], start: 3, how: 'اكتب إجابتك أو صوّر ورقتك، وشوف ناقصك إيه.' } } };
+const MORE = { fin: { essay: { opts: [1, 3, 5, 10], start: 10, how: 'اكتب إجابتك أو صوّر ورقتك، وشوف ناقصك إيه.' } } };
 const START = { lesson: 10, due: 10, learn: 10, cards: 10, mcq: 10, tf: 10, wrong: 10, essay: 1, exam: 0 };
 // slides count only where the explanation is open to this student
 // new things, and the ones still being learned or got wrong, are counted only from what the exam covers
@@ -50,7 +50,7 @@ export const nextStep = (p, app, from = p.i + 1) => p.steps.findIndex((s, i) => 
 const Num = ({ children, on }) => <span className="en" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', fontWeight: 700, background: on ? 'var(--pri)' : 'var(--soft)', color: on ? 'var(--onpri)' : 'var(--ink)' }}>{children}</span>;
 
 export function Plan({ app, days }) {
-  const { plan, setPlan, runPlan } = app, kinds = Object.keys(STEP).filter(k => k !== 'lesson' && k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0);
+  const { plan, setPlan, runPlan } = app, kinds = Object.keys(STEP).filter(k => k !== 'lesson' && k !== 'due' && k !== 'learn' && k !== 'cards' && k !== 'mcq' && k !== 'tf' || count(k, app) > 0).sort((a, b) => !!MORE[app.sub]?.[b] - !!MORE[app.sub]?.[a]);   // where a subject leans on a step, it comes first
   // the explanation goes up by 10 to the last slide of the subject, the other steps have their own short lists. With a timer only what fits in its study time
   const [pick, setPick] = useState(mode), [mine, setMine] = useState(own);
   const time = (p, o = mine) => p === 'c' ? o.len * o.n : p;   // all the study minutes of the timer
