@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { OLD, tally, rules as partRules, schema as partSchema } from "./parts.ts";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];   // the second has its own free daily share
-const TYPED = ["fin", "money"], CALC = [...TYPED, "cost", "prog"];   // TYPED is in src/essay.jsx too
+const TYPED = ["fin", "money", "prog"], CALC = ["fin", "money", "cost", "prog"];   // TYPED is in src/essay.jsx too
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const say = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: cors });
 const str = { type: "string" };
@@ -25,7 +25,7 @@ type Mark = { readable: boolean; text: string; points: { point: string; why: str
 
 async function ask(key: string, image: string, answer: string, w: Record<string, unknown>, tables: unknown, en: boolean, fin: boolean, detail: boolean, calc: boolean): Promise<Mark | null> {
   const task = `Question:\n${(w.q as string[]).join("\n")}\n${tables ? `Tables it uses:\n${JSON.stringify(tables)}\n` : ""}\nModel answer:\n${w.s ?? (w.a as string[][]).map((x) => x.join("\n")).join("\n\n")}`;
-  const body = JSON.stringify({ systemInstruction: { parts: [{ text: detail ? partRules(en, !!answer, calc) : rules(en, !!answer, fin) }] }, contents: [{ role: "user", parts: [{ text: task }, answer ? { text: `The student's typed answer:\n${answer}` } : { inlineData: { mimeType: "image/jpeg", data: image } }] }],
+  const body = JSON.stringify({ systemInstruction: { parts: [{ text: detail ? partRules(en, !!answer, calc, w.db === "code") : rules(en, !!answer, fin) }] }, contents: [{ role: "user", parts: [{ text: task }, answer ? { text: `The student's typed answer:\n${answer}` } : { inlineData: { mimeType: "image/jpeg", data: image } }] }],
     generationConfig: { responseMimeType: "application/json", responseJsonSchema: detail ? partSchema : schema, thinkingConfig: { thinkingLevel: "MEDIUM" }, maxOutputTokens: 8192 } });
   for (const m of MODELS) {
     try {
