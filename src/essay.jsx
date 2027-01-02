@@ -21,7 +21,17 @@ const isDone = x => !!x.done || x.best >= 5;
 // the questions that give the tables and ask for the commands: their table sets start with T. They are a part of the essays, and older links open on them
 const isTable = x => !!x.db?.startsWith('T');
 // subjects where the answer can also be typed, and a paper can be several pages (the same list is in the grade function)
-export const TYPED = ['fin', 'money'];
+export const TYPED = ['fin', 'money', 'prog'];
+// "write the code" questions: the answer is a program (asked by a student, 2026-12-29: most exam ideas come as writing code)
+const isCode = x => x.db === 'code', KEYS = ['{', '}', '(', ')', '[', ']', ';', '<<', '>>', '<', '>', '=', '+', '-', '*', '/', '%', '"', "'", '!', '&', '|', '#'];
+// which of the two lists a question belongs to, when a subject mixes them
+const special = x => isTable(x) ? 'tables' : isCode(x) ? 'code' : null, pick = (l, k) => { const s = l.map(special).find(Boolean); return !s || k === 'all' || k !== 'other' && k !== s ? l : l.filter(x => k === 'other' ? !special(x) : special(x) === k); };
+// on a phone the signs of C++ are two screens away on the keyboard, so they sit under the box
+function Code({ text, setText, busy }) {
+  const box = useRef(null), put = v => { const t = box.current, a = t.selectionStart, b = t.selectionEnd; setText(text.slice(0, a) + v + text.slice(b)); requestAnimationFrame(() => { t.focus(); t.setSelectionRange(a + v.length, a + v.length); }); };
+  return <><textarea ref={box} className="code" dir="ltr" rows={14} maxLength={LONG} value={text} onChange={x => setText(x.target.value)} disabled={busy} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="#include <iostream>" aria-label="اكتب الكود" style={{ width: '100%', textAlign: 'left' }} />
+    <div className="row" dir="ltr" style={{ gap: 6, overflowX: 'auto', paddingBottom: 6 }}>{['    ', ...KEYS].map(k => <button key={k} type="button" className="btn gh" disabled={busy} onClick={() => put(k)} style={{ flex: 'none', minWidth: 44, minHeight: 44, padding: '0 10px', fontFamily: 'monospace' }}>{k === '    ' ? 'Tab' : k}</button>)}</div></>;
+}
 const PAGES = 3, LONG = 4000;
 export const TableEssays = ({ app }) => <Essays app={app} tables />;
 
@@ -32,13 +42,13 @@ export function Essays({ app, tables }) {
   const shown = r => step && r.some(x => chapter(x.id) === step.t) ? r.filter(x => chapter(x.id) === step.t) : r;
   const load = () => { setBad(''); rpc('essay_list', { p_subject: sub }).then(r => setL({ ...r, list: shown(aim(sub, r.list, x => essayOut(sub, x))) })).catch(x => setBad(failText(x))); }; useEffect(() => { if (!e) load(); }, [e]);
   // the question that was open before a refresh is opened again
-  useEffect(() => { const id = was.current; if (!l || !id) return; was.current = null; const all = l.list, mix = all.some(isTable), i = (!mix || k === 'all' ? all : all.filter(x => isTable(x) === (k === 'tables'))).findIndex(x => x.id === id); const x = all.find(x => x.id === id); if (x) setE({ ...x, i: Math.max(0, i) }); }, [l]);
+  useEffect(() => { const id = was.current; if (!l || !id) return; was.current = null; const all = l.list, i = pick(all, k).findIndex(x => x.id === id); const x = all.find(x => x.id === id); if (x) setE({ ...x, i: Math.max(0, i) }); }, [l]);
   useEffect(() => { if (e) keep('essay', e.id); }, [e]);
   useEffect(() => { if (!l || e || was.current || !auto.current) return; auto.current = false; const x = nextEssay(l.list, step?.t, seen); if (x) setE({ ...x, i: l.list.indexOf(x) }); }, [l]);
   // a new account starts on the first question itself, not on the list
   const led = useRef(!app.hello); useEffect(() => { if (led.current || !l?.list.length) return; led.current = true; setE({ ...l.list[0], i: 0 }); }, [l]);
   const other = skip => { if (skip) setSeen(s => [...s, e.id]); auto.current = true; keep('essay', null); setL(null); setE(null); scrollTo(0, 0); };
-  const mix = l?.list.some(isTable), list = !mix || k === 'all' ? l?.list : l.list.filter(x => isTable(x) === (k === 'tables'));
+  const mix = l?.list.map(special).find(Boolean), list = l && pick(l.list, k);
   const row = useRef(0), shut = () => { keep('essay', null); setE(null); requestAnimationFrame(() => scrollTo({ top: row.current, behavior: 'instant' })); }; useInner(!!e && !step, shut);   // the list comes back where it was
   const beside = d => { const i = e && list ? list.findIndex(x => x.id === e.id) + d : -1, x = !step && list?.[i]; return x && (() => { setE({ ...x, i }); scrollTo(0, 0); }); };
   const marked = on => { setE(x => ({ ...x, done: on })); setL(r => r && { ...r, list: r.list.map(x => x.id === e.id ? { ...x, done: on } : x) }); };
@@ -47,9 +57,9 @@ export function Essays({ app, tables }) {
     <ExamNote sub={sub} />
     {TYPED.includes(sub) && <p className="mut">الأسئلة مترتبة من الأكتر توقعًا في تقديرنا، فابدأ من فوق.</p>}
     {!l ? <Wait bad={bad} again={load} /> : <>
-      {mix && <Seg v={k} set={setK} items={[['all', 'كل الأسئلة'], ['tables', 'جداول'], ['other', 'باقي المقالي']]} />}
+      {mix && <Seg v={k} set={setK} items={[['all', 'كل الأسئلة'], mix === 'code' ? ['code', 'اكتب الكود'] : ['tables', 'جداول'], ['other', 'باقي المقالي']]} />}
       <div className="row sp wrap"><span className="chip" style={{ fontSize: 14 }}>{TYPED.includes(sub) ? <>إجابات النهارده: فاضلك {num(l.left)} من {num(l.of || 8)}</> : <>صور النهارده: فاضلك {num(l.left)} من {num(l.of || 8)}</>}</span><span className="mut">{`خلصت ${list.filter(isDone).length} من ${list.length}`}</span></div>
-      <section className="card" style={{ padding: '4px 20px' }}>{list.map((x, i) => <button key={x.id} onClick={() => { row.current = scrollY; setE({ ...x, i }); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}><strong className="en" style={{ width: 26, color: 'var(--mut)' }}>{i + 1}</strong><span style={{ flex: 1 }}><Html as="span" lang="en" style={{ display: 'block', direction: 'ltr', textAlign: 'left', fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut" lang="ar" style={{ display: 'block', whiteSpace: 'pre-line' }} h={fmt(x.q[1])} /></span><span className="col" style={{ gap: 6, alignItems: 'center', flex: 'none' }}>{isTable(x) && <span className="chip">جداول</span>}<Out on={essayOut(sub, x)} />{x.tries ? <strong className="en" style={{ fontSize: 20, color: color(x.best), whiteSpace: 'nowrap' }}>{mark(x.best)}/10</strong> : !x.done && <span className="chip">جديد</span>}{isDone(x) && <span className="chip" style={{ color: 'var(--ok)' }}>خلصته</span>}</span></button>)}</section></>}
+      <section className="card" style={{ padding: '4px 20px' }}>{list.map((x, i) => <button key={x.id} onClick={() => { row.current = scrollY; setE({ ...x, i }); scrollTo(0, 0); }} className="row line" style={{ width: '100%', gap: 14 }}><strong className="en" style={{ width: 26, color: 'var(--mut)' }}>{i + 1}</strong><span style={{ flex: 1 }}><Html as="span" lang="en" style={{ display: 'block', direction: 'ltr', textAlign: 'left', fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }} h={fmt(x.q[0], 1)} /><Html as="span" className="mut" lang="ar" style={{ display: 'block', whiteSpace: 'pre-line' }} h={fmt(x.q[1])} /></span><span className="col" style={{ gap: 6, alignItems: 'center', flex: 'none' }}>{isTable(x) && <span className="chip">جداول</span>}{isCode(x) && <span className="chip">كود</span>}<Out on={essayOut(sub, x)} />{x.tries ? <strong className="en" style={{ fontSize: 20, color: color(x.best), whiteSpace: 'nowrap' }}>{mark(x.best)}/10</strong> : !x.done && <span className="chip">جديد</span>}{isDone(x) && <span className="chip" style={{ color: 'var(--ok)' }}>خلصته</span>}</span></button>)}</section></>}
   </>;
 }
 
@@ -109,8 +119,8 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
     <section className="card col">
       {more && <Seg v={mode} set={v => { setMode(v); setErr(''); }} items={[['photo', 'صوّر الورقة'], ['type', 'اكتب الإجابة']]} />}
       {typing ? <><h2>{last ? 'حلها تاني' : 'اكتب إجابتك'}</h2>
-        <textarea dir="auto" rows={9} maxLength={LONG} value={text} onChange={x => setText(x.target.value)} disabled={busy} placeholder="عربي أو إنجليزي. في المسائل اكتب القانون والخطوات والناتج." aria-label="اكتب إجابتك" />
-        <ul style={{ paddingInlineStart: 22, margin: 0, display: 'grid', gap: 4 }}><li>تقدر تكتب * للضرب و / للقسمة و ^ للأس.</li><li>ماتكتبش اسمك ولا رقمك الجامعي. الإجابة بتروح لخدمة Gemini من جوجل.</li><li>{last ? 'الإعادة من غير نقط.' : 'أول مرة تجيب 5 أو أكتر بتاخد نقطتين عن كل درجة، إلا لو شفت الإجابة في الامتحان الشامل.'}</li></ul>
+        {isCode(e) ? <Code text={text} setText={setText} busy={busy} /> : <textarea dir="auto" rows={9} maxLength={LONG} value={text} onChange={x => setText(x.target.value)} disabled={busy} placeholder="عربي أو إنجليزي. في المسائل اكتب القانون والخطوات والناتج." aria-label="اكتب إجابتك" />}
+        <ul style={{ paddingInlineStart: 22, margin: 0, display: 'grid', gap: 4 }}>{isCode(e) ? <li>اكتب البرنامج كامل زي ورقة الامتحان. أي حل صح بياخد الدرجة.</li> : <li>تقدر تكتب * للضرب و / للقسمة و ^ للأس.</li>}<li>ماتكتبش اسمك ولا رقمك الجامعي. الإجابة بتروح لخدمة Gemini من جوجل.</li><li>{last ? 'الإعادة من غير نقط.' : 'أول مرة تجيب 5 أو أكتر بتاخد نقطتين عن كل درجة، إلا لو شفت الإجابة في الامتحان الشامل.'}</li></ul>
         {s && s.left < 1 ? <p><strong>خلصت إجابات النهارده.</strong> ارجع بكرة.</p> : <div className="row wrap"><button className="btn" disabled={busy || !s || text.trim().length < 2} onClick={send}>{busy ? 'بيقرا إجابتك...' : 'صحّح الإجابة'}</button>{s && <span className="mut">فاضلك {num(s.left)} النهارده</span>}</div>}{busy && <p className="mut" aria-live="polite">ممكن ياخد لحد دقيقة. ماتقفلش الصفحة.</p>}</>
       : shots.length ? <>{shots.map((x, i) => <div key={x.url} className="col" style={{ gap: 8 }}><img src={x.url} alt="صورة ورقتك" style={{ maxWidth: '100%', maxHeight: 420, objectFit: 'contain', borderRadius: 8, alignSelf: 'center' }} />{more && <div className="row wrap" style={{ justifyContent: 'center' }}><button className="btn gh" disabled={busy} onClick={() => rotate(i)}>لف الصورة</button><button className="btn gh" disabled={busy} onClick={() => drop(i)}>امسحها</button></div>}</div>)}<p>الخط باين وكل الإجابة في الصورة؟</p>
         <div className="row wrap"><button className="btn" disabled={busy || !s} onClick={send}>{busy ? 'بيقرا ورقتك...' : 'صحّح الورقة'}</button>{!more ? <button className="btn gh" disabled={busy} onClick={() => drop(0)}>صوّر تاني</button> : shots.length < PAGES && <Pick take={take} busy={busy} cam cls="gh">ضيف صفحة</Pick>}{more && shots.length < PAGES && <Pick take={take} busy={busy} cls="gh">ضيف من الصور</Pick>}</div>{busy && <p className="mut" aria-live="polite">ممكن ياخد لحد دقيقة. ماتقفلش الصفحة.</p>}</>
@@ -127,7 +137,7 @@ export function Essay({ app, e, close, back = 'كل الأسئلة', before, aft
       {last.result.advice && <p dir="auto"><strong>ذاكر:</strong> {last.result.advice}</p>}
       <FilmOf app={app} id={e.id} />
       <details><summary>الإجابة النموذجية</summary>{s.model.s ? <pre className="code">{s.model.s}</pre> : <div className="col"><Html lang="en" style={{ direction: 'ltr', textAlign: 'left' }} h={body(s.model.a[0], 1)} /><Html lang="ar" h={body(s.model.a[1])} /></div>}</details>
-      <details><summary>{last.result.typed ? 'إجابتك اللي كتبتها' : 'اللي اتقرا من ورقتك'}</summary><p dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{last.result.text}</p></details>
+      <details><summary>{last.result.typed ? 'إجابتك اللي كتبتها' : 'اللي اتقرا من ورقتك'}</summary>{isCode(e) ? <pre className="code">{last.result.text}</pre> : <p dir="auto" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{last.result.text}</p>}</details>
       <p className="mut">التصحيح بالذكاء الاصطناعي وممكن يغلط. قارن بالإجابة النموذجية.</p>
       {Onward}
     </section>}

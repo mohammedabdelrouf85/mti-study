@@ -675,4 +675,9 @@ export default {
   'بعد المقالي': 'after a written question',
   'مستنية سؤال مقالي:': 'Waiting for a written question:',
   'سؤال مقالي دلوقتي': 'Written question now',
+  // essay.jsx, pages.jsx: "write the code" in Programming
+  "اكتب الكود": "Write the code",
+  "كود": "Code",
+  "اكتب البرنامج كامل زي ورقة الامتحان. أي حل صح بياخد الدرجة.": "Write the whole program as on the exam paper. Any correct solution gets the marks.",
+  "منهم 30 مسألة اكتب الكود. اكتبه أو صوّره، ويتصحح من 10": "Includes 30 write-the-code problems. Type or photograph it, marked out of 10",
 };
