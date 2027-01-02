@@ -1,7 +1,11 @@
-// Subjects without MCQ and true/false (asked by Raouf, 2026-12-30: they will not come in the Finance final. Money and Banking is written too, 2026-12-31). The explanation comes first there, then the
+// Subjects without MCQ and true/false (asked by Raouf, 2026-12-30: they will not come in the Finance final). The explanation comes first there, then the
 // cards and the written questions. Nothing is deleted: questions, answers and points stay as they are. To bring everything back, take the subject out of
-// this list. Nothing else changes with it.
-export const NO_MCQ = ['fin', 'money'];
+// this list. Nothing else changes with it. Money and Banking was here from 2026-12-31 to 2027-01-02, when Raouf asked for its MCQ and true/false back.
+export const NO_MCQ = ['fin'];
+// Subjects with a written exam: a written question after every 10 cards in place of the quiz, the plan chapter by chapter, and an exam-night map made of
+// films, cards and written questions. The database has the same list (app.no_mcq, migration 0100): change both together
+export const WRITTEN = ['fin', 'money'];
+export const isWritten = sub => WRITTEN.includes(sub);
 // Subjects whose page goes: exam-night review (shown with its opening time before it opens), study plan, then the cards with the explanation as the first one
 // (asked by Raouf, 2026-12-30). To give a coming subject the same order, add it here.
 export const NIGHT_FIRST = ['fin', 'money'];

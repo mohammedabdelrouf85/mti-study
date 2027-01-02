@@ -11,7 +11,7 @@ import { Flag } from './support.jsx';
 import { Show } from './show.jsx';
 import { Out, ExamNote, aim, isOut } from './scope.jsx';
 import { recall, keep, useInner } from './spot.js';
-import { noMcq, marks } from './only.js';
+import { isWritten, marks } from './only.js';
 import { Films } from './films.jsx';
 
 const slides = n => n === 1 ? 'سلايد واحد' : n === 2 ? 'سلايدين' : `${n} ${n < 11 ? 'سلايدات' : 'سلايد'}`;
@@ -74,7 +74,7 @@ function Lesson({ app, id, only, start, next, open, close }) {
   if (!d) return <div className="col">{Top}<Wait bad={bad} again={load} /></div>;
   return <div ref={top} className="col" style={{ gap: 18, scrollMarginTop: 12 }}>
     <div className="col" style={{ gap: 8 }}><div className="row sp">{Top}<span className="mut">{end ? 'خلصت' : `سلايد ${at + 1} من ${n}`}</span></div><h1 style={{ fontSize: 26 }}><Html as="span" h={fmt(main(d.title))} /></h1><Meter p={Math.round(100 * Math.min(at + 1, n) / n)} />{isOut(app.sub, d.topic) && <p><Out on /></p>}</div>
-    {end ? <section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>خلصت الجزء ده</h2>{(only || !inPlan(app)) && <p>{noMcq(app.sub) ? 'ثبّته: راجع كروت الموضوع ده دلوقتي.' : 'ثبّته بالحل: جاوب على أسئلة الموضوع ده دلوقتي.'}</p>}<div className="row wrap" style={{ justifyContent: 'center' }}>{over ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : (only || !inPlan(app)) && <button className="btn" onClick={() => go(noMcq(app.sub) ? 'flash' : 'mcq', '', d.topic)}>{noMcq(app.sub) ? 'راجع كروته' : 'حل أسئلة MCQ'}</button>}{next && <button className={`btn ${inPlan(app) && !over ? '' : 'gh'}`} onClick={() => { open(next); scrollTo(0, 0); }}>الجزء اللي بعده</button>}<button className="btn gh" onClick={() => move(0)}>راجعه من الأول</button></div></section>
+    {end ? <section className="card col" style={{ alignItems: 'center', textAlign: 'center', padding: '36px 20px' }}><h2>خلصت الجزء ده</h2>{(only || !inPlan(app)) && <p>{isWritten(app.sub) ? 'ثبّته: راجع كروت الموضوع ده دلوقتي.' : 'ثبّته بالحل: جاوب على أسئلة الموضوع ده دلوقتي.'}</p>}<div className="row wrap" style={{ justifyContent: 'center' }}>{over ? <button className="btn" onClick={app.advance}>الخطوة الجاية</button> : (only || !inPlan(app)) && <button className="btn" onClick={() => go(isWritten(app.sub) ? 'flash' : 'mcq', '', d.topic)}>{isWritten(app.sub) ? 'راجع كروته' : 'حل أسئلة MCQ'}</button>}{next && <button className={`btn ${inPlan(app) && !over ? '' : 'gh'}`} onClick={() => { open(next); scrollTo(0, 0); }}>الجزء اللي بعده</button>}<button className="btn gh" onClick={() => move(0)}>راجعه من الأول</button></div></section>
       : <><Slide p={p} zoom={zoom} setZoom={setZoom} />
         <div className="row sp wrap"><button className="btn gh" disabled={!at} onClick={() => move(at - 1)}>اللي قبله</button><div className="row wrap" style={{ whiteSpace: 'nowrap' }}><button className={`btn ${over ? 'gh' : ''}`} onClick={() => move(at + 1)}>{at + 1 === n ? 'خلصت' : 'اللي بعده'}</button>{over && <button className="btn" onClick={app.advance}>الخطوة الجاية</button>}</div></div>
         {own && (done ? <div className="row wrap"><span className="chip" style={{ color: 'var(--ok)' }}>خلصته</span><button onClick={() => finish(false)} style={{ minHeight: 44, color: 'var(--mut)', textDecoration: 'underline', textUnderlineOffset: 5 }}>شيل العلامة</button></div> : at + 1 < n && <button className="btn gh" onClick={() => finish(true)} style={{ alignSelf: 'flex-start' }}>خلصت الجزء ده كله</button>)}</>}
