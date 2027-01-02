@@ -9,7 +9,7 @@ import { Slide } from './lessons.jsx';
 import { Essay, TYPED } from './essay.jsx';
 import { ExamNote, essayOut } from './scope.jsx';
 import { cardEssay, isDone } from './chapters.js';
-import { noMcq } from './only.js';
+import { isWritten } from './only.js';
 import { HOURS, NIGHT, map, slides } from './night-maps.js';
 import { Watch, useRoad, filmMins, Newer } from './films.jsx';
 
@@ -23,9 +23,9 @@ const title = (sub, b) => b.k === 'stop' ? NIGHT[sub].stops[b.i][0] : b.k === 'f
 
 // what this student does at each stop: what went wrong before comes first, then new things by importance, and what is known only fills the gaps
 // the films of each stop: a film goes to the first stop that has its chapter
-const filmsOf = (sub, road) => noMcq(sub) && road?.length ? NIGHT[sub].stops.map((s, i, a) => road.filter(x => !isDone(x) && !NIGHT[sub].first?.films.includes(x.id) && a.findIndex(y => y[1].split(' ').includes(x.t)) === i)) : null, minsOf = l => l?.map(s => s.map(x => filmMins([x])));
+const filmsOf = (sub, road) => isWritten(sub) && road?.length ? NIGHT[sub].stops.map((s, i, a) => road.filter(x => !isDone(x) && !NIGHT[sub].first?.films.includes(x.id) && a.findIndex(y => y[1].split(' ').includes(x.t)) === i)) : null, minsOf = l => l?.map(s => s.map(x => filmMins([x])));
 // the films that open the map, and their minutes. Those that were finished are left out
-const firstOf = (sub, road) => noMcq(sub) && road?.length ? (NIGHT[sub].first?.films || []).map(id => road.find(x => x.id === id)).filter(x => x && !isDone(x)) : null, openMins = l => l ? Math.ceil(filmMins(l)) : undefined;
+const firstOf = (sub, road) => isWritten(sub) && road?.length ? (NIGHT[sub].first?.films || []).map(id => road.find(x => x.id === id)).filter(x => x && !isDone(x)) : null, openMins = l => l ? Math.ceil(filmMins(l)) : undefined;
 function build(app, h, films, first) {
   const { sub, data, me } = app, N = NIGHT[sub], used = new Set();
   const take = (list, state, n) => { const rank = x => state[x.id] === 0 ? 0 : state[x.id] === undefined ? 1 : 2, l = list.filter(x => !used.has(x.id)).map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, n).map(x => x[2].id); l.forEach(id => used.add(id)); return l; };
@@ -92,7 +92,7 @@ function Pick({ app, close, done, note }) {
       <div role="group" aria-label="معاك كام ساعة" style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gap: 8 }}>{HOURS.map(x => <button key={x} aria-pressed={h === x} disabled={!left.includes(x)} onClick={() => setH(x)} style={{ minHeight: 60, textAlign: 'center', fontSize: 24, fontWeight: 700, lineHeight: 1.1, borderRadius: 10, border: '1.5px solid var(--hline)', ...(h === x && { background: 'var(--hb)', borderColor: 'var(--hb)', color: 'var(--onhb)' }) }}>{x}<span style={{ display: 'block', fontSize: 13, fontWeight: 400 }}>{x === 2 ? 'ساعة' : 'ساعات'}</span></button>)}</div>
       {!left.length ? <p><strong>الامتحان قرب.</strong> فاضل أقل من ساعتين، فابدأ بأول محطة ووقف وقت ما تحب.</p> : <p>لو بدأت دلوقتي هتخلص الساعة <strong>{clock(now + h * 60 * MIN)}</strong>.</p>}
       {sleepy && left.length > 0 && <p role="status" style={{ background: '#0f201d', color: '#f4f2ff', borderRadius: 8, padding: '10px 14px' }}>المدة دي هتسيبلك أقل من 6 ساعات نوم. {better ? `الأحسن تختار ${say[better]} وتنام.` : 'خد أقصر مدة ونام اللي تقدر عليه.'}</p>}
-      <button className="btn" disabled={noMcq(sub) && !road} onClick={() => { setNight(build(app, h, films, first)); done(); scrollTo(0, 0); }} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start', minWidth: 200 }}>ابدأ {say[h]}</button></section>
+      <button className="btn" disabled={isWritten(sub) && !road} onClick={() => { setNight(build(app, h, films, first)); done(); scrollTo(0, 0); }} style={{ background: 'var(--hb)', color: 'var(--onhb)', alignSelf: 'flex-start', minWidth: 200 }}>ابدأ {say[h]}</button></section>
     <section><h2>خريطة {say[h]}</h2><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{m.map((b, i) => { const at = t; t += b.mins * MIN; const n = b.n; return <li key={i} className="row line" style={{ alignItems: 'flex-start' }}><span style={{ width: 84, flex: 'none' }}><strong style={{ display: 'block', whiteSpace: 'nowrap' }}>{clock(at)}</strong><span className="mut">{mins(b.mins)}</span></span><span style={{ flex: 1 }}><strong style={{ fontWeight: b.k === 'rest' ? 400 : 600 }}>{title(sub, b)}</strong>{b.k === 'stop' && <span className="mut" style={{ display: 'block' }}>{b.f > 0 && <>{num(b.f)} فيديو، </>}{n[0]} سلايد{n[1] ? `، ${n[1]} كارت` : ''}{n[2] > 0 && <>، {n[2]} MCQ، {n[3]} صح وغلط</>}</span>}{(b.k === 'essay' || b.k === 'mini') && <span className="mut" style={{ display: 'block' }}>{items(n)}</span>}</span></li>; })}</ol></section></div>;
 }
 
@@ -111,7 +111,7 @@ function Run({ app, sheet, again }) {
     {l > 10 && after && b.k === 'stop' && <div className="row wrap sp"><span>عشان تلحق الأهم، ممكن تعدّي لـ <strong>{title(sub, after)}</strong>.</span><button className="btn gh" onClick={jump}>عدّي للي بعده</button></div>}
     <div className="row wrap" style={{ gap: '0 18px' }}><button onClick={next} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>عدّي الخطوة دي</button><button aria-expanded={list} onClick={() => setList(!list)} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>الخريطة كلها</button><button onClick={sheet} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>ورقة آخر لحظة</button><button onClick={() => go('subject')} style={{ minHeight: 44, color: 'var(--mut)', fontSize: 14 }}>اخرج</button></div>
     {list && <><ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{r.blocks.map((x, i) => <li key={i} className="row line" style={{ padding: '6px 0' }}><button onClick={() => { const j = r.steps.findIndex(y => y.b === i); if (j >= 0) { setNight(o => ({ ...o, i: j, at: 0, in: Date.now() })); setList(false); } }} aria-current={i === s.b ? 'step' : undefined} style={{ flex: 1, minHeight: 44, fontWeight: i === s.b ? 700 : 400 }}>{i < s.b ? '✓ ' : ''}{title(sub, x)}</button><span className="mut">{mins(x.mins)}</span></li>)}</ol><button className="btn gh" onClick={again} style={{ alignSelf: 'flex-start' }}>غيّر عدد الساعات</button></>}
-    {!EN && noMcq(sub) && !r.steps.some(x => x.k === 'films') && <Newer sub={sub}>الخريطة الجديدة بتبدأ كل محطة بفيديوهاتها. لو عايزها، افتح الخريطة كلها ودوس "غيّر عدد الساعات". اللي حليته محفوظ.</Newer>}
+    {!EN && isWritten(sub) && !r.steps.some(x => x.k === 'films') && <Newer sub={sub}>الخريطة الجديدة بتبدأ كل محطة بفيديوهاتها. لو عايزها، افتح الخريطة كلها ودوس "غيّر عدد الساعات". اللي حليته محفوظ.</Newer>}
   </section><Step {...P} /></>;
 }
 

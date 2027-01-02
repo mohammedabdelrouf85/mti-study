@@ -1,5 +1,5 @@
 // The maps of the exam night: which topics come in which order, and how the hours are shared. No course text here, only places in it.
-import { noMcq } from './only.js';
+import { isWritten } from './only.js';
 export const HOURS = [2, 3, 4, 6, 8, 10];
 // name, topics, share of the time, slides from most to least important (lesson:page,page). Q is minutes for one MCQ, E for one written question
 export const NIGHT = {
@@ -58,7 +58,7 @@ export const NIGHT = {
 export const FRAME = { 2: { rest: [[2, 5]], essays: 1, fix: 8, mini: 0, exam: 0, sheet: 12 }, 3: { rest: [[1, 5], [2, 5]], essays: 2, fix: 10, mini: 10, exam: 0, sheet: 12 }, 4: { rest: [[1, 5], [2, 10]], essays: 3, fix: 12, mini: 15, exam: 0, sheet: 14 }, 6: { rest: [[1, 10], [2, 15], [9, 5]], essays: 4, fix: 15, mini: 21, exam: 0, sheet: 16 }, 8: { rest: [[1, 10], [2, 20], [3, 10], [9, 10]], essays: 4, fix: 20, mini: 0, exam: 60, sheet: 17 }, 10: { rest: [[1, 15], [2, 30], [3, 15], [9, 10], [10, 5]], essays: 5, fix: 25, mini: 0, exam: 60, sheet: 21 } };   // 9: after the written questions, 10: after the exam
 export const slides = (sub, s) => s[3].split(' ').flatMap(x => { const [l, p] = x.split(':'); return p.split(',').map(n => [`${sub}_${l}`, n - 1]); });
 
-// a subject without MCQ and true/false: the explanation first, then the cards, and more written questions in place of the trial, the full exam and the mistakes.
+// a subject with a written exam: no MCQ and true/false in the map, the explanation first, then the cards, and more written questions in place of the trial, the full exam and the mistakes.
 // Half of them come in the middle, so a student who runs late still gets to the most expected ones. Never more than the 24 that are marked in a day
 const WRITTEN = { 2: 4, 3: 6, 4: 9, 6: 14, 8: 18, 10: 22 };
 // films: the minutes of the films of each stop, in order, where the site has them. They come first in their stop and take up to 40% of its time, at least one
@@ -75,7 +75,7 @@ function plain(sub, h, films, open) {
 
 // the blocks of a map, in order. Their minutes always add up to the hours
 export function map(sub, h, films, open) {
-  if (noMcq(sub)) return plain(sub, h, films, open);
+  if (isWritten(sub)) return plain(sub, h, films, open);
   const N = NIGHT[sub], only = !!N.have, stops = h === 2 && !only ? N.stops.slice(0, -1) : N.stops;
   // a full exam takes from the whole course, so where only some chapters come it is a longer trial instead
   const F = only && FRAME[h].exam ? { ...FRAME[h], mini: FRAME[h].exam, exam: 0 } : FRAME[h], count = N.write?.[h] ?? F.essays, essay = count * N.e, study = h * 60 - F.rest.reduce((a, r) => a + r[1], 0) - essay - F.fix - F.mini - F.exam - F.sheet;
