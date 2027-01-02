@@ -45,6 +45,19 @@ function Found({ app, v, word, busy, ask, yes }) {
     {bad ? <div className="row wrap"><p className="err" role="alert">{bad}</p><button style={link} onClick={() => setAgain(again + 1)}>جرّب تاني</button></div> : !r ? <p className="mut">بندوّر...</p> : !pals.length && !more.length ? <p>مفيش طالب بالاسم ده. اتأكد من اسمه على الموقع.</p> : null}</div>;
 }
 
+// the challenges that the number on the tab counts: the ones this student has not finished, each with its way out of the count.
+// The other one can refuse until they start, and the sender can take it back until either of them starts
+function Waiting({ app }) {
+  const { me, act, fight, refresh } = app, [list, setList] = useState(null), [bad, setBad] = useState(''), [busy, setBusy] = useState(false), [sure, setSure] = useState('');
+  const load = () => rpc('duels').then(x => { setList(x.open.filter(d => d.u && !d.me?.done)); setBad(''); }).catch(e => setBad(failText(e)));
+  useEffect(() => { load(); }, [me.duels]);
+  const drop = d => sure !== d.id ? setSure(d.id) : act(async () => { try { await rpc('duel_drop', { p_id: d.id }); } finally { setSure(''); await load(); refresh(); } }, setBusy);
+  if (list && !list.length) return null;
+  return <section className="card" style={{ borderColor: 'var(--pri)' }}><h2>تحديات مستنية لعبك</h2>
+    {!list ? <Wait bad={bad} again={load} n={1} /> : list.map(d => <div key={d.id} className="row line sp wrap" style={{ gap: 10 }}><div className="row" style={{ minWidth: 0, flex: '1 1 200px' }}><Avatar u={d.u} /><div style={{ minWidth: 0 }}><div>{d.mine ? <>تحديت <Name u={d.u} /></> : <><Name u={d.u} /> بيتحداك</>}</div><span className="mut" style={{ display: 'block' }}><span className="en">{nameOf(d.s)}</span></span><span className="mut">{d.them?.done ? 'خلص ومستنيك' : `فاضل ${dur(Math.max(60, d.left))}`}</span></div></div>
+      <div className="row">{!d.me && !(d.mine && d.them) && <button disabled={busy} onClick={() => drop(d)} style={red}>{sure === d.id ? 'متأكد؟' : d.mine ? 'الغيه' : 'ارفض'}</button>}<button className="btn" disabled={busy} onClick={() => fight(d)}>{d.me ? 'كمّل' : 'العب'}</button></div></div>)}</section>;
+}
+
 export function Friends({ app }) {
   const { me, act, people, focus } = app, [v, setV] = useState(null), [bad, setBad] = useState(''), [span, setSpan] = useState('week'), [who, setWho] = useState(''), [busy, setBusy] = useState(false), [said, setSaid] = useState(''), [edit, setEdit] = useState(false), [sure, setSure] = useState('');
   const subs = SUBJECTS.filter(s => me.subs[s[4]]), subject = (subs.find(s => at(s[1]) > Date.now()) || subs.at(-1))?.[4] || null;
@@ -56,6 +69,7 @@ export function Friends({ app }) {
   if (!v) return <Wait bad={bad} again={load} />;
   const taken = new Set([...v.rows, ...v.got, ...v.sent].map(x => x.u)), near = focus ? [] : people.list.filter(p => !taken.has(p.u) && p.u !== me.username).slice(0, 10), alone = v.rows.length === 1, mine = v.rows.find(r => r.me), word = who.trim();
   return <>
+    {!focus && me.duels > 0 && <Waiting app={app} />}
     <div className="kinds">{[['bolt', 'تحدي اتنين', me.duels > 0 && !focus ? `${some(me.duels, 'تحدي واحد مستنيك', 'تحديين مستنيينك', 'تحديات مستنياك', 'تحدي مستنيك')}` : 'نفس الأسئلة، والأسرع يكسب.', () => app.dare()], ['cup', 'تحديات المذاكرة', 'ساعات مذاكرة كل يوم، ونقط زيادة.', () => app.go('challenges')]].map(([ic, t, d, f]) => <button key={ic} className="card row cover" onClick={f} style={{ gap: 14, textAlign: 'start' }}><span style={{ color: 'var(--pri)', display: 'flex' }}><Icon n={ic} s={30} /></span><span style={{ flex: 1 }}><strong style={{ display: 'block', fontSize: 18, fontWeight: 600 }}>{t}</strong><span className="mut">{d}</span></span></button>)}</div>
     {!focus && v.got.length > 0 && <section className="card"><h2>طلبات مستنية ردك</h2><p className="mut">لو رفضت، اللي بعت مش هيوصله إشعار ومش هيقدر يبعتلك تاني.</p>{v.got.map(x => <div key={x.u} className="row line sp wrap"><button className="row" onClick={() => app.see(x.u)} style={{ minHeight: 44, minWidth: 0, flex: '1 1 160px' }}><Avatar u={x.u} /><Name u={x.u} /></button><div className="row"><button className="btn" disabled={busy} onClick={() => run(() => send('friend_answer', x.u, { p_ok: true }))}>وافق</button><button className="btn gh" disabled={busy} onClick={() => run(() => send('friend_answer', x.u, { p_ok: false }))}>ارفض</button></div></div>)}</section>}
 
